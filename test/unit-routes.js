@@ -36,8 +36,9 @@ t('같은 모양 경로(시간·거리만 조금 다른 것)는 같은 길', () 
   const m = R('main'), copy = R('main'); copy.id = 'copy'; copy.distance *= 1.04; copy.duration *= 1.2;
   assert(X.sameWay(m, copy));
 });
-t('서로 다른 가짜 길 12개는 모두 다른 길', () => {
-  const keys = Object.keys(T).filter(k => k !== 'past');
+const KEYS = Object.keys(T).filter(k => k !== 'past');
+t(`서로 다른 가짜 길 ${KEYS.length}개는 모두 다른 길(고속도로 곁 78 m 옆길도)`, () => {
+  const keys = KEYS;
   for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) assert(!X.sameWay(R(keys[i]), R(keys[j])), keys[i] + '=' + keys[j]);
 });
 t('작은 차이(300 m 미만)는 같은 길', () => {
@@ -161,6 +162,19 @@ t('즐겨찾는 경로를 지나는 길로 또 고르면 표시 둘 다', () => 
   const f = Object.assign(R('past'), { id: 'fav-past', favReq: true, fav: { id: 'f1', name: '단골길' } });
   const r = X.rankRoutes([...base(), f, via('past', '율곡로2길', 1)], { ts: TS });
   assert.strictEqual(ids(r), 'easy:rec+easy main:fast hwy fav-past:fav+via');
+});
+
+console.log('길 이름');
+t('고속도로는 노선 번호보다 한글 이름(‘1’이 아니라 ‘경부고속도로’)', () => {
+  assert.strictEqual(X.roadName(['1', '경부고속도로']), '경부고속도로');
+  assert.strictEqual(X.roadName(['40', 'AH1']), 'AH1');
+  assert.strictEqual(X.roadName(['40']), '40');
+  assert.strictEqual(X.roadName(['세종대로']), '세종대로');
+  assert.strictEqual(X.roadName([]), '');
+  const trip = JSON.parse(JSON.stringify(T.hwy.trip));
+  trip.legs[0].maneuvers[2].street_names = ['1', '도시고속화도로'];
+  const r = X.normValhalla(trip, 0);
+  assert(r.steps.some(s => s.name === '도시고속화도로') && !r.steps.some(s => s.name === '1'), r.steps.map(s => s.name).join());
 });
 
 console.log('원래 경로로 되돌아갈지');

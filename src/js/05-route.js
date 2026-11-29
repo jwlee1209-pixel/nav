@@ -51,11 +51,14 @@ async function viaValhalla(points, pref, heading, signal, costing = null, mode =
   // 거리도 조금 따져(use_distance) 회전을 줄이려고 멀리 돌아가는 길은 덜 고르게 한다.
   if (pref === 'easy') Object.assign(auto, { maneuver_penalty: 30, service_penalty: 40, service_factor: 2, use_living_streets: 0, use_tracks: 0, use_distance: 0.2 });
   if (costing) Object.assign(auto, costing);
-  // 가운데 점은 ‘지나가는 점’(type through: 멈추지 않고 유턴도 하지 않음)일 수 있다 — 그 점에서 갈 방향(heading)도
+  // 가운데 점은 ‘지나가는 점’(type through: 멈추지 않고 유턴도 하지 않음)일 수 있다 — 그 점에서 갈 방향(heading),
+  // 붙일 길의 종류(search_filter: 예 고속도로·큰길만, 진출입로 빼고)와 찾을 거리(search_cutoff, m)도
   const locations = points.map((p, i) => {
     const o = { lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6), type: p.type === 'through' && i > 0 && i < points.length - 1 ? 'through' : 'break' };
     if (i === 0 && heading != null) { o.heading = Math.round(heading) % 360; o.heading_tolerance = 50; }
     if (i > 0 && p.heading != null) { o.heading = Math.round((p.heading % 360 + 360) % 360); o.heading_tolerance = p.tol || 60; }
+    if (p.filter) o.search_filter = p.filter;
+    if (p.cutoff) o.search_cutoff = Math.round(p.cutoff);
     return o;
   });
   const req = { locations, costing: 'auto', costing_options: { auto }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', alternates: points.length === 2 && pref !== 'easy' ? 2 : 0 };
@@ -100,6 +103,11 @@ const VAL_TYPE = {
 
 const signText = arr => (arr || []).map(x => x && x.text).filter(Boolean);
 
+// 길 이름: Valhalla 는 고속도로·자동차전용도로에서 노선 번호(‘1’)를 이름(‘경부고속도로’)보다 앞에 준다 —
+// 한글 이름이 있으면 그것, 없으면 숫자만이 아닌 이름, 그것도 없으면 첫 이름
+function roadName(names) {
+  return names.find(n => /[가-힣]/.test(n)) || names.find(n => !/^[\d\s-]+$/.test(n)) || names[0] || '';
+}
 function normValhalla(trip, k) {
   const legs = trip.legs || [];
   if (!legs.length) return null;
@@ -122,7 +130,7 @@ function normValhalla(trip, k) {
         idx: base + (m.begin_shape_index || 0), leg: li, kind, mod: mod || null,
         side: (kind === 'arrive' || kind === 'waypoint') ? (mod || null) : null,
         exit: m.roundabout_exit_count || null,
-        name: (m.street_names || m.begin_street_names || [])[0] || '',
+        name: roadName(m.street_names || m.begin_street_names || []),
         toward: toward.length ? toward.slice(0, 2).join('·') : (branch.length ? branch.slice(0, 2).join('·') : ''),
         exitRef: signText(sign.exit_number_elements)[0] || '',
         exitName: signText(sign.exit_name_elements)[0] || '',

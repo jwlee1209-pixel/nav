@@ -96,6 +96,12 @@ const MV = {
   src(id) { return this.map && this.map.getSource(id); },
   setData(id, data) { const s = this.src(id); if (s) s.setData(data); else this.whenLoaded(() => { const s2 = this.src(id); if (s2) s2.setData(data); }); },
 
+  // 지금 축척에서 화면 1px 이 그 위도에서 몇 m 인가
+  mPerPx(lat) {
+    const z = this.map ? this.map.getZoom() : 14;
+    return 40075016.686 * Math.cos(lat * Math.PI / 180) / (512 * 2 ** z);
+  },
+
   // 미리보기: 모든 후보 경로(선택 경로를 맨 위에)
   setRoutes(routes, sel) {
     const feats = routes.map((r, i) => ({ type: 'Feature', properties: { idx: i, sel: i === sel }, geometry: { type: 'LineString', coordinates: r.coords } }));

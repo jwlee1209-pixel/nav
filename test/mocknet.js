@@ -120,12 +120,18 @@ function valhallaAnswer(req, log) {
   TRIPS = TRIPS || F.manyTrips();
   const thr = req.locations.filter(l => l.type === 'through');
   if (thr.length) {
-    const far = o => Math.max(...thr.map(l => G.nearestOnLine(o.coords, [l.lon, l.lat]).d));
-    const best = TRIPS.slice().sort((a, b) => far(a) - far(b))[0];
+    // 길 종류(search_filter.min_road_class): trunk 이상이면 고속도로 구간(진입로 빼고)만, 그 밖은 모든 길을 큰길로 본다.
+    // search_cutoff(m) 안에 그런 길이 없으면 Valhalla 처럼 171(No suitable edges near location)
+    const big = l => ['motorway', 'trunk'].includes((l.search_filter || {}).min_road_class);
+    const dist = (o, l) => (big(l) ? Math.min(Infinity, ...o.hwSegs.map(s => G.nearestOnLine(s, [l.lon, l.lat]).d)) : G.nearestOnLine(o.coords, [l.lon, l.lat]).d);
+    const cand = TRIPS.filter(o => thr.every(l => dist(o, l) <= (l.search_cutoff || 35000)));
+    if (!cand.length) { log.push('valhalla-through no-edges'); return { noEdges: true }; }
+    const far = o => Math.max(...thr.map(l => dist(o, l)));
+    const best = cand.slice().sort((a, b) => far(a) - far(b))[0];
     log.push('valhalla-through ' + thr.length + ' far=' + Math.round(far(best)) + ' ' + best.key);
     return { trip: best.trip, alternates: [] };
   }
-  let c = TRIPS.filter(o => !o.pastOnly && !o.easyOnly);
+  let c = TRIPS.filter(o => !o.thruOnly && !o.easyOnly);
   if (auto.use_tolls === 0) c = c.filter(o => !o.toll);
   if (auto.use_highways === 0) c = c.filter(o => !o.hw);
   const cost = auto.shortest ? o => o.len : o => o.time;
@@ -177,6 +183,7 @@ async function install(context, opt = {}) {
     if (opt.valhallaDown) return r.fulfill({ status: 503, body: 'down' });
     log.push('valhalla-costing ' + req.costing);
     const res = valhallaAnswer(req, log);
+    if (res && res.noEdges) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 171, error: 'No suitable edges near location', status_code: 400, status: 'Bad Request' }) });
     if (!res) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 442, error: 'No path could be found for input', status_code: 400, status: 'Bad Request' }) });
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(res) });
   });

@@ -136,16 +136,20 @@ const MANY = {
   row9: row(37.5757, '율곡로2길', 29),
   row10: row(37.5769, '돈화문로', 29),
   // 지나는 점이 있는 요청에만 나오는 길
+  // 도시고속화도로 북쪽 78 m 곁의 작은 길(고속도로 옆 마을길처럼)
+  side: { pts: [P.A, [126.978, 37.5625], [126.978, 37.5612], [126.995, 37.5612], [126.995, 37.5710], P.G], names: ['한강대로', '고가옆길', '고가옆길', '창경궁로', '원남로'], kmh: [35, 30, 30, 35, 35] },
   past: { pts: [P.A, P.B, [126.9925, 37.5719], [126.9925, 37.5757], [DX, 37.5757], P.G], names: ['세종대로', '종로', '창경궁로', '율곡로2길', '대학로'], kmh: 33 },
 };
-// 가짜 경로 서버가 고르는 후보: { key, trip, coords, time, len, toll, hw }
+// 가짜 경로 서버가 고르는 후보: { key, trip, coords, time, len, toll, hw, hwSegs(고속도로 구간, 진입로 빼고), thruOnly }
 function manyTrips() {
   const out = [{ key: 'main', trip: valhallaResponse({ noAlt: true }).trip }, { key: 'easy', trip: easyResponse().trip, easyOnly: true }];
-  for (const k in MANY) out.push({ key: k, trip: vtrip(MANY[k]), pastOnly: k === 'past' });
+  for (const k in MANY) out.push({ key: k, trip: vtrip(MANY[k]), thruOnly: k === 'past' || k === 'side' });
   for (const o of out) {
     o.coords = G.decodePolyline(o.trip.legs[0].shape, 6);
     o.time = o.trip.summary.time; o.len = o.trip.summary.length * 1000;
     o.toll = o.trip.summary.has_toll; o.hw = o.trip.summary.has_highway;
+    o.hwSegs = o.trip.legs[0].maneuvers.filter(m => m.highway && !(m.street_names || []).some(n => /진입로/.test(n)))
+      .map(m => o.coords.slice(m.begin_shape_index, m.end_shape_index + 1)).filter(s => s.length >= 2);
   }
   return out;
 }

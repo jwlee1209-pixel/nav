@@ -714,8 +714,10 @@ const VIA_MAX = 3;     // 지나는 길은 3개까지(넷째를 넣으면 가장
 function canVia(t) {
   return !!(t && (t.mode || 'car') === 'car' && !t.stops.length && !t.follow && t.pool && t.routes.length && !t.loading);
 }
-// 길게 눌러 고른 곳을 지나는 길. 그곳에서 가장 가까운 길 가운데 도착지 쪽(±90°)으로 가는 차로를 지나게 한다
-// (고속도로 위를 누르면 그 고속도로를 타는 길). 목록 끝에 넣고 그 길을 고른다. 이미 있던 길과 같으면 그 길을 고른다
+// 길게 눌러 고른 곳을 지나는 길. 누른 곳 곁 손가락 오차(지금 축척에서 24px, 40 m ~ 1.5 km) 안에서 가장 큰 길 —
+// 고속도로·자동차전용도로, 없으면 큰길(primary 이상), 그것도 없으면 가장 가까운 길 — 의 도착지 쪽(±90°) 차로를 지나게 한다.
+// 진출입로에는 붙이지 않는다. 고속도로 곁을 누르면 옆 마을길을 억지로 지나며 나갔다 들어오지 않고 그 고속도로를 탄다.
+// 목록 끝에 넣고 그 길을 고른다. 이미 있던 길과 같으면 그 길을 고른다
 async function viaRoute(t, ll) {
   const pts = tripPoints();
   const ctl = S.routeCtl;
@@ -723,18 +725,28 @@ async function viaRoute(t, ll) {
   const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
   const p = { lat: +ll.lat, lon: +ll.lng };
   const v = { ...p, type: 'through', heading: brg([p.lon, p.lat], [t.dest.lon, t.dest.lat]), tol: 90 };
+  const reach = clamp(24 * MV.mPerPx(p.lat), 40, 1500);
+  const tries = [
+    { filter: { min_road_class: 'trunk', exclude_ramp: true }, cutoff: reach },
+    { filter: { min_road_class: 'primary', exclude_ramp: true }, cutoff: reach },
+    {},
+  ];
   const heading = !t.origin && S.me && Date.now() - S.me.t < 10000 && S.me.speed > 2 && S.me.heading != null ? S.me.heading : null;
   const mk = MV.pin('via', [p.lon, p.lat]);
   toast('그곳을 지나는 길을 찾는 중…', 2500);
   try {
-    const res = await findRoutes([pts[0], v, t.dest], { pref: t.pref, heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, mode: 'car' });
+    let res = null;
+    for (const o of tries) {
+      try { res = await findRoutes([pts[0], { ...v, ...o }, t.dest], { pref: t.pref, heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, mode: 'car' }); break; }
+      catch (e) { if (!alive()) return; if (!e.noPath) throw e; }   // 그 둘레에 그런 길이 없음 → 한 단계 작은 길로
+    }
     if (!alive()) return;
-    const r = res.routes[0];
+    const r = res && res.routes[0];
     if (!r) throw new Error('no-route');
-    // 고른 곳 곁의 길 이름(400 m 안)
+    // 고른 곳 곁의 길 이름(손가락 오차 + 50 m, 적어도 400 m 안)
     const near = nearestOnLine(r.coords, [p.lon, p.lat], 0, r.coords.length - 1, r.cum);
     const st = r.steps.filter(s => s.at <= near.along + 1).pop();
-    const name = near.d < 400 && st && st.name ? st.name : '';
+    const name = near.d < Math.max(400, reach + 50) && st && st.name ? st.name : '';
     const via = { name: name || '고른 곳', lat: p.lat, lon: p.lon, seq: ++t.viaSeq };
     // 이미 있던 길과 사실상 같으면 그 길에 표시만(새 카드를 만들지 않는다)
     let target = t.pool.find(u => sameWay(u, r));
@@ -834,7 +846,7 @@ function previewSheet() {
     const fr = t.follow && t.routes.find(x => x.follow);
     if (fr) notes.push(`기록한 길 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 기록한 길까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 기록한 길로 되돌아가게 다시 찾습니다.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '기록한 길과 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 기록한 길입니다.' }));
-    if (canVia(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 길도 찾아 목록에 넣습니다.');
+    if (canVia(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 길도 찾아 목록에 넣습니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다.');
     if (!t.follow && !t.stops.length) notes.push('안내 중 길을 벗어나면 고른 경로로 되돌아가게 다시 찾습니다(2.5 km 넘게 벗어났거나 되돌아가는 데 훨씬 오래 걸리면 새 경로).');
     if (walk) notes.push(`걷는 시간은 시속 ${WALK_KMH}km로 계산했습니다. 보도·횡단보도 자료가 없는 곳은 차도 옆으로 안내할 수 있으니 실제 길을 보며 걸으세요.`);
     else if (ef.n || nRoads) notes.push(`도착 시간은 내 주행 기록으로 보정했습니다${ef.n ? `(전체 ×${ef.k.toFixed(2)}, ${ef.n}회${ef.band ? ', ' + BAND_KO[ef.band] : ''})` : ''}${nRoads ? ` · 도로별 학습 ${nRoads}건` : ''}.`);
