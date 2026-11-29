@@ -235,6 +235,72 @@ const enc = c => X.encodePolyline(c, 5);
     assert.strictEqual(res.stop, 'aborted');
   });
 
+  console.log('좌우 길목·되짚는 길');
+  const SL = { lat: 37.4700, lon: 126.9300 }, IJ = { lat: 36.9100, lon: 127.2150 };   // 신림 → 입장(대략)
+  const dIJ = X.hav([SL.lon, SL.lat], [IJ.lon, IJ.lat]);
+  const cv = X.corridorVias(SL, IJ, dIJ);
+  t('긴 길(50 km 넘음): 30%·60% 지점의 왼쪽·오른쪽 4곳, 큰길·도착 쪽 방향', () => {
+    assert.strictEqual(cv.length, 4);
+    const b = X.brg([SL.lon, SL.lat], [IJ.lon, IJ.lat]);
+    for (const v of cv) {
+      assert.strictEqual(v.type, 'through'); assert.strictEqual(v.filter.min_road_class, 'primary'); assert.strictEqual(v.tol, 45);
+      assert(Math.abs(v.heading - b) < 1e-9);
+      const mid = [SL.lon + (IJ.lon - SL.lon) * v.t, SL.lat + (IJ.lat - SL.lat) * v.t];
+      const off = X.hav(mid, [v.lon, v.lat]);
+      assert(Math.abs(off - dIJ * 0.12) < 50, off);
+    }
+    const east = cv.filter(v => v.side === 'left');      // 남남동으로 가므로 왼쪽 = 동쪽
+    assert(east.every(v => v.lon > SL.lon + (IJ.lon - SL.lon) * v.t), '왼쪽은 동쪽');
+  });
+  t('짧은 길(15~50 km): 35% 지점 왼쪽·오른쪽 2곳, 최소 3 km', () => {
+    const B = { lat: 37.40, lon: 126.98 };
+    const d = X.hav([SL.lon, SL.lat], [B.lon, B.lat]);
+    const v2 = X.corridorVias(SL, B, d);
+    assert.strictEqual(v2.length, 2);
+    const mid = [SL.lon + (B.lon - SL.lon) * 0.35, SL.lat + (B.lat - SL.lat) * 0.35];
+    assert(Math.abs(X.hav(mid, [v2[0].lon, v2[0].lat]) - 3000) < 30);
+  });
+  t('되짚는 길 가려내기', () => {
+    assert(!X.backtracks(T.main.coords), '보통 길');
+    const there = F.densify([127.0, 37.5], [127.0, 37.53]), back = F.densify([127.0002, 37.53], [127.0002, 37.51]), east = F.densify([127.0002, 37.51], [127.03, 37.51]);
+    assert(X.backtracks([...there, ...back, ...east]), '갔다가 되돌아오는 길');
+    const cross = [...F.densify([127.0, 37.5], [127.0, 37.53]), ...F.densify([127.0, 37.53], [127.02, 37.53]), ...F.densify([127.02, 37.53], [127.02, 37.515]), ...F.densify([127.02, 37.515], [126.98, 37.515])];
+    assert(!X.backtracks(cross), '한 번 엇갈려 지나는 길');
+  });
+  await ta('이어서 찾기: 15 km 넘으면 가 본 길 다음에 좌우 길목, 되짚는 길은 버림', async () => {
+    const calls = [];
+    const bad = R('row4', []); bad.coords = [...F.densify([127.0, 37.5], [127.0, 37.53]), ...F.densify([127.0002, 37.53], [127.0002, 37.51])];
+    const find = async (pts, o) => {
+      calls.push(pts.length === 3 ? 'via:' + pts[1].side : o.pref);
+      if (pts.length === 3) return { routes: [pts[1].side === 'left' ? R('row6', []) : bad] };
+      return { routes: [] };
+    };
+    const pool = [R('main', ['base'])];
+    const st2 = { info: null, routes: [] };
+    const update = () => { const r = X.rankRoutes(pool, { max: 10, ts: TS }); st2.routes = r.routes; st2.info = r.info; pool.splice(0, pool.length, ...r.all); };
+    update();
+    const res = await X.collectMore({ pool, groups: [], pts: [SL, IJ], pref: 'fast', direct: dIJ, find, along: async () => ({ routes: [] }), count: () => st2.info.count, top: () => st2.routes, update });
+    assert.strictEqual(calls.slice(0, 4).join(), 'via:left,via:right,via:left,via:right', calls.join());
+    assert(st2.routes.some(r => r.id === 'row6'), '왼쪽 길목 길');
+    assert(!st2.routes.some(r => r.id === 'row4'), '되짚는 길은 버림');
+    assert(res.jobs >= 4);
+  });
+
+  console.log('손으로 고른 곳을 지나는 길');
+  t('느려도 목록에 넣고 ‘○○ 지나감’ 표시', () => {
+    const via = R('row10', ['via']); via.via = { name: '돈화문로' }; via.duration = 286 * 2 + 600;
+    const r = X.rankRoutes([...all, via], { max: 10, ts: TS });
+    const v = r.routes.find(x => x.via);
+    assert(v && v.id === 'row10' && v.tags.includes('via'), r.routes.map(x => x.id + ':' + x.tags).join(' '));
+  });
+  t('이미 있는 길과 같으면 그 길에 표시', () => {
+    const via = R('main', ['via']); via.id = 'via-main'; via.via = { name: '율곡로' };
+    const r = X.rankRoutes([R('main', ['base']), R('hwy', ['alt']), via], { max: 10, ts: TS });
+    assert.strictEqual(r.routes.length, 2);
+    const m = r.routes.find(x => x.id === 'main');
+    assert(m.via && m.via.name === '율곡로' && m.tags.includes('via'));
+  });
+
   console.log('지도 번호 자리');
   t('번호는 그 경로만 지나는 곳에', () => {
     const rs = [R('main'), R('easy'), R('row4'), R('euljiro')];

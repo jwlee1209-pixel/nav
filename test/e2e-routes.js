@@ -162,6 +162,45 @@ const enc = c => G.encodePolyline(c, 5);
   await page.waitForFunction(() => window.__navi.S.screen === 'home');
   ok((await page.$$('.rnum')).length === 0, '첫 화면으로 돌아가면 번호 지움');
 
+  console.log('⑤ 지도를 길게 눌러 그곳을 지나는 길');
+  await page.click('.chip--work');
+  await page.waitForSelector('.rcard');
+  await page.waitForFunction(() => { const t = window.__navi.S.trip; return t && t.more && !t.more.busy; }, null, { timeout: 40000 });
+  const n5 = (await listOf()).length;
+  const target = [126.9875, 37.5769];      // 목록에 없는 가장 북쪽 길(돈화문로) 위
+  const proj = () => ev(p => { const q = window.__navi.MV.map.project(p); return [Math.round(q.x), Math.round(q.y)]; }, target);
+  let xy = await proj();
+  const area = await ev(() => [document.getElementById('plan').getBoundingClientRect().bottom, document.getElementById('sheet').getBoundingClientRect().top]);
+  if (xy[1] < area[0] + 20 || xy[1] > area[1] - 20 || xy[0] < 20 || xy[0] > 370) {
+    await ev(p => window.__navi.MV.map.jumpTo({ center: p }), target); await page.waitForTimeout(400); xy = await proj();
+  }
+  const v3 = vreq.length;
+  await page.mouse.click(xy[0], xy[1], { button: 'right' });
+  await page.waitForSelector('#dlgAlt');
+  ok(/지나가는 길을 찾을까요/.test(await page.textContent('#dialog')), '길게 누르면 묻기(지나는 길 찾기·장소 보기·취소)');
+  await page.click('#dialog .btn--primary');
+  await page.waitForFunction(k => window.__navi.S.trip.routes.length > k, n5, { timeout: 10000 });
+  await page.waitForTimeout(300);
+  const sel = await ev(() => { const t = window.__navi.S.trip, r = t.routes[t.sel]; return { i: t.sel, dur: Math.round(r.duration), via: r.via && r.via.name, tags: r.tags.join(), n: t.routes.length }; });
+  ok(DUR[sel.dur] === 'row10' && sel.via === '돈화문로' && /via/.test(sel.tags), `그곳을 지나는 길을 넣고 고름: ${sel.i + 1}번 ${sel.via}(${n5} → ${sel.n}가지)`);
+  const vq = vreq.slice(v3).map(x => x.q).find(q => q.locations.length === 3);
+  ok(vq && vq.locations[1].type === 'through' && vq.locations[1].heading_tolerance === 90 && Math.abs(vq.locations[1].lat - target[1]) < 0.0005, '요청: 누른 곳을 지나는 점(through, 도착 쪽 ±90°)');
+  ok(/돈화문로 지나감/.test(await page.textContent(`.rcard >> nth=${sel.i}`)), '카드: 돈화문로 지나감');
+  ok(/돈화문로를 지나는 길: \d+번/.test(await page.textContent('#toast')), '알림: ' + (await page.textContent('#toast')));
+  ok((await page.$$('.rnum')).length === sel.n && /rnum--sel/.test(await page.getAttribute(`.rnum:text-is("${sel.i + 1}")`, 'class')), '지도 번호도 그 길');
+  await page.screenshot({ path: path.join(OUT, 'routes-4-via.png') });
+  // 취소 / 장소 보기
+  await page.mouse.click(xy[0], xy[1] + 30, { button: 'right' });
+  await page.waitForSelector('#dlgAlt');
+  await page.click('#dialog .btn:text-is("취소")');
+  await page.waitForTimeout(300);
+  ok((await ev(() => window.__navi.S.screen)) === 'preview' && (await ev(() => window.__navi.S.trip.routes.length)) === sel.n, '취소하면 그대로');
+  await page.mouse.click(xy[0], xy[1] + 30, { button: 'right' });
+  await page.waitForSelector('#dlgAlt');
+  await page.click('#dlgAlt');
+  await page.waitForFunction(() => window.__navi.S.screen === 'place');
+  ok(true, '‘장소 보기’는 예전처럼 그곳 장소 카드');
+
   ok(!errors.length, '오류 없음' + (errors.length ? ': ' + errors.join(' / ') : ''));
   await browser.close();
   console.log(`\ne2e-routes: ${n}개 통과`);

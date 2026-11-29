@@ -2,8 +2,10 @@
 // 보통 찾기(추천·다른 길 2·운전 쉬운 길)를 먼저 보여 주고, 이어서 하나씩 더 찾아 서로 다른 길만 모은다.
 //  ① 가 본 길: 이 앱으로 안내받으며 달린 기록(지나간 길)·즐겨찾는 경로 가운데 지금 출발지 곁에서 도착지 곁까지 간 길.
 //     이미 나온 경로와 같은 길이면 표시만 하고(요청 없음), 아니면 그 길을 따라가는 경로를 찾는다(‘이 경로로 안내’와 같은 방법)
-//  ② 경로 옵션: 최단거리 · 무료도로(유료도로가 나왔을 때) · 고속도로 회피(고속도로가 나왔을 때) · 고속도로 우선(5 km 넘을 때)
-//  ③ 큰길 피하기: 위쪽 경로에서 오래 달리는 길의 가운데 몇 곳에 작은 네모를 두어(exclude_polygons) 그 길을 피한 길
+//  ② 좌우 길목(15 km 넘는 길): 출발·도착을 잇는 곧은 선에서 왼쪽·오른쪽으로 떨어진 곳의 큰길(고속도로·국도 등 primary 이상,
+//     도착 쪽으로 가는 방향)을 지나는 길 — 다른 길이 모두 한쪽(예: 서쪽 고속도로들)으로만 나올 때 다른 쪽 길목(예: 경부고속도로)
+//  ③ 경로 옵션: 최단거리 · 무료도로(유료도로가 나왔을 때) · 고속도로 회피(고속도로가 나왔을 때) · 고속도로 우선(5 km 넘을 때)
+//  ④ 큰길 피하기: 위쪽 경로에서 오래 달리는 길의 가운데 몇 곳에 작은 네모를 두어(exclude_polygons) 그 길을 피한 길
 // 공개 서버에 무리가 가지 않게 한 번에 하나씩(1.1초 간격) 찾고, 더 찾는 요청은 MORE_JOBS 번까지.
 const MORE_JOBS = 10;
 const PAST_R = { dest: 300, join: 800, pre: 1500 };
@@ -72,6 +74,40 @@ function tagPast(routes, groups) {
   }
 }
 
+// ── 좌우 길목 ──
+// 곧은 선의 35% 지점(50 km 넘으면 30%·60%)에서 왼쪽·오른쪽으로 길이의 12%(3~15 km) 떨어진 곳.
+// Valhalla 가 그 둘레에서 가장 가까운 큰길(primary 이상)·도착 쪽 방향(±45°) 차로에 붙여 그곳을 지나게 한다
+function corridorVias(start, dest, direct) {
+  const A = [+start.lon, +start.lat], B = [+dest.lon, +dest.lat];
+  const b = brg(A, B), off = clamp(direct * 0.12, 3000, 15000);
+  const out = [];
+  for (const t of direct >= 50000 ? [0.3, 0.6] : [0.35]) {
+    const mid = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+    for (const side of [-90, 90]) {
+      const p = offsetPt(mid, b + side, off);
+      out.push({ lon: +p[0].toFixed(6), lat: +p[1].toFixed(6), type: 'through', heading: b, tol: 45, filter: { min_road_class: 'primary' }, side: side < 0 ? 'left' : 'right', t });
+    }
+  }
+  return out;
+}
+// 지나온 길을 되짚어 가는 길인가(지나는 점까지 갔다가 유턴해 돌아오는 등): 1.5 km 넘게 앞서 지난 칸(이웃 칸 포함)을
+// 150 m 넘게 이어서 다시 지나면. 고가·지하로 한 번 엇갈려 지나는 것은 괜찮다
+function backtracks(coords) {
+  const seen = new Map();
+  let run = 0, bad = false;
+  eachSample(coords, 25, (lon, lat, d) => {
+    if (bad) return;
+    const [x, y] = cellXY(lon, lat);
+    let again = false;
+    for (let dx = -1; dx <= 1 && !again; dx++) for (let dy = -1; dy <= 1; dy++) { const d0 = seen.get(cellKey(x + dx, y + dy)); if (d0 != null && d - d0 > 1500) { again = true; break; } }
+    run = again ? run + 1 : 0;
+    if (run >= 6) bad = true;
+    const k = cellKey(x, y);
+    if (!seen.has(k)) seen.set(k, d);
+  });
+  return bad;
+}
+
 // ── 큰길 피하기 ──
 // 경로에서 오래 달리는 이름 있는 길(출발·도착 곁 800 m 는 빼고, 길이의 15%·500 m 이상)
 function mainRoadsOf(r, max = 2) {
@@ -135,7 +171,8 @@ async function collectMore(ctx) {
     }
   };
   const start = pts[0], dest = pts[pts.length - 1];
-  const jobs = [...groups.map(g => ({ g })), ...['fast', 'short', 'free', 'nohwy', 'hwy'].filter(p => p !== pref).map(p => ({ p }))];
+  const vias = ctx.direct >= 15000 ? corridorVias(start, dest, ctx.direct) : [];
+  const jobs = [...groups.map(g => ({ g })), ...vias.map(v => ({ v })), ...['fast', 'short', 'free', 'nohwy', 'hwy'].filter(p => p !== pref).map(p => ({ p }))];
   for (const job of jobs) {
     const why = halt();
     if (why) return { jobs: used, stop: why };
@@ -146,6 +183,15 @@ async function collectMore(ctx) {
         const r = res.routes[0];
         Object.assign(r, { kinds: ['past'], past: job.g, followTrack: job.g.rest, followName: job.g.favName || '가 본 길' });
         return [r];
+      });
+      if (!ok) return { jobs: used, stop: alive() ? 'error' : 'aborted' };
+      continue;
+    }
+    if (job.v) {
+      const ok = await run(async () => {
+        const res = await ctx.find([start, job.v, dest], { pref: 'fast', heading, engine: 'valhalla', noFallback: true, signal, mode });
+        // 되짚어 가는 길은 버린다(지나는 점이 막다른 큰길 끝 등에 붙은 경우)
+        return res.routes.filter(r => !backtracks(r.coords)).map(r => Object.assign(r, { kinds: ['alt'], side: job.v.side }));
       });
       if (!ok) return { jobs: used, stop: alive() ? 'error' : 'aborted' };
       continue;

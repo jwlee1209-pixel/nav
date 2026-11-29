@@ -54,9 +54,12 @@ async function viaValhalla(points, pref, heading, signal, costing = null, mode =
   // 거리도 조금 따져(use_distance) 회전을 줄이려고 멀리 돌아가는 길은 덜 고르게 한다.
   if (pref === 'easy') Object.assign(auto, { maneuver_penalty: 30, service_penalty: 40, service_factor: 2, use_living_streets: 0, use_tracks: 0, use_distance: 0.2 });
   if (costing) Object.assign(auto, costing);
+  // 가운데 점은 ‘지나가는 점’(type through: 멈추지 않고 유턴도 하지 않음)일 수 있다 — 진행 방향(heading)·도로 종류(filter)도
   const locations = points.map((p, i) => {
-    const o = { lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6), type: 'break' };
+    const o = { lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6), type: p.type === 'through' && i > 0 && i < points.length - 1 ? 'through' : 'break' };
     if (i === 0 && heading != null) { o.heading = Math.round(heading) % 360; o.heading_tolerance = 50; }
+    if (i > 0 && p.heading != null) { o.heading = Math.round((p.heading % 360 + 360) % 360); o.heading_tolerance = p.tol || 60; }
+    if (p.filter) o.search_filter = p.filter;
     return o;
   });
   const req = { locations, costing: 'auto', costing_options: { auto }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', alternates: points.length === 2 && pref !== 'easy' ? 2 : 0, ...(extra || {}) };
@@ -420,6 +423,7 @@ function mergeRoute(u, r) {
   if (r.easyReq) u.easyReq = true;
   if (r.kinds) u.kinds = [...new Set([...(u.kinds || []), ...r.kinds.filter(k => k !== 'avoid')])];
   if (r.past && !u.past) u.past = r.past;
+  if (r.via && !u.via) u.via = r.via;      // 손으로 고른 곳을 지나는 길이 이미 있던 길과 같으면 그 길에 표시
 }
 
 // 운전하기 쉬운 길로 내세워도 되는가: 가장 빠른 길보다 많이 멀거나(25%, 짧은 길은 1.5km 넘게)
@@ -457,7 +461,7 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
   const many = max > 3;
   if (many) {
     const loose = r => r.kinds && r.kinds.length && r.kinds.every(k => k === 'alt' || k === 'avoid');
-    uniq = uniq.filter(r => r === fastest || r.past || !loose(r) || r.p.dur <= fastest.p.dur * 1.4 + 300);
+    uniq = uniq.filter(r => r === fastest || r.past || r.via || !loose(r) || r.p.dur <= fastest.p.dur * 1.4 + 300);
   }
   const limit = easyLimit(fastest, easyMin);
   const slowerOf = r => (r.p.dur - fastest.p.dur) / 60;
@@ -474,10 +478,11 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
   const routes = [rec, ...rest].slice(0, max);
   if (easy && !routes.includes(easy) && routes.length === max) routes[max - 1] = easy;
   if (many) {
-    // 가 본 길이 느려서 밀려났으면 가장 느린 (가 본 길·추천·가장 빠름·쉬움이 아닌) 길 자리에
-    for (const r of rest.filter(x => x.past && !routes.includes(x)).slice(0, 3)) {
+    // 가 본 길·손으로 고른 곳을 지나는 길이 느려서 밀려났으면 가장 느린 (그런 길·추천·가장 빠름·쉬움이 아닌) 길 자리에
+    const kept = x => x.past || x.via;
+    for (const r of rest.filter(x => kept(x) && !routes.includes(x)).slice(0, 4)) {
       let k = routes.length - 1;
-      while (k > 0 && (routes[k].past || routes[k] === fastest || routes[k] === easy)) k--;
+      while (k > 0 && (kept(routes[k]) || routes[k] === fastest || routes[k] === easy)) k--;
       if (k > 0) routes[k] = r;
     }
     const byDur = (a, b) => a.p.dur - b.p.dur;
@@ -491,7 +496,7 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
     // 무료도로·고속도로 회피: 가장 빠른 길이 유료도로·고속도로를 지나면, 그것 없이 가는 길 가운데 가장 빠른 길
     if (fastest.hasToll) { const f = routes.filter(r => !r.hasToll).sort((a, b) => a.p.dur - b.p.dur)[0]; if (f) f.tags.push('free'); }
     if (fastest.hasHwy) { const f = routes.filter(r => !r.hasHwy).sort((a, b) => a.p.dur - b.p.dur)[0]; if (f) f.tags.push('nohwy'); }
-    for (const r of routes) { if (r.avoid) r.tags.push('avoid'); if (r.past) r.tags.push('past'); }
+    for (const r of routes) { if (r.via) r.tags.push('via'); if (r.avoid) r.tags.push('avoid'); if (r.past) r.tags.push('past'); }
   }
   // 회전은 적지만 많이 멀거나 통행료가 생겨 뺀 길(시간만 보면 추천됐을 길) — 이유를 한 줄로 알려 준다
   let reject = null;

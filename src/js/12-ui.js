@@ -49,7 +49,8 @@ function toast(msg, ms = 2600) {
   clearTimeout(_toastT);
   _toastT = setTimeout(() => t.classList.remove('show'), ms);
 }
-function ask(msg, { ok = '확인', cancel = '취소', danger = false } = {}) {
+// alt: 세 번째 단추(누르면 'alt')
+function ask(msg, { ok = '확인', cancel = '취소', danger = false, alt = null } = {}) {
   return new Promise(res => {
     const box = $('#dialog');
     const done = v => { box.hidden = true; box.replaceChildren(); res(v); };
@@ -57,6 +58,7 @@ function ask(msg, { ok = '확인', cancel = '취소', danger = false } = {}) {
       h('p', { text: msg }),
       h('div', { class: 'dialog__btns' },
         h('button', { class: 'btn', type: 'button', text: cancel, onclick: () => done(false) }),
+        alt ? h('button', { class: 'btn', type: 'button', id: 'dlgAlt', text: alt, onclick: () => done('alt') }) : null,
         h('button', { class: 'btn ' + (danger ? 'btn--danger' : 'btn--primary'), type: 'button', text: ok, onclick: () => done(true) }))));
     box.hidden = false;
     box.onclick = e => { if (e.target === box) done(false); };
@@ -685,7 +687,46 @@ function drawRoutes(t) {
   MV.setCams(t.mode === 'walk' ? [] : t.routes[t.sel].cams);
 }
 
-// 이어서 더 찾기(가 본 길 → 경로 옵션 → 큰길 피하기). 하나 나올 때마다 목록과 지도를 고친다
+// 지도를 길게 눌러 고른 곳을 지나는 길(차량 추천 경로 여러 가지 화면). 그곳에서 가장 가까운 길 가운데
+// 도착지 쪽(±90°)으로 가는 차로를 지나게 한다(고속도로 위를 누르면 그 고속도로를 타는 길). 목록에 넣고 그 길을 고른다
+async function viaRoute(t, ll) {
+  const pts = tripPoints();
+  const ctl = S.routeCtl;
+  if (!pts || pts.length !== 2 || !ctl) return;
+  const p = { lat: +ll.lat, lon: +ll.lng };
+  const v = { ...p, type: 'through', heading: brg([p.lon, p.lat], [t.dest.lon, t.dest.lat]), tol: 90 };
+  const heading = !t.origin && S.me && Date.now() - S.me.t < 10000 && S.me.speed > 2 && S.me.heading != null ? S.me.heading : null;
+  const mk = MV.pin('via', [p.lon, p.lat]);
+  toast('그곳을 지나는 길을 찾는 중…', 2500);
+  try {
+    const res = await findRoutes([pts[0], v, t.dest], { pref: 'fast', heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, mode: 'car' });
+    if (ctl.signal.aborted || S.trip !== t) return;
+    const r = res.routes[0];
+    if (!r) throw new Error('no-route');
+    // 고른 곳 곁의 길 이름(400 m 안)
+    const near = nearestOnLine(r.coords, [p.lon, p.lat], 0, r.coords.length - 1, r.cum);
+    const st = r.steps.filter(s => s.at <= near.along + 1).pop();
+    const name = near.d < 400 && st && st.name ? st.name : '';
+    Object.assign(r, { kinds: ['via'], via: { name: name || '고른 곳', lat: p.lat, lon: p.lon } });
+    t.pool.push(r);
+    tagPast(t.pool, t.groups);
+    applyRank(t);
+    const i = t.routes.findIndex(x => x.via === r.via);
+    if (i >= 0) { t.sel = i; t.userSel = true; }
+    attachCams(t.routes);
+    if (S.screen === 'preview') {
+      renderSheet(true); drawRoutes(t);
+      const card = document.querySelector('.rcard[aria-pressed="true"]');
+      if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });   // 목록에서도 그 길이 보이게
+    }
+    toast(i >= 0 ? `${name ? josa(name, '을/를') : '고른 곳을'} 지나는 길: ${i + 1}번` : '그곳을 지나는 길을 목록에 넣지 못했습니다', 3200);
+  } catch (e) {
+    if (ctl.signal.aborted || S.trip !== t) return;
+    toast('그곳을 지나는 길을 찾지 못했습니다. 길 위를 길게 눌러 보세요.', 3500);
+  } finally { mk.remove(); }
+}
+
+// 이어서 더 찾기(가 본 길 → 좌우 길목 → 경로 옵션 → 큰길 피하기). 하나 나올 때마다 목록과 지도를 고친다
 async function moreRoutes(t, pts, heading, ctl) {
   const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
   t.more = { busy: true };
@@ -723,6 +764,7 @@ function walkLine(r) {
 const TAG_KO = { rec: ['tag--rec', '추천'], fast: ['tag--fast', '가장 빠름'], easy: ['tag--easy', '운전 쉬움'], follow: ['tag--follow', '기록한 길'],
   short: ['tag--opt', '최단거리'], free: ['tag--opt', '무료도로'], nohwy: ['tag--opt', '고속도로 회피'] };
 function routeTag(r, k) {
+  if (k === 'via') return r.via ? ['tag--via', `${r.via.name} 지나감`] : null;
   if (k === 'avoid') return r.avoid ? ['tag--opt', `${r.avoid.name} 피함`] : null;
   if (k === 'past') return r.past ? ['tag--past', r.past.favName ? '즐겨찾는 경로' : `가 본 길${r.past.n > 1 ? ` ${r.past.n}회` : ''}`] : null;
   return TAG_KO[k] || null;

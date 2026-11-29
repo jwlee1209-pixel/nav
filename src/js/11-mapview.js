@@ -159,7 +159,7 @@ const MV = {
 
   pin(kind, lonlat, label) {
     const el = h('div', { class: 'pin pin--' + kind, 'aria-hidden': 'true' }, label ? h('span', { text: label }) : null);
-    return new maplibregl.Marker({ element: el, anchor: kind === 'origin' || kind === 'stop' ? 'center' : 'bottom' }).setLngLat(lonlat).addTo(this.map);
+    return new maplibregl.Marker({ element: el, anchor: kind === 'origin' || kind === 'stop' || kind === 'via' ? 'center' : 'bottom' }).setLngLat(lonlat).addTo(this.map);
   },
   setTripMarks(origin, stops, dest) {
     const m = this.marks;
