@@ -93,22 +93,24 @@ function camPhrase(c, dist) {
 class CamGuide {
   constructor(cams, o) { this.c = cams; this.o = o; this.k = 0; this.said = new Set(); this.warned = new Set(); this.sec = null; }
   say(t, opt) { if (this.o.speak) this.o.speak(t, opt); }
-  update(d, v, now) {
+  // est: 터널 등에서 경로 위 추정 위치·마지막 속도로 부를 때. 속도를 잰 것이 아니므로 속도 경고·구간 평균 속도는 하지 않고,
+  // 구간단속 끝은 실제 위치로 지난 뒤에만 알린다(추정이 앞서 있으면 아직 구간 안일 수 있다)
+  update(d, v, now, est = false) {
     const set = this.o.settings ? this.o.settings() : {};
     const kmh = v * 3.6;
     while (this.k < this.c.length && this.c[this.k].d < d - 15) {
       const c = this.c[this.k++];
-      if (c.t === 5 && c.endD && !this.sec) this.sec = { id: c.i, lim: c.lim, end: c.endD, d0: c.d, t0: now };
+      if (c.t === 5 && c.endD && !this.sec) this.sec = { id: c.i, lim: c.lim, end: c.endD, d0: c.d, t0: now, est };   // 추정으로 들어선 구간은 평균을 내지 않는다
     }
     let sec = null;
     if (this.sec) {
       const s = this.sec;
-      const avg = (d - s.d0) / Math.max(1, (now - s.t0) / 1000) * 3.6;
-      if (d >= s.end) {
+      const avg = s.est ? 0 : (d - s.d0) / Math.max(1, (now - s.t0) / 1000) * 3.6;
+      if (d >= s.end && !est) {
         if (set.camVoice !== false) this.say(`구간단속이 끝났습니다${avg > 5 && d - s.d0 > 500 ? '. 평균 속도는 ' + Math.round(avg) + '킬로미터였습니다' : ''}`);
         this.sec = null;
       } else {
-        sec = { lim: s.lim, avg: d - s.d0 > 300 ? avg : null, left: s.end - d };
+        sec = { lim: s.lim, avg: !est && !s.est && d - s.d0 > 300 ? avg : null, left: Math.max(0, s.end - d) };
         if (sec.avg && sec.avg > s.lim + 1 && !s.warnAvg && set.overWarn !== false) { s.warnAvg = true; this.say('구간 평균 속도가 제한속도를 넘었습니다. 속도를 줄이세요', { urgent: true }); }
       }
     }
@@ -119,7 +121,7 @@ class CamGuide {
       if (ahead.dist <= stage + v * 2 && ahead.dist > 40) { this.said.add(c.i); this.say(camPhrase(c, ahead.dist)); }
     }
     const limNow = sec ? sec.lim : (ahead && ahead.dist < 600 && ahead.cam.lim) || 0;
-    const over = limNow > 0 && kmh > limNow + 3;
+    const over = !est && limNow > 0 && kmh > limNow + 3;
     if (over && set.overWarn !== false) {
       const key = sec ? 's' + this.sec.id : 'c' + c.i;
       if (!this.warned.has(key)) { this.warned.add(key); this.say('제한속도를 넘었습니다. 속도를 줄이세요', { urgent: true }); }

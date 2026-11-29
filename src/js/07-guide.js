@@ -13,6 +13,11 @@ class Guide {
     this.offN = 0; this.offT = 0; this.rerouting = false; this.lastReroute = o.lastReroute || 0;
     this.arrived = false;
     this.lastFix = null; this.heading = null; this.speed = 0;
+    // GPS 가 약할 때(터널·지하차도): 믿을 수 없는 위치는 버리고 경로 위에서 속도로 추정해 나아간다
+    this.good = null;        // 마지막으로 믿은 위치 { t, d, v }
+    this.coast = null;       // 추정 주행 { t0, d0, v, last, stop }
+    this.farN = 0;           // 정확하다는데 멀리 튄 위치가 이어진 횟수(정말 다른 길로 갔는지)
+    this.graceUntil = 0;     // GPS 가 돌아온 직후: 이탈 판정을 조금 늦춘다
     this.visited = new Set();
     this.traveled = 0;
     this.started = false;
@@ -35,7 +40,11 @@ class Guide {
   match(p, hd, v) {
     const { coords, cum } = this.r, n = coords.length;
     let i0 = 0, i1 = n - 2;
-    if (this.matched && this.offN === 0) {
+    const c = this.coast;
+    if (this.matched && c) {
+      i0 = Math.max(0, locate(cum, Math.min(c.d0, this.d) - 80));
+      i1 = Math.min(n - 2, locate(cum, this.d + 300 + v * 15 + (this.d - c.d0) * 0.6) + 1);
+    } else if (this.matched && this.offN === 0) {
       i0 = Math.max(0, locate(cum, this.d - 60));
       i1 = Math.min(n - 2, locate(cum, this.d + 300 + v * 15) + 1);
     }
@@ -49,7 +58,7 @@ class Guide {
         const dh = Math.abs(angDiff(brg(coords[i], coords[i + 1]), hd));
         if (dh > 110) cost += 50; else if (dh > 60) cost += 15;
       }
-      if (this.matched) {
+      if (this.matched && !c) {
         const along = cum[i] + pr.t * L;
         if (along < this.d - 40) cost += 30;              // 뒤로 크게 튀는 매칭 억제
       }
@@ -58,9 +67,61 @@ class Guide {
     return best;
   }
 
+  // 믿을 수 없는 위치: 정확도가 나쁘거나(터널 안의 기지국 위치 등), 그사이 갈 수 없을 만큼 멀리 튄 위치
+  // 돌려주는 값: false = 믿음, true = 경로를 따라 추정, 'hold' = 그 자리에서 기다림
+  weakFix(p, acc, now) {
+    if (this.W || !this.matched || this.arrived) return false;
+    // 정확한 위치로 경로 밖을 지켜보는 중(정말 벗어나는 중일 수 있다)이거나 다시 찾는 중에 흐린 위치가 오면
+    // 추정하지도, 그 위치로 옮기지도 않는다
+    const off = this.offN > 0 || this.rerouting;
+    if (acc > 50) { this.farN = 0; return off ? 'hold' : true; }
+    if (off) { this.farN = 0; return false; }   // 그때 먼 위치는 예전처럼 이탈 쪽으로 센다
+    const g = this.good;
+    const exp = pointAt(this.r.coords, this.r.cum, this.d).p;   // 지금 있을 것으로 보는 곳(추정 중이면 추정 위치)
+    const dt = g ? Math.max(1, (now - g.t) / 1000) : 1;
+    const v = Math.max(g ? g.v : this.speed, 8);
+    const allow = acc + 80 + v * dt * (this.coast ? 0.6 : 1.5);
+    if (hav(p, exp) <= allow) { this.farN = 0; return false; }
+    this.farN++;
+    return this.farN < 3;   // 정확한 먼 위치가 세 번 이어지면 정말 다른 길로 간 것으로 본다
+  }
+
+  // 추정 주행: 마지막으로 믿은 속도로 경로를 따라 나아간다(멈춰 있었으면 그대로). 4분·4km 까지.
+  // 첫 회전 지점까지만 간다: 그 회전을 했는지는 GPS 가 돌아와야 알 수 있으므로 그다음 안내를 앞질러 하지 않는다
+  dead(now, acc, raw) {
+    const g = this.good;
+    if (!this.coast) {
+      const d0 = this.d;
+      const turn = this.r.steps.find(x => x.voice && x.at > d0 + 1);
+      // 회전 지점 바로 앞(1m)에서 멈춰 기다린다: 화면에는 그 회전이 계속 다음 안내로 남고, 차와 지도는 회전하기 전 방향 그대로
+      this.coast = { t0: now, d0, v: g && now - g.t < 15000 ? g.v : this.speed, last: g ? Math.max(g.t, now - 5000) : now, cap: Math.min(turn ? turn.at - 1 : Infinity, this.total - 30) };
+    }
+    const c = this.coast;
+    const dt = Math.max(0, (now - c.last) / 1000);
+    c.last = now;
+    c.stop = now - c.t0 > 240000 || this.d - c.d0 > 4000;
+    if (!c.stop && c.v >= 2.5) this.d = Math.max(this.d, Math.min(this.d + c.v * dt, c.cap));
+    c.hold = this.d >= c.cap - 0.5;
+    this.offN = 0; this.offT = 0;
+    return this.after(now, { on: false, est: true, frozen: c.stop || c.v < 2.5 || c.hold, p: raw, acc: acc == null ? 999 : acc });
+  }
+
+  // 위치가 한동안 안 들어올 때(터널) 1초마다 부른다
+  tick(now = Date.now()) {
+    if (this.W || !this.matched || this.arrived || this.rerouting || this.offN > 0) return null;
+    if (!this.coast) {
+      if (this.lastFix && now - this.lastFix.t < 2000) return null;
+      if (!this.good || (this.lastFix && this.lastFix.t - this.good.t > 1500)) return null;   // 마지막 위치가 경로 위였을 때만
+    }
+    return this.dead(now, null, null);
+  }
+
   update(fix) {
     const p = [fix.lon, fix.lat];
     const now = fix.t || Date.now();
+    const wk = this.weakFix(p, fix.acc || 10, now);
+    if (wk === 'hold') { this.graceUntil = now + 10000; return this.after(now, { on: false, shown: this.shownP || p, p, acc: fix.acc || 10 }); }
+    if (wk) return this.dead(now, fix.acc || 10, p);
     let v = fix.speed;
     if ((v == null || !isFinite(v)) && this.lastFix) {
       const dt = (now - this.lastFix.t) / 1000;
@@ -82,26 +143,44 @@ class Guide {
     const thr = W ? clamp(acc + 15, 25, 50) : clamp(acc + 20, 30, 70);
     const on = !!m && m.dist <= thr;
     let shown = p, routeBrg = null;
+    // 믿을 만한 위치가 다시 들어오면 추정을 끝낸다. 경로 밖이면 잠깐 지켜본 뒤 이탈로 본다
+    const wasCoast = !!this.coast;
+    if (this.coast) { this.coast = null; this.graceUntil = now + 10000; this.backAt = now; }
     if (on) {
       if (this.rerouting && this.matched) { this.rerouting = false; this.ev('backon'); }
       this.d = m.along;
+      // 추정이 앞서 갔으면(터널 안에서 느려졌으면) 지나친 것으로 본 회전을 다시 다음 안내로
+      if (wasCoast) while (this.ptr > 0 && this.d <= this.r.steps[this.ptr - 1].at + 8) this.ptr--;
       this.matched = true;
       this.offN = 0; this.offT = 0;
       const sp = pointAt(this.r.coords, this.r.cum, this.d);
       shown = sp.p; routeBrg = sp.brg;
+      this.good = { t: now, d: this.d, v: this.speed };
     } else if (acc <= (W ? 40 : 60) && !this.arrived) {
       this.offN++;
       if (!this.offT) this.offT = now;
-      // 걸을 때는 GPS 가 조금만 흔들려도 길을 벗어난 것처럼 보이므로 더 오래 지켜본다
-      if (!this.rerouting && this.offN >= (W ? 4 : 3) && now - this.offT >= (W ? 6000 : 2500) && now - this.lastReroute > (W ? 12000 : 8000)) {
+      // 걸을 때는 GPS 가 조금만 흔들려도 길을 벗어난 것처럼 보이므로 더 오래 지켜본다. 터널을 막 나왔을 때도 조금 더
+      const grace = now < this.graceUntil;
+      const needN = W ? 4 : grace ? 5 : 3, needT = W ? 6000 : grace ? 5000 : 2500;
+      if (!this.rerouting && this.offN >= needN && now - this.offT >= needT && now - this.lastReroute > (W ? 12000 : 8000)) {
         this.rerouting = true; this.lastReroute = now;
         this.say('경로를 벗어나 다시 탐색합니다', { urgent: true });
         this.ev('offroute', { lon: fix.lon, lat: fix.lat, heading: hd, speed: v });
       }
     }
+    return this.after(now, { on, shown, routeBrg, hd, p, acc, back: wasCoast });
+  }
+
+  // 위치를 정한 뒤 공통: 다음 안내·남은 시간·경유지·도착·음성
+  after(now, { on, shown, routeBrg = null, hd = null, p, acc, est = false, frozen = false, back = false }) {
+    const W = this.W;
+    if (est) {
+      const sp = pointAt(this.r.coords, this.r.cum, this.d);
+      shown = sp.p; routeBrg = sp.brg; hd = sp.brg;
+    }
     if (hd != null) this.heading = hd;
     else if (routeBrg != null && this.heading == null) this.heading = routeBrg;
-    const dispHeading = on && routeBrg != null ? routeBrg : this.heading;
+    const dispHeading = (on || est) && routeBrg != null ? routeBrg : this.heading;
 
     const steps = this.r.steps;
     while (this.ptr < steps.length - 1 && this.d > steps[this.ptr].at + 8) this.ptr++;
@@ -129,17 +208,20 @@ class Guide {
       remDur = sum * durScale;
     } else remDur = Math.max(0, (this.r.stepDur - ((cur ? cur.tAt : 0) + frac * (cur ? cur.dur || 0 : 0))) * durScale) * (this.o.corr || 1);
 
-    // 구간(회전과 회전 사이) 통과 시간 기록 → 도로별 실제 속도 학습에 쓰임
+    // 구간(회전과 회전 사이) 통과 → 지난 도로 이름(주행 기록)은 늘, 실제 시간(도로별 속도 학습)은 들어선 때와 나간 때를
+    // 실제 위치로 알 때만. 추정으로 넘었거나 GPS 가 돌아온 첫 위치에서 넘었으면(그 사이 언제 넘었는지 모른다) 배우지 않는다
     if (this.segIdx !== ci) {
-      if (this.segIdx != null && ci === this.segIdx + 1 && this.segOk) {
+      if (this.segIdx != null && ci === this.segIdx + 1) {
         const s = steps[this.segIdx];
         const act = (now - this.segT0) / 1000, pred = (s.dur || 0) * durScale;
-        if (s.name && (s.span || 0) >= 300 && pred >= 20 && act > 0) this.ev('segment', { name: s.name, act, pred, t: this.segT0 });
+        if (s.name && (s.span || 0) >= 300 && pred >= 20) this.ev('segment', { name: s.name, act, pred, t: this.segT0, learn: this.segOk && on && !back && act > 0 });
       }
-      this.segOk = on && (this.segIdx != null || this.d - (cur ? cur.at : 0) < 40);
+      const backward = this.segIdx != null && ci < this.segIdx;   // GPS 가 돌아와 뒤로 바로잡음
+      this.segOk = on && !back && !backward && (this.segIdx != null || this.d - (cur ? cur.at : 0) < 40);
       this.segIdx = ci; this.segT0 = now;
     }
-    if (!on || this.rerouting) this.segOk = false;
+    // 경로 밖(다른 길로 돌았을 수 있다)이면 그 구간은 배우지 않는다. 구간 가운데서 잠깐 추정한 것은 괜찮다
+    if ((!on && !est) || this.rerouting) this.segOk = false;
 
     // 경유지 통과
     for (let j = Math.max(0, this.ptr - 1); j < steps.length; j++) {
@@ -158,24 +240,31 @@ class Guide {
     // 도착
     const endD = on ? hav(p, this.r.coords[this.r.coords.length - 1]) : Infinity;
     const reached = W ? (rem < 12 || endD < 15) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
-    if (!this.arrived && this.matched && reached) {
+    if (!this.arrived && this.matched && reached && !est) {   // 추정 위치로는 도착하지 않는다
       this.arrived = true;
       const last = steps[steps.length - 1];
       this.say(`목적지에 도착했습니다.${last && last.side ? ' 목적지는 ' + SIDE_KO[last.side] + '에 있습니다.' : ''} 안내를 종료합니다`, { urgent: true });
       this.ev('arrive');
     }
 
-    if (on && !this.arrived && !this.rerouting) this.announce(nv, next, nextDist, ai, after, afterGap, hw, cur);
+    // 추정 중에는 위치가 틀렸을 수 있어(터널 안에서 속도가 바뀌었을 수 있다) 추정한 거리의 25%(최대 250m)만큼 일찍 안내한다.
+    // 늦은 안내(회전 지점을 지난 뒤)가 이른 안내보다 나쁘다
+    const margin = est && this.coast ? Math.min(250, (this.d - this.coast.d0) * 0.25) : 0;
+    // 추정 중에는 붙잡아 둔 회전(첫 회전)까지만 안내한다
+    const inCap = !est || !this.coast || next.at <= this.coast.cap + 1.5;
+    if ((on || est) && inCap && !this.arrived && !this.rerouting) this.announce(nv, next, nextDist, ai, after, afterGap, hw, cur, margin);
 
+    this.shownP = shown;
     return {
-      on, p: shown, raw: p, heading: dispHeading, speed: this.speed, acc,
+      on: on || est, est, frozen, p: shown, raw: p, heading: dispHeading, speed: est && this.coast ? this.coast.v : this.speed, acc,
       d: this.d, rem, remDur, eta: Date.now() + remDur * 1000,
       next, nextIdx: nv, nextDist, after, afterGap, cur, hw,
-      rerouting: this.rerouting, arrived: this.arrived, gpsWeak: acc > 60,
+      rerouting: this.rerouting, arrived: this.arrived, gpsWeak: !est && acc > 60,
     };
   }
 
-  announce(i, s, dist, ai, after, gap, hw, cur) {
+  announce(i, s, dist0, ai, after, gap, hw, cur, margin = 0) {
+    const dist = Math.max(0, dist0 - margin);   // 판단에 쓰는 거리(추정 중이면 조금 앞당김)
     const set = this.done.get(i) || new Set();
     this.done.set(i, set);
     const W = this.W;
@@ -186,9 +275,17 @@ class Guide {
 
     // 잠시 후
     if (dist <= soonD + v) {
-      if (set.has('soon')) return;
+      if (set.has('soon')) {
+        // 터널 안에서(추정 위치로) 미리 말했고 GPS 가 회전 바로 앞에서 돌아왔으면 한 번 더(일찍 말한 안내를 잊지 않게)
+        if (set.soonEst && !set.has('remind') && margin === 0 && this.backAt && this.lastFix && this.lastFix.t - this.backAt < 3000 && dist0 > (W ? 5 : 15)) {
+          set.add('remind');
+          this.say(sayStep(s, dist0, { soon: true, target: false }), { urgent: true });
+        }
+        return;
+      }
       ['soon', 2000, 1000, 500, 300].forEach(k => set.add(k));
-      let text = sayStep(s, dist, { soon: true, target: false });
+      set.soonEst = margin > 0;
+      let text = sayStep(s, dist0, { soon: true, target: false });
       if (after && gap != null && gap < (W ? 30 : Math.max(100, v * 9)) && s.kind !== 'arrive') {
         const t = after.kind === 'turn' || after.kind === 'uturn' ? turnCore(after).core : showStep(after).title;
         text += `. 이어서 ${t}입니다`;
@@ -213,7 +310,7 @@ class Guide {
       // 곧 더 가까운 단계 안내가 나올 거리면 이번 안내는 건너뛴다(같은 말 반복 방지)
       const lower = stages.filter(st => st < lo).sort((a, b) => b - a)[0];
       if (lower && dist < lower + Math.max(W ? 30 : 220, lower * 0.8)) return;
-      const text = sayStep(s, dist, { target: true });
+      const text = sayStep(s, dist0, { target: true });
       if (set.lastText === text) return;
       set.lastText = text;
       this.say(text);

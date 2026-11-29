@@ -119,11 +119,17 @@ async function startNav(sim) {
   Wake.on();
   S.nav.guide.intro();
   if (!sim) {
+    // 위치가 2초 넘게 안 들어오면(터널·지하차도) 경로 위에서 속도로 추정해 계속 안내한다
     S.nav.watch = setInterval(() => {
       const n = S.nav;
       if (!n || n.ended || n.sim) return;
-      if (Date.now() - (n.lastFixT || n.startTs) > 8000) { banner('GPS 신호를 기다리는 중…'); if (MV.vehEl) MV.vehEl.classList.add('veh--stale'); }
-    }, 2000);
+      const now = Date.now(), quiet = now - (n.lastFixT || n.startTs);
+      if (quiet > 2000) {
+        const st = n.guide.tick(now);
+        if (st) { showNav(n, st, null); return; }
+      }
+      if (quiet > 8000) { banner('GPS 신호를 기다리는 중…'); if (MV.vehEl) MV.vehEl.classList.add('veh--stale'); }
+    }, 1000);
   }
   if (sim) {
     const f = window.__simFactor || (walk ? 4 : 1);      // 걷기 모의 주행은 ×4 로 시작
@@ -195,10 +201,17 @@ function navFix(fix) {
   if (!n || n.ended) return;
   const st = n.guide.update(fix);
   recordFix(n, st, fix);
-  const dt = n.lastFixT ? clamp(Date.now() - n.lastFixT, 200, 1500) : 0;
   n.lastFixT = Date.now();
+  showNav(n, st, fix);
+}
+
+// 안내 화면 그리기(위치가 들어올 때, 그리고 터널에서 추정할 때 1초마다)
+function showNav(n, st, fix) {
+  const dt = n.lastDrawT ? clamp(Date.now() - n.lastDrawT, 200, 1500) : 0;
+  n.lastDrawT = Date.now();
   n.lastSt = st;
-  MV.moveVeh(st.p, st.heading, { dur: dt * 1.05, arrow: true, stale: !st.on && !st.rerouting });
+  // 추정 위치는 경로 위에 흐린 차로(믿을 수 없는 GPS 위치로 지도가 튀지 않게)
+  MV.moveVeh(st.p, st.heading, { dur: dt * 1.05, arrow: true, stale: st.est || (!st.on && !st.rerouting) });
   // 지나온 길은 지우고 남은 길만
   if (st.on || !n.remDrawn) {
     MV.setRemaining(sliceLine(n.route.coords, n.route.cum, st.d, n.route.cum[n.route.cum.length - 1]));
@@ -206,7 +219,7 @@ function navFix(fix) {
   }
   MV.setTurn(n.route, st.nextDist < 700 ? st.next : null);
   if (n.camGuide) {
-    const cs = n.camGuide.update(st.d, st.speed, fix.t || Date.now());
+    const cs = n.camGuide.update(st.d, st.speed, (fix && fix.t) || Date.now(), !!st.est);
     renderCam(cs);
     if (n.camGuide.k !== n.camK) { n.camK = n.camGuide.k; MV.setCams(n.cams.slice(n.camGuide.k)); }
   }
@@ -239,8 +252,9 @@ function renderGuide(st) {
   $('#gTime').textContent = fmtDur(st.remDur);
   $('#gEta').textContent = fmtClock(st.eta);
   $('#gDist').textContent = fmtDistStr(st.rem);
-  $('#spd').textContent = String(Math.round(st.speed * 3.6));
+  $('#spd').textContent = st.est && st.frozen ? '–' : String(Math.round(st.speed * 3.6));   // 회전 앞에서 기다리는 중에는 속도를 모른다
   if (st.rerouting) banner('경로를 다시 찾는 중…');
+  else if (st.est) banner(st.frozen ? 'GPS 신호를 기다리는 중…' : 'GPS 신호가 약해 예상 위치로 안내합니다');
   else if (!n.sim && st.gpsWeak) banner('GPS 신호가 약합니다');
   else banner(null);
   $('#btnRecenter').hidden = MV.follow;
@@ -256,7 +270,7 @@ function navEvent(name, data) {
   else if (name === 'arrive') setTimeout(() => finishNav(true), 3500);
   else if (name === 'segment' && !n.sim) {
     if (n.rec && data.name && n.rec.roads[n.rec.roads.length - 1] !== data.name) n.rec.roads.push(data.name);
-    if (n.mode !== 'walk') learnRoad(data.name, timeBand(data.t), data.act / data.pred, data.t);
+    if (n.mode !== 'walk' && data.learn !== false) learnRoad(data.name, timeBand(data.t), data.act / data.pred, data.t);
   }
 }
 

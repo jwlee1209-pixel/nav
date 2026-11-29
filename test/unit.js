@@ -90,6 +90,152 @@ t('경로 이탈 감지', () => { assert(off.events.includes('offroute')); asser
 const runO = drive(ro);
 t('OSRM 경로도 같은 안내', () => assert.strictEqual(runO.said.filter(s => s.startsWith('잠시 후')).length, 5));
 
+console.log('터널(GPS 끊김·약함): 경로 위 추정 주행');
+// 일정한 속도로 달리며 1초마다 위치를 넣는다. gap 구간: none = 위치 없음(1초마다 tick), weak = 엉뚱한 기지국 위치(정확도 400m),
+// jump = 정확하다는데 350m 튄 위치 2번 뒤 끊김, away = 실제로 다른 길로 감(정확한 위치가 경로에서 점점 멀어짐)
+function tunnel(route, { from, to, mode = 'none', v = 13.9, v2 = null, walk = false } = {}) {
+  const said = [], events = [], sts = [], segs = [];
+  const g = new X.Guide(route, { speak: txt => said.push({ txt, s: S_, d: g.d }), event: (n, d) => { events.push(n); if (n === 'segment') segs.push(d); }, settings: () => ({ verbosity: 'normal' }), corr: 1, mode: walk ? 'walk' : 'car' });
+  let S_ = 0, t = 1e12, k = 0;
+  const total = route.cum[route.cum.length - 1];
+  while (S_ < total - 80 && k++ < 2000) {
+    const inGap = S_ >= from && S_ < to;
+    const sp = inGap && v2 ? v2 : v;
+    S_ += sp; t += 1000;
+    const pa = X.pointAt(route.coords, route.cum, S_);
+    let st;
+    if (!inGap) st = g.update({ lon: pa.p[0], lat: pa.p[1], acc: 6, speed: sp, heading: pa.brg, t });
+    else if (mode === 'weak') { const q = X.offsetPt(pa.p, pa.brg + 90, 700); st = g.update({ lon: q[0], lat: q[1], acc: 400, speed: null, heading: null, t }); }
+    else if (mode === 'jump' && S_ - from < 2 * sp + 1) { const q = X.offsetPt(pa.p, pa.brg - 90, 350); st = g.update({ lon: q[0], lat: q[1], acc: 15, speed: sp, heading: pa.brg, t }); }
+    else if (mode === 'away') { const q = X.offsetPt(pa.p, pa.brg + 90, 60 + (S_ - from) * 0.9); st = g.update({ lon: q[0], lat: q[1], acc: 8, speed: sp, heading: pa.brg + 45, t }); }
+    else st = g.tick(t);
+    if (st) sts.push({ s: S_, gap: inGap, ...st });
+    if (events.includes('offroute')) break;
+  }
+  return { said, events, sts, segs };
+}
+const B = rv.steps[1].at;   // 종로로 우회전
+const onRoute = st => X.nearestOnLine(rv.coords, st.p).d < 1;
+const tn = tunnel(rv, { from: B - 500, to: B + 10 });
+console.log('    터널 음성:', tn.said.map(x => `${x.txt}(실제 ${Math.round(B - x.s)}m 앞)`).join(' / '));
+t('터널 안: 위치가 끊겨도 경로 위에서 계속 나아감', () => {
+  const g = tn.sts.filter(x => x.gap);
+  assert(g.length > 25 && g.every(x => x.est && onRoute(x)), g.length);
+  g.forEach(x => assert(Math.abs(x.d - x.s) < 20, `추정 ${Math.round(x.d)} / 실제 ${Math.round(x.s)}`));
+});
+t('터널 바로 뒤 우회전: 300m 안내와 잠시 후 안내를 터널 안에서', () => {
+  const pre = tn.said.find(x => /^\d00미터 앞에서 종로로 우회전입니다$/.test(x.txt) && x.s > B - 500);
+  const soon = tn.said.find(x => /^잠시 후 우회전입니다/.test(x.txt));
+  assert(pre && pre.s < B - 40 && pre.s > B - 500, pre && pre.txt);
+  assert(soon && soon.s < B - 40 && B - soon.s < 220, soon && `실제 ${Math.round(B - soon.s)}m 앞`);
+});
+t('터널을 나와 위치가 돌아오면 바로 맞춤, 이탈 아님', () => {
+  const back = tn.sts.find(x => !x.gap && x.s > B);
+  assert(back && back.on && !back.est && Math.abs(back.d - back.s) < 15, back && `${Math.round(back.d)} / ${Math.round(back.s)}`);
+  assert(!tn.events.includes('offroute'));
+});
+const tw = tunnel(rv, { from: B - 500, to: B + 10, mode: 'weak' });
+t('엉뚱한 기지국 위치(정확도 400m)는 무시: 지도·차가 튀지 않음', () => {
+  const g = tw.sts.filter(x => x.gap);
+  assert(g.every(x => x.est && onRoute(x)), '경로 밖으로 튐');
+  assert(!tw.events.includes('offroute'));
+  assert(tw.said.some(x => /^잠시 후 우회전입니다/.test(x.txt) && x.s < B));
+});
+const tj = tunnel(rv, { from: B - 500, to: B + 10, mode: 'jump' });
+t('정확하다는데 350m 튄 위치 두 번도 무시(이탈 아님)', () => { assert(!tj.events.includes('offroute')); assert(tj.sts.filter(x => x.gap).every(onRoute)); });
+const Fd = rv.steps[4].at;   // 긴 직진 끝 대학로로 우회전
+const soonAt = (r, at) => r.said.find(x => /^잠시 후 우회전입니다/.test(x.txt) && x.s > at - 800 && x.s < at + 50);
+const slow = tunnel(rv, { from: Fd - 900, to: Fd + 10, v: 16.7, v2: 8.3 });
+t('터널 안에서 느려져도(60→30km/h): 위치가 돌아오면 뒤로 바로잡음', () => {
+  const back = slow.sts.find(x => !x.gap && x.s > Fd);
+  assert(back && back.on && Math.abs(back.d - back.s) < 15, back && `${Math.round(back.d)} / ${Math.round(back.s)}`);
+  assert(!slow.events.includes('offroute'));
+  const soon = soonAt(slow, Fd);
+  assert(soon && soon.s < Fd, soon && `실제 ${Math.round(Fd - soon.s)}m 앞`);
+});
+const fast = tunnel(rv, { from: Fd - 700, to: Fd + 10, v: 13.9, v2: 17.4 });
+t('터널 안에서 빨라져도(50→63km/h): 추정이 늦은 만큼 일찍 안내해 회전 전에', () => {
+  const soon = soonAt(fast, Fd);
+  assert(soon && Fd - soon.s > 60, soon && `실제 ${Math.round(Fd - soon.s)}m 앞`);
+  assert(!fast.events.includes('offroute'));
+});
+const faster = tunnel(rv, { from: Fd - 700, to: Fd + 10, v: 13.9, v2: 19.4 });
+t('많이 빨라져도(50→70km/h) 회전 지점 전에는 안내', () => {
+  const soon = soonAt(faster, Fd);
+  assert(soon && Fd - soon.s > 20, soon && `실제 ${Math.round(Fd - soon.s)}m 앞`);
+});
+const slow2 = tunnel(rv, { from: Fd - 900, to: Fd - 70, v: 16.7, v2: 8.3 });
+t('느려져서 일찍 말했고 GPS 가 회전 바로 앞에서 돌아오면 한 번 더', () => {
+  const ss = slow2.said.filter(x => /^잠시 후 우회전입니다/.test(x.txt) && x.s > Fd - 900 && x.s < Fd);
+  assert(ss.length === 2 && Fd - ss[0].s > 150 && Fd - ss[1].s < 70, ss.map(x => Math.round(Fd - x.s)).join(','));
+});
+const away = tunnel(rv, { from: 300, to: 2000, mode: 'away' });
+t('정말 다른 길로 가면(정확한 위치가 계속 멀어짐) 이탈로 보고 다시 찾음', () => assert(away.events.includes('offroute')));
+t('경로를 벗어나는 중(정확한 위치가 경로 밖)에 흐린 위치가 오면: 그쪽으로 튀지도, 경로를 따라 추정하지도 않고 그 자리', () => {
+  const ev = [];
+  const g = new X.Guide(rv, { speak: () => {}, event: n => ev.push(n), settings: () => ({}) });
+  let t = 1e12;
+  for (let d = 0; d <= 400; d += 14) { const q = X.pointAt(rv.coords, rv.cum, d); g.update({ lon: q.p[0], lat: q.p[1], acc: 6, speed: 14, heading: q.brg, t: t += 1000 }); }
+  const q = X.pointAt(rv.coords, rv.cum, 414), off = X.offsetPt(q.p, q.brg + 90, 60);
+  g.update({ lon: off[0], lat: off[1], acc: 8, speed: 14, heading: q.brg, t: t += 1000 });
+  for (let k = 0; k < 5; k++) {
+    const w = X.offsetPt(q.p, q.brg + 90, 900);
+    const st = g.update({ lon: w[0], lat: w[1], acc: 400, speed: null, heading: null, t: t += 1000 });
+    assert(!st.est && !st.on && X.hav(st.p, off) < 1, `${Math.round(X.hav(st.p, off))}m 옮김`);
+  }
+  assert.strictEqual(g.tick(t + 5000), null);
+  // 다시 찾는 중에도 흐린 위치로는 옮기지 않음
+  g.rerouting = true;
+  const w2 = X.offsetPt(q.p, q.brg - 90, 1500);
+  const sr = g.update({ lon: w2[0], lat: w2[1], acc: 900, speed: null, heading: null, t: t += 1000 });
+  assert(X.hav(sr.p, off) < 1 && sr.rerouting, '다시 찾는 중 튐');
+  g.rerouting = false;
+  const b = X.pointAt(rv.coords, rv.cum, 520);
+  const st = g.update({ lon: b.p[0], lat: b.p[1], acc: 6, speed: 14, heading: b.brg, t: t += 1000 });
+  assert(st.on && !ev.includes('offroute'));
+});
+t('잠깐(4초) 끊겨도 그 도로는 지난 도로로 남고 실제 속도도 배움', () => {
+  const r = tunnel(rv, { from: 1800, to: 1850 });
+  assert(r.sts.some(x => x.gap && x.est), '추정 없음');
+  const yul = r.segs.find(x => x.name === '율곡로');
+  assert(yul && yul.learn && Math.abs(yul.act / yul.pred - 1) < 0.5, JSON.stringify(yul));
+  assert.strictEqual(r.segs.map(x => x.name).join(), '세종대로,종로,율곡로');   // (시험은 목적지 80m 앞에서 끝나 대학로 구간은 끝나지 않음)
+  assert(r.segs.every(x => x.learn));
+});
+t('터널을 지나 회전한 뒤 GPS 가 돌아오면: 지난 도로는 남기되 언제 넘었는지 모르는 그 구간은 배우지 않음', () => {
+  const sj = tn.segs.find(x => x.name === '세종대로');
+  assert(sj && !sj.learn, JSON.stringify(sj));
+  assert(tn.segs.some(x => x.name === '율곡로' && x.learn), '다음 도로부터는 다시 배움');
+});
+t('멈춰 있다가 끊기면 추정으로 나아가지 않음', () => {
+  const g = new X.Guide(rv, { speak: () => {}, event: () => {}, settings: () => ({}) });
+  const p0 = X.pointAt(rv.coords, rv.cum, 200).p;
+  g.update({ lon: p0[0], lat: p0[1], acc: 5, speed: 0, heading: null, t: 1e12 });
+  g.update({ lon: p0[0], lat: p0[1], acc: 5, speed: 0, heading: null, t: 1e12 + 1000 });
+  const st = g.tick(1e12 + 20000);
+  assert(st && st.est && st.frozen && Math.abs(st.d - 200) < 5, st && st.d);
+});
+t('추정은 첫 회전 지점까지(그다음 안내를 앞질러 하지 않음)', () => {
+  const st = slow.sts.filter(x => x.gap && x.est);
+  const maxD = Math.max(...st.map(x => x.d));
+  assert(maxD <= Fd + 21 && st[st.length - 1].frozen, `추정 끝 ${Math.round(maxD - Fd)}m`);
+  assert(!slow.said.some(x => /목적지/.test(x.txt) && x.s < Fd), '목적지 안내를 미리 함');
+});
+t('추정은 4분까지(그 뒤 멈추고 GPS 를 기다림)', () => {
+  const g = new X.Guide(rv, { speak: () => {}, event: () => {}, settings: () => ({}) });
+  const p0 = X.pointAt(rv.coords, rv.cum, 100).p;
+  g.update({ lon: p0[0], lat: p0[1], acc: 5, speed: 2.6, heading: 0, t: 1e12 });
+  let st;
+  for (let k = 1; k <= 300; k++) st = g.tick(1e12 + k * 1000);
+  assert(st.frozen && st.d < 100 + 2.6 * 245, st.d);
+});
+t('도보는 추정하지 않음', () => {
+  const g = new X.Guide(rv, { speak: () => {}, event: () => {}, settings: () => ({}), mode: 'walk' });
+  const p0 = X.pointAt(rv.coords, rv.cum, 100).p;
+  g.update({ lon: p0[0], lat: p0[1], acc: 5, speed: 1.3, heading: 0, t: 1e12 });
+  assert.strictEqual(g.tick(1e12 + 5000), null);
+});
+
 console.log('개인화');
 t('도착 시간 보정(기록 없음 = 1)', () => assert.strictEqual(X.etaFactor().k, 1));
 t('도착 시간 보정(같은 시간대 3회)', () => {
@@ -249,6 +395,17 @@ process.exitCode = fails ? 1 : 0;
   t('구간 평균 속도 계산', () => assert(secSeen && secSeen.avg > 10 && secSeen.avg < 80, JSON.stringify(secSeen)));
   t('어린이 보호구역 안내', () => assert(said.some(s => s.startsWith('어린이 보호구역, '))));
   t('제한속도 초과 경고(54km/h로 50 구간 통과)', () => { assert(overSeen); assert(said.includes('제한속도를 넘었습니다. 속도를 줄이세요')); });
+  t('추정 위치(터널)로는 속도 경고·구간 평균을 하지 않고, 구간단속 끝도 실제 위치로 지난 뒤에 알림', () => {
+    const s5 = cams.find(c => c.t === 5), out = [];
+    const cg2 = new X.CamGuide(cams, { speak: txt => out.push(txt), settings: () => ({ camVoice: true, overWarn: true }) });
+    let tm2 = 1e12, cs;
+    for (let d = s5.d - 400; d < s5.d + 200; d += 15) cg2.update(d, 15, tm2 += 1000);          // 시속 54km(제한 60)
+    for (let d = s5.d + 200; d < s5.endD + 100; d += 25) cs = cg2.update(d, 25, tm2 += 1000, true);   // 구간 안 터널: 시속 90km 로 추정
+    assert(!cs.over && cs.sec && cs.sec.avg == null && cs.sec.left === 0, JSON.stringify(cs));
+    assert(!out.some(x => /넘었습니다|끝났습니다/.test(x)), out.join(' / '));
+    cg2.update(s5.endD + 120, 15, tm2 += 1000);   // GPS 가 돌아와 실제로 구간 끝을 지남
+    assert(out.some(x => x.startsWith('구간단속이 끝났습니다')), out.join(' / '));
+  });
   console.log(fails ? `\n${fails}개 실패` : '\n카메라 통과');
   process.exitCode = fails ? 1 : 0;
 }

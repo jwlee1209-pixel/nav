@@ -145,7 +145,8 @@ const P = F.P;
   for (let d = 0; d <= 500; d += 25) { const p = at(d); await fix(p[0], p[1]); await page.waitForTimeout(25); }
   const b2 = vreq.length;
   // 경로에서 동쪽으로 250 m 벗어남(기록한 길에서 2.5 km 안)
-  for (let k = 0; k < 8; k++) { const p = at(500 + k * 20); await fix(p[0] + 0.0028, p[1], { heading: 0 }); await page.waitForTimeout(450); }
+  // (갑자기 250 m 튄 위치는 처음 두 번은 GPS 튐으로 보고, 이어지면 이탈로 본다 — 다시 찾을 때까지 위치를 계속 넣는다)
+  for (let k = 0; k < 40 && !(await ev(() => window.__navi.S.nav && window.__navi.S.nav.rr >= 1)); k++) { const p = at(500 + k * 20); await fix(p[0] + 0.0028, p[1], { heading: 0 }); await page.waitForTimeout(450); }
   await page.waitForFunction(b => window.__navi.S.nav && window.__navi.S.nav.rr >= 1, b2, { timeout: 15000 });
   const rq = vreq.slice(b2);
   ok(rq.length && rq.every(x => x.locations.length >= 3 ? x.locations.slice(1, -1).every(l => l.type === 'through') : true) && rq.some(x => x.locations.some(l => l.type === 'through')), '이탈하면 기록한 길로 되돌아가게 다시 찾음');
