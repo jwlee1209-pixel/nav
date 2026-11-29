@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS = {
   fullscreen: true,      // 안내 중 전체 화면
   vworldKey: '',         // 브이월드(국토교통부) 인증키 — 아파트·건물 이름, 도로명 주소 검색
   mode: 'car',           // 기본 이동 방법: car 차량 · walk 도보
+  planFold: false,       // 경로 화면 위쪽 ‘경로 설정’ 칸을 접어 둠(지도를 넓게) — 마지막으로 둔 대로
 };
 
 const store = {

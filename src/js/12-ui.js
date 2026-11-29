@@ -29,6 +29,7 @@ const IC = {
   share: '<circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 10.8 6.6-4M8.7 13.2l6.6 4"/>',
   addhome: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 8.5v6M9 11.5h6"/>',
   route: '<circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="5.5" r="2.2"/><path d="M8.3 18.5H15a3.2 3.2 0 0 0 0-6.4H9a3.2 3.2 0 0 1 0-6.4h6.7"/>',
+  chevdown: '<path d="m6 9.5 6 6 6-6"/>',
 };
 const ic = (n, size = 22, fill = false) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -463,10 +464,30 @@ function tripPoints() {
   return [o, ...t.stops, t.dest];
 }
 
+// 위쪽 ‘경로 설정’ 칸: 아래 손잡이를 누르거나 위로 밀면 한 줄(출발 → 도착)로 접혀 지도가 넓어진다.
+// 접힌 줄을 누르거나 아래로 밀면 다시 펼친다. 접어 둔 것은 기억해 다음 경로 화면도 접힌 채로
 function renderPlan() {
   const t = S.trip;
   if (!t) return;
   const box = $('#plan');
+  const fold = !!store.settings.planFold;
+  box.classList.toggle('plan--mini', fold);
+  const grip = h('button', { class: 'plan__grip', type: 'button', id: 'planGrip', title: fold ? '펼치기' : '접기',
+    'aria-label': fold ? '경로 설정 펼치기' : '경로 설정 접기(지도를 넓게)', 'aria-expanded': fold ? 'false' : 'true', onclick: () => setPlanFold(!fold) });
+  if (fold) {
+    const from = t.origin ? t.origin.name : '현재 위치', to = t.dest.label || t.dest.name;
+    const sub = t.follow ? ['기록한 길', t.follow.name].filter(Boolean).join(' · ')
+      : [`${from}에서`, t.stops.length ? `경유 ${t.stops.length}곳` : '', t.mode === 'walk' ? '도보' : '차량', prefLabel(t.mode, t.pref)].filter(Boolean).join(' · ');
+    box.replaceChildren(
+      h('div', { class: 'plan__row' },
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': '뒤로', svg: ic('back', 22), onclick: cancelTrip }),
+        h('button', { class: 'plan__sum', type: 'button', id: 'planSum', 'aria-label': `경로 설정 펼치기: ${from}에서 ${to}`, onclick: () => setPlanFold(false) },
+          h('b', { text: to }), h('small', { text: sub })),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': '경로 설정 펼치기', svg: ic('chevdown', 22), onclick: () => setPlanFold(false) })),
+      grip);
+    requestAnimationFrame(measure);
+    return;
+  }
   const row = (cls, dot, label, value, onClick, extra) => h('div', { class: 'plan__row' },
     h('span', { class: 'plan__dot ' + cls }, dot),
     h('button', { class: 'plan__field', type: 'button', onclick: onClick }, h('small', { text: label }), value),
@@ -496,7 +517,7 @@ function renderPlan() {
       h('span', { class: 'followbar__txt', text: t.follow.failed ? '기록한 길을 찾지 못했습니다' : (t.follow.name || '기록한 길') }),
       t.follow.failed ? h('button', { class: 'btn btn--sm', type: 'button', id: 'btnFollowRetry', onclick: () => { t.follow.failed = false; renderPlan(); computeRoutes(); } }, '다시 시도') : null,
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnFollowOff', onclick: () => { t.follow = null; t.pref = t.mode === 'walk' ? 'fast' : store.settings.pref; renderPlan(); computeRoutes(); } }, '보통 길로 찾기'));
-    box.replaceChildren(...rows, bar);
+    box.replaceChildren(...rows, bar, grip);
     requestAnimationFrame(measure);
     return;
   }
@@ -504,8 +525,64 @@ function renderPlan() {
     t.stops.length < 3 ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: () => beginPick('stop') }, h('span', { svg: ic('plus', 16) }), '경유지 추가') : null);
   const prefs = h('div', { class: 'prefs', role: 'group', 'aria-label': '경로 옵션' },
     ...Object.entries(prefsOf(t.mode)).map(([k, label]) => h('button', { type: 'button', 'aria-pressed': t.pref === k ? 'true' : 'false', text: label, onclick: () => { t.pref = k; renderPlan(); computeRoutes(); } })));
-  box.replaceChildren(...rows, tools, prefs);
+  box.replaceChildren(...rows, tools, prefs, grip);
   requestAnimationFrame(measure);
+}
+
+function setPlanFold(v) {
+  if (!!store.settings.planFold === v) return;
+  store.settings.planFold = v; saveStore();
+  renderPlan();
+  // 넓어진(좁아진) 지도 자리에 경로를 다시 맞춘다. 손으로 지도를 옮겨 보던 중이면 그대로 둔다
+  requestAnimationFrame(() => {
+    measure();
+    const t = S.trip;
+    if (S.screen === 'preview' && t && t.routes.length && !S.mapMoved) fitTrip(t);
+  });
+}
+function fitTrip(t) {
+  S.mapMoved = false;
+  MV.fit(t.routes.flatMap(r => [r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]));
+}
+// 손가락으로: 손잡이를 위로 밀면 접고, 접힌 칸(손잡이 포함)을 아래로 밀면 펼친다. PC 는 손잡이를 마우스로 끈다
+function initPlanDrag() {
+  const plan = $('#plan');
+  let st = null, mouse = null, justDragged = 0;
+  const grabbable = el => !!(el.closest('.plan__grip') || (store.settings.planFold && el.closest('.plan__row')));
+  plan.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || !grabbable(e.target)) { st = null; return; }
+    st = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, dy: 0, active: false };
+  }, { passive: true });
+  plan.addEventListener('touchmove', e => {
+    if (!st || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - st.y0, dx = e.touches[0].clientX - st.x0;
+    if (!st.active) {
+      if (Math.abs(dy) < 8 || Math.abs(dx) > Math.abs(dy)) { if (Math.abs(dx) > 12) st = null; return; }
+      st.active = true;
+      plan.style.transition = 'none';
+    }
+    st.dy = dy;
+    // 미는 쪽으로 조금 따라온다(접기는 위로, 펼치기는 아래로만)
+    plan.style.transform = `translateY(${store.settings.planFold ? clamp(dy, 0, 60) * 0.4 : clamp(dy, -90, 0) * 0.5}px)`;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  const end = () => {
+    const was = st; st = null;
+    plan.style.transition = ''; plan.style.transform = '';
+    if (!was || !was.active) return;
+    justDragged = Date.now();
+    if (was.dy < -24) setPlanFold(true); else if (was.dy > 24) setPlanFold(false);
+  };
+  plan.addEventListener('touchend', end);
+  plan.addEventListener('touchcancel', end);
+  plan.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0 && e.target.closest('.plan__grip')) mouse = { y0: e.clientY }; });
+  addEventListener('pointerup', e => {
+    if (!mouse || e.pointerType !== 'mouse') return;
+    const dy = e.clientY - mouse.y0; mouse = null;
+    if (Math.abs(dy) > 24) { justDragged = Date.now(); setPlanFold(dy < 0); }
+  });
+  // 끈 직후의 클릭은 버린다(손잡이 누르기로 한 번 더 바뀌지 않게)
+  plan.addEventListener('click', e => { if (Date.now() - justDragged < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
 function swapTrip() {
@@ -542,6 +619,7 @@ async function computeRoutes() {
   t.loading = true; t.err = ''; t.warn = ''; t.routes = [];
   MV.clearRoutes();
   renderSheet();
+  S.mapMoved = false;
   MV.fit(pts.map(p => [p.lon, p.lat]));
   const walk = t.mode === 'walk';
   const heading = !walk && !t.origin && S.me && Date.now() - S.me.t < 10000 && S.me.speed > 2 && S.me.heading != null ? S.me.heading : null;
@@ -585,7 +663,7 @@ async function computeRoutes() {
   if (S.screen === 'preview') renderSheet();
   if (t.routes.length) {
     drawRoutes(t);
-    MV.fit(t.routes.flatMap(r => [r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]));
+    fitTrip(t);
     if (t.many) moreRoutes(t, pts, heading, ctl);
   }
 }

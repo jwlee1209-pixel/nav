@@ -9,6 +9,7 @@ function bindUI() {
   $('#gOverview').innerHTML = ic('overview', 24);
   $('#grip').onclick = () => { const z = $('#sheet').dataset.size; setSheetSize(z === 'peek' ? 'full' : 'peek'); };   // 접기·크게 → 보통, 보통 → 크게
   initSheetDrag();
+  initPlanDrag();
 
   const q = $('#q');
   q.addEventListener('focus', () => { if (S.screen === 'home' || S.screen === 'place') { S.results = null; go('search'); } });
@@ -34,7 +35,7 @@ function bindUI() {
       MV.follow = false; $('#btnRecenter').hidden = false;
       clearTimeout(recenterT);
       recenterT = setTimeout(() => { if (S.nav) { MV.follow = true; MV.padDirty = true; $('#btnRecenter').hidden = true; } }, 12000);
-    } else { MV.follow = false; S.followHome = false; $('#btnLocate').setAttribute('aria-pressed', 'false'); }
+    } else { MV.follow = false; S.followHome = false; S.mapMoved = true; $('#btnLocate').setAttribute('aria-pressed', 'false'); }
   };
   $('#btnRecenter').onclick = () => { MV.follow = true; MV.padDirty = true; $('#btnRecenter').hidden = true; };
   $('#gOverview').onclick = () => {
