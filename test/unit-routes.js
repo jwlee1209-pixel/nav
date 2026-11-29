@@ -1,7 +1,9 @@
-// 경로 목록 정리·지나는 길 시험: node test/unit-routes.js
+// 경로 목록 정리·즐겨찾는 경로·지나는 길 시험: node test/unit-routes.js
 //  · 같은 길 판단(약 30 m 격자로 겹침)
 //  · 목록은 3가지(추천·가장 빠름·다른 길/운전 쉬운 길) — v2.5 와 같다
+//  · 즐겨찾는 경로(v3.0): 이 길에 맞는 것 고르기, 3가지 뒤(지나는 길보다 먼저), 이미 있던 길이면 그 길에 ‘★ 이름’
 //  · 지도를 길게 눌러 찾은 ‘지나는 길’: 3가지 뒤에 넣은 차례대로, 이미 있던 길이면 그 길에 표시
+//  · 안내 중 원래 경로로 되돌아갈지 견주기(muchSlower)
 const assert = require('assert');
 const load = require('./load');
 const F = require('./fixtures');
@@ -10,6 +12,7 @@ let fails = 0, n = 0;
 const t = (name, fn) => { try { fn(); n++; console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '\n       ', e.message); } };
 const TS = new Date('2026-11-24T14:00:00+09:00').getTime();
 const T = {}; F.manyTrips().forEach(o => { T[o.key] = o; });
+const P = F.P;
 // 가짜 경로 객체(경로 엔진 결과처럼). key 를 id 로
 const R = key => { const r = X.normValhalla(T[key].trip, 0); r.id = key; return r; };
 // 지도를 길게 눌러 찾은 길(seq: 넣은 차례)
@@ -107,6 +110,64 @@ t('합칠 때 지나는 곳 표시는 먼저 붙은 것을 둠', () => {
   const u = R('main'); u.via = { name: '율곡로', seq: 1 };
   X.mergeRoute(u, Object.assign(R('main'), { via: { name: '종로', seq: 2 }, easyReq: true }));
   assert(u.via.name === '율곡로' && u.easyReq);
+});
+
+console.log('즐겨찾는 경로');
+const fav = (key, o = {}) => ({ id: 'f-' + key, name: key, from: { name: '집', lat: T[key].coords[0][1], lon: T[key].coords[0][0] },
+  dest: { name: '대학로 사무실', lat: P.G[1], lon: P.G[0] }, track: X.encodePolyline(T[key].coords, 5), len: Math.round(T[key].len), roads: [], mode: 'car', ts: 1, n: 0, ...o });
+const A0 = { lat: P.A[1], lon: P.A[0] }, G0 = { lat: P.G[1], lon: P.G[0] };
+t('이 길(출발지 곁 → 도착지 곁)에 맞는 것만, 많이 쓴 것부터 2개', () => {
+  const half = T.hwy.coords.slice(0, Math.floor(T.hwy.coords.length / 2));
+  X.store.froutes = [
+    fav('main', { n: 1 }), fav('past', { n: 3 }), fav('row9', { n: 0 }),
+    { ...fav('hwy', { n: 9 }), name: '다른 곳', track: X.encodePolyline(half, 5), dest: { name: '다른 곳', lat: half[half.length - 1][1], lon: half[half.length - 1][0] } },
+    fav('row6', { n: 7, mode: 'walk' }),
+  ];
+  assert.strictEqual(X.favRoutesFor(A0, G0, 'car').map(x => x.fav.name).join(), 'past,main', '도착지가 다른 것·도보는 빠지고 많이 쓴 차례');
+  assert.strictEqual(X.favRoutesFor(A0, G0, 'car', 5).map(x => x.fav.name).join(), 'past,main,row9');
+  assert.strictEqual(X.favRoutesFor(A0, G0, 'walk').map(x => x.fav.name).join(), 'row6', '도보는 도보끼리');
+});
+t('출발지가 그 길에서 800 m 넘게 떨어졌거나 도착지가 300 m 넘게 다르면 빠짐', () => {
+  X.store.froutes = [fav('main')];
+  assert.strictEqual(X.favRoutesFor({ lat: P.A[1] - 0.012, lon: P.A[0] }, G0).length, 0, '출발지가 1.3 km 남쪽');
+  assert.strictEqual(X.favRoutesFor({ lat: P.A[1] - 0.006, lon: P.A[0] }, G0).length, 1, '출발지가 670 m 남쪽');
+  assert.strictEqual(X.favRoutesFor(A0, { lat: P.G[1] + 0.004, lon: P.G[0] }).length, 0, '도착지가 440 m 북쪽');
+  assert.strictEqual(X.favRoutesFor(A0, { lat: P.G[1] + 0.002, lon: P.G[0] }).length, 1, '도착지가 220 m 북쪽');
+});
+t('그 길 중간에서 출발해도(남은 길로) 맞음, 끝 무렵이면 빠짐', () => {
+  X.store.froutes = [fav('main')];
+  const c = T.main.coords, mid = c[Math.floor(c.length / 2)];
+  const r = X.favRoutesFor({ lat: mid[1], lon: mid[0] }, G0);
+  assert(r.length === 1 && r[0].len < T.main.len * 0.8, '남은 길이 ' + (r[0] && r[0].len));
+  const end = c[c.length - 3];
+  assert.strictEqual(X.favRoutesFor({ lat: end[1] - 0.003, lon: end[0] }, G0).length, 0, '도착지 곁(300 m 안)');
+});
+t('3가지 뒤, 지나는 길보다 먼저(넣은 차례와 상관없이)', () => {
+  const f = Object.assign(R('past'), { id: 'fav-past', favReq: true, fav: { id: 'f1', name: '단골길' } });
+  const r = X.rankRoutes([...base(), via('row10', '돈화문로', 1), f], { ts: TS });
+  assert.strictEqual(ids(r), 'easy:rec+easy main:fast hwy fav-past:fav via-row10-1:via');
+});
+t('보이던 길과 같으면 그 길에 ‘★ 이름’만, 카드 수 그대로', () => {
+  const f = Object.assign(R('main'), { id: 'fav-main', favReq: true, fav: { id: 'f2', name: '큰길로' } });
+  const r = X.rankRoutes([...base(), f], { ts: TS });
+  assert.strictEqual(ids(r), 'easy:rec+easy main:fast+fav hwy');
+  assert.strictEqual(r.routes[1].fav.name, '큰길로');
+});
+t('후보에만 있던 길과 같으면 그 후보를 끝에', () => {
+  const f = Object.assign(R('euljiro'), { id: 'fav-eul', favReq: true, fav: { id: 'f3', name: '을지로길' } });
+  assert.strictEqual(ids(X.rankRoutes([...base(), f], { ts: TS })), 'easy:rec+easy main:fast hwy euljiro:fav');
+});
+t('즐겨찾는 경로를 지나는 길로 또 고르면 표시 둘 다', () => {
+  const f = Object.assign(R('past'), { id: 'fav-past', favReq: true, fav: { id: 'f1', name: '단골길' } });
+  const r = X.rankRoutes([...base(), f, via('past', '율곡로2길', 1)], { ts: TS });
+  assert.strictEqual(ids(r), 'easy:rec+easy main:fast hwy fav-past:fav+via');
+});
+
+console.log('원래 경로로 되돌아갈지');
+t('5분(긴 길은 25%) 넘게 더 걸려야 ‘훨씬 오래’', () => {
+  assert(!X.muchSlower(600, 400) && X.muchSlower(701, 400), '짧은 길: 5분');
+  assert(!X.muchSlower(2400, 2000) && X.muchSlower(2600, 2000), '긴 길(33분): 25%');
+  assert(!X.muchSlower(300, 0) && X.muchSlower(301, 0));
 });
 
 console.log(fails ? `\n${fails}개 실패` : `\nunit-routes: ${n}개 통과`);

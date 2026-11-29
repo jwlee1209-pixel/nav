@@ -97,10 +97,11 @@ async function startNav(sim) {
     lastFixT: 0, lastSt: null, simObj: null, rerouteCtl: null, ended: false,
     // 주행 기록: 지나간 길(경로에 맞춘 점)·지난 도로 이름·출발지(실제 안내만)
     rec: sim ? null : { pts: [], roads: [], from: originOf(S.me || t.origin) },
-    // 기록한 길을 따라가는 안내면 그 길(이탈하면 그 길로 되돌아가게 다시 찾는다)
-    follow: route.follow && t.follow ? { track: t.follow.track, idx: 0, name: t.follow.name, n: 0 } : null,
+    // 길을 벗어나면 되돌아갈 길: 기록한 길·즐겨찾는 경로면 그 기록, 아니면 고른 경로(keepOf)
+    follow: keepOf(route, t),
   };
-  if (S.nav.follow && t.follow.favId) { const fr = store.froutes.find(x => x.id === t.follow.favId); if (fr) { fr.n = (fr.n || 0) + 1; saveStore(); } }
+  const favId = S.nav.follow && S.nav.follow.favId;
+  if (favId) { const fr = store.froutes.find(x => x.id === favId); if (fr) { fr.n = (fr.n || 0) + 1; saveStore(); } }
   if (S.nav.rec && !S.nav.rec.from.name) nameOrigin(S.nav.rec.from);
   S.nav.guide = makeGuide(route, false);
   setNavCams(route);
@@ -275,6 +276,21 @@ function navEvent(name, data) {
   }
 }
 
+// 안내 중 길을 벗어났을 때 되돌아갈 길. 기록한 길을 따라가는 안내·즐겨찾는 경로는 그 기록(track),
+// 그 밖에는 고른 경로 자체(route). 경유지가 있으면 없음(보통처럼 다시 찾는다)
+function keepOf(route, t) {
+  const base = { idx: 0, n: 0 };
+  if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null };
+  if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id };
+  if (t.stops.length || !route.coords || route.coords.length < 2) return null;
+  return { ...base, kind: 'route', track: route.coords, name: '', route };
+}
+
+// 길을 벗어나면 다시 찾기. 되돌아갈 길(n.follow)이 있으면 그 길을 먼저:
+//  · 그 길에서 2.5 km 안이면 그 길로 되돌아가게(지나온 곳 뒤쪽은 보지 않는다), 넘으면 새 길
+//  · 고른 경로로 되돌아가는 데 그 경로대로 갔을 때보다 훨씬 오래 걸리면(놓친 고속도로 출구 등) 새 길과 견주어,
+//    새 길이 훨씬 빠를 때만 새 길
+const FOLLOW_BACK = 2500;
 async function reroute(at) {
   const n = S.nav;
   if (!n || n.sim) { if (n) n.guide.rerouteFailed(); return; }
@@ -282,26 +298,50 @@ async function reroute(at) {
   const ctl = n.rerouteCtl = new AbortController();
   const pts = [{ lat: at.lat, lon: at.lon }, ...n.stops.slice(n.visited), n.dest];
   const heading = at.speed > 2 ? at.heading : null;
+  const fresh = () => findRoutes(pts, { pref: n.trip.pref, mode: n.mode, heading, engine: store.settings.engine, signal: ctl.signal });
   try {
-    let r = null;
-    if (n.follow) {
-      // 기록한 길에서 2.5 km 안이면 그 길로 되돌아가게(지나온 곳 뒤쪽은 보지 않는다)
-      const fl = n.follow, near = nearestOnLine(fl.track, [at.lon, at.lat], fl.idx);
-      if (near.d < 2500) {
+    let r = null, backMsg = '';
+    const fl = n.follow;
+    if (fl) {
+      const own = fl.kind === 'route';
+      const what = own ? '원래 경로' : '기록한 길', other = own ? '새 경로' : '보통 길';
+      const near = nearestOnLine(fl.track, [at.lon, at.lat], fl.idx);
+      let why = near.d < FOLLOW_BACK ? '' : 'far';
+      if (!why) {
         try { r = await findRoutesAlong(fl.track.slice(near.i), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal }); }
-        catch (e) { if (ctl.signal.aborted) throw e; r = null; }
+        catch (e) { if (ctl.signal.aborted) throw e; why = e.message === 'track-done' ? 'done' : 'fail'; }
       }
-      if (!r && !fl.left) { fl.left = true; toast('기록한 길에서 많이 벗어나 보통 길로 안내합니다', 3500); }
-      if (!r) n.follow = null;
+      if (r && own && fl.route) {
+        const rt = fl.route, total = rt.cum ? rt.cum[rt.cum.length - 1] : rt.distance;
+        const ideal = rt.duration * Math.max(0, total - near.along) / Math.max(1, total);
+        const bd = r.routes[0].duration;
+        if (muchSlower(bd, ideal)) {
+          let f = null;
+          try { f = await fresh(); } catch (e) { if (ctl.signal.aborted) throw e; }
+          if (f && muchSlower(bd, f.routes[0].duration)) {
+            if (ctl.signal.aborted || S.nav !== n || n.ended) return;
+            toast(`${what}로 돌아가면 ${fmtDur(bd - f.routes[0].duration)} 더 걸려 ${other}로 안내합니다`, 3800);
+            r = f; why = 'slow';
+          }
+        }
+      }
+      if (r && !why) backMsg = `${what}로 돌아가도록 안내합니다`;
+      else {
+        if ((why === 'far' || why === 'fail') && !fl.left && !ctl.signal.aborted) {
+          fl.left = true;
+          toast(why === 'far' ? `${what}에서 많이 벗어나 ${other}로 안내합니다` : `${what}로 다시 찾지 못해 ${other}로 안내합니다`, 3500);
+        }
+        n.follow = null;
+      }
     }
-    if (!r) r = await findRoutes(pts, { pref: n.trip.pref, mode: n.mode, heading, engine: store.settings.engine, signal: ctl.signal });
+    if (!r) r = await fresh();
     if (ctl.signal.aborted || S.nav !== n || n.ended) return;
     n.route = r.routes[0];
     n.route.p = personalize(n.route);
     n.rr++;
     setNavCams(n.route);
     n.remDrawn = false;
-    n.guide = makeGuide(n.route, true);
+    n.guide = makeGuide(n.route, backMsg || true);
     n.guide.intro();
     banner(null);
     if (S.me) navFix({ ...S.me, t: Date.now() });

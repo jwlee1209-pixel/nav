@@ -369,10 +369,13 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .followbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-top: 4px; border-radius: 12px; background: rgba(217, 130, 43, .12); color: #9A5A0C; }
 .followbar__txt { flex: 1; min-width: 0; font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .followbar .btn { flex: none; }
-.tag--follow { background: rgba(217, 130, 43, .16); color: #9A5A0C; }
+.tag--follow, .tag--fav { background: rgba(217, 130, 43, .16); color: #9A5A0C; }
 .rcard__follow { grid-column: 2 / 4; font-size: 12.5px; font-weight: 700; color: #9A5A0C; }
 .btn--danger-text { color: var(--danger, #C62828); }
-:root[data-mode="night"] .followbar, :root[data-mode="night"] .tag--follow, :root[data-mode="night"] .rcard__follow { color: #F0B565; }
+:root[data-mode="night"] .followbar, :root[data-mode="night"] .tag--follow, :root[data-mode="night"] .tag--fav, :root[data-mode="night"] .rcard__follow { color: #F0B565; }
+/* 즐겨찾는 경로를 이어서 찾는 중 */
+.favwait { display: flex; align-items: center; gap: 8px; margin: 8px 2px 0; font-size: 13px; color: var(--text-2); }
+.spinner--sm { width: 14px; height: 14px; border-width: 2px; flex: none; }
 
 /* 홈 화면에 추가(v2.4) */
 .a2hs { display: flex; align-items: center; gap: 2px; margin: 2px 0 10px; padding: 4px 2px 4px 4px; border-radius: 16px; background: var(--accent-soft); }

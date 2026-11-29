@@ -187,4 +187,4 @@ async function install(context, opt = {}) {
   return log;
 }
 
-module.exports = { install, tile, PLACES };
+module.exports = { install, tile, PLACES, valhallaAnswer };

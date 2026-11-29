@@ -1,10 +1,13 @@
-// 경로 목록·지나는 길 화면 시험(가짜 네트워크): node test/e2e-routes.js
-//  ① 출근길: 3가지(추천·가장 빠름·다른 길)만, 더 찾지 않음(가 본 길이 있어도), 번호·‘N가지’ 머리 없음
+// 경로 목록·지나는 길·즐겨찾는 경로·되돌아가기 시험(가짜 네트워크): node test/e2e-routes.js
+//  ① 출근길: 3가지(추천·가장 빠름·다른 길)만, 더 찾지 않음(주행 기록이 있어도), 번호·‘N가지’ 머리 없음
 //  ② 지도를 길게 눌러 그곳을 지나는 길: 묻기 → 목록 끝에 넣고 고름(요청: through·도착 쪽 ±90°)
 //  ③ 보이던 길 위를 누르면 그 길에 표시만, 후보에만 있던 길이면 넣기
 //  ④ 지나는 길은 3개까지(가장 먼저 넣은 것부터 뺌)
 //  ⑤ 지나는 길로 안내, 안내를 시작하면 찾던 요청은 그만
 //  ⑥ 취소·장소 보기, 경로 옵션(최단거리)은 지나는 길에도, 도보는 묻지 않음
+//  ⑦ 즐겨찾는 경로(v3.0): 이 길에 맞는 것은 이어서 찾아 3가지 뒤에(‘★ 이름’), 보이던 길과 같으면 표시만, 그 길로 안내
+//  ⑧ 안내 중 길을 벗어나면 고른 경로로 되돌아가게(through), 2.5 km 넘게 벗어나면 새 경로,
+//     되돌아가는 데 훨씬 오래 걸리면(놓친 출구 등) 새 경로와 견주어 새 경로
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const mock = require('./mocknet');
@@ -28,13 +31,20 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   await mock.install(context);
   const vreq = [];
   let slowVia = 0;        // 지나는 점이 있는 요청의 답을 늦춤(ms)
+  let slowBack = 0;       // 지나는 점이 있는 요청의 답을 이만큼(초) 오래 걸리는 길로(놓친 출구에서 되돌아가는 길처럼)
   await context.route(/valhalla1\.openstreetmap\.de\/route/, async r => {
     const q = JSON.parse(new URL(r.request().url()).searchParams.get('json'));
     vreq.push({ t: Date.now(), q });
-    if (slowVia && q.locations.some(l => l.type === 'through')) await new Promise(res => setTimeout(res, slowVia));
+    const thr = q.locations.some(l => l.type === 'through');
+    if (slowVia && thr) await new Promise(res => setTimeout(res, slowVia));
+    if (slowBack && thr) {
+      const a = JSON.parse(JSON.stringify(mock.valhallaAnswer(q, [])));
+      a.trip.summary.time += slowBack;
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(a) });
+    }
     try { await r.fallback(); } catch (e) { /* 그사이 그만둔 요청 */ }
   });
-  // 가 본 길(주행 기록·즐겨찾는 경로)이 있어도 경로 목록에는 넣지 않는다(v2.9)
+  // 주행 기록(가 본 길)이 있어도 경로 목록에는 넣지 않는다(v2.9). 즐겨찾는 경로는 ⑦에서 넣어 본다
   const now = Date.now(), DAY = 86400000;
   const G0 = { lat: P.G[1], lon: P.G[0] }, A0 = { lat: P.A[1], lon: P.A[0] };
   const trip = (id, key, ago) => ({ id, ts: now - ago * DAY, end: now - ago * DAY + 400000, pred: 300, act: 330, dist: T[key].len, len: T[key].len, rr: 0, arrived: true, mode: 'car',
@@ -43,7 +53,7 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
     settings: { theme: 'day', fullscreen: false },
     work: { name: '대학로 사무실', addr: '서울 종로구 대학로 101', ...G0 },
     trips: [trip('t1', 'row6', 9), trip('t2', 'row6', 2)],
-    froutes: [{ id: 'f1', name: '단골길', from: { name: '집', ...A0 }, dest: { name: '대학로 사무실', ...G0 }, track: enc(T.past.coords), len: Math.round(T.past.len), roads: ['종로', '창경궁로'], mode: 'car', ts: now - 20 * DAY, n: 0 }],
+    froutes: [],
   };
   const tracks = { t1: enc(T.row6.coords), t2: enc(T.row6.coords) };
   await context.addInitScript(([s, tr]) => {
@@ -56,9 +66,9 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
   const ev = (fn, arg) => page.evaluate(fn, arg);
-  const fix = (lon, lat) => ev(([lon, lat]) => window.__navi.onPos({ coords: { longitude: lon, latitude: lat, accuracy: 6, speed: 0, heading: null } }), [lon, lat]);
-  const listOf = () => ev(() => window.__navi.S.trip.routes.map(r => ({ dur: Math.round(r.duration), tags: r.tags.join(), via: r.via ? r.via.name : '' })));
-  const keysOf = L => L.map(x => DUR[x.dur] + (x.via ? '(' + x.via + ')' : '')).join(',');
+  const fix = (lon, lat, extra = {}) => ev(([lon, lat, extra]) => window.__navi.onPos({ coords: { longitude: lon, latitude: lat, accuracy: 6, speed: 0, heading: null, ...extra } }), [lon, lat, extra]);
+  const listOf = () => ev(() => window.__navi.S.trip.routes.map(r => ({ dur: Math.round(r.duration), tags: r.tags.join(), via: r.via ? r.via.name : '', fav: r.fav ? r.fav.name : '' })));
+  const keysOf = L => L.map(x => DUR[x.dur] + (x.fav ? '★' + x.fav : '') + (x.via ? '(' + x.via + ')' : '')).join(',');
   const sel = () => ev(() => window.__navi.S.trip.sel);
   const idle = () => page.waitForFunction(() => { const t = window.__navi.S.trip; return t && !t.loading && t.routes.length > 0; }, null, { timeout: 20000 });
   const cardText = i => page.textContent(`.rcard >> nth=${i}`).then(s => s.replace(/\s+/g, ' '));
@@ -105,7 +115,7 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   ok(q0.length === 2 && q0[0].alternates === 2 && !q0.some(q => q.locations.some(l => l.type === 'through')), `요청 2번(보통 길 + 운전 쉬운 길)만: ${q0.length}`);
   ok(!(await page.$('.routes__head')) && !(await page.$('.rnum')) && (await page.$$eval('.rcard__radio', a => a.every(x => !x.textContent))), '‘추천 경로 N가지’ 머리·지도 번호·카드 번호 없음');
   const all0 = (await page.$$eval('.rcard', a => a.map(x => x.textContent))).join(' ');
-  ok(!/가 본 길|가 봄|즐겨찾는 경로|단골길/.test(all0), '가 본 길이 있어도 목록에 넣지 않음');
+  ok(!/가 본 길|가 봄|즐겨찾는 경로|★/.test(all0) && !(await page.$('.favwait')), '주행 기록(가 본 길)은 목록에 넣지 않음');
   ok(/길게 누르면\(PC는 오른쪽 클릭\) 그곳을 지나는 길/.test(await page.textContent('.note')), '아래 설명: 지도를 길게 누르면 지나는 길');
   await page.screenshot({ path: path.join(OUT, 'routes-1-list.png') });
 
@@ -160,8 +170,9 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   console.log('⑤ 지나는 길로 안내');
   await page.click('#btnStart');
   await page.waitForFunction(() => window.__navi.S.nav && !window.__navi.S.nav.sim);
-  let nav = await ev(() => { const n = window.__navi.S.nav; return { dur: Math.round(n.route.duration), via: n.route.via && n.route.via.name, follow: !!n.follow }; });
-  ok(DUR[nav.dur] === 'row6' && nav.via === '창덕궁길' && !nav.follow, `고른 지나는 길(창덕궁길)로 안내: ${DUR[nav.dur]}`);
+  let nav = await ev(() => { const n = window.__navi.S.nav; return { dur: Math.round(n.route.duration), via: n.route.via && n.route.via.name, kind: n.follow && n.follow.kind, same: !!n.follow && n.follow.track === n.route.coords }; });
+  ok(DUR[nav.dur] === 'row6' && nav.via === '창덕궁길', `고른 지나는 길(창덕궁길)로 안내: ${DUR[nav.dur]}`);
+  ok(nav.kind === 'route' && nav.same, '벗어나면 되돌아갈 길 = 고른 지나는 길');
   await ev(() => window.__navi.finishNav(false));
   await page.waitForFunction(() => window.__navi.S.screen === 'home');
   // 지나는 길을 찾는 중에 안내를 시작하면 그 요청은 그만
@@ -215,6 +226,101 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   await press(AT.row10);
   await page.waitForFunction(() => window.__navi.S.screen === 'place', null, { timeout: 5000 });
   ok(!(await page.$('#dlgAlt')), '도보는 묻지 않고 예전처럼 장소 카드');
+
+  console.log('⑦ 즐겨찾는 경로도 함께');
+  await page.goto(FILE);
+  await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 15000 });
+  await fix(P.A[0], P.A[1]);
+  await page.waitForTimeout(400);
+  const half = T.hwy.coords.slice(0, Math.floor(T.hwy.coords.length / 2));
+  const fr = (id, name, key, o = {}) => ({ id, name, from: { name: '집', ...A0 }, dest: { name: '대학로 사무실', ...G0 }, track: enc(T[key].coords), len: Math.round(T[key].len), roads: [], mode: 'car', ts: now - 20 * DAY, n: 0, ...o });
+  await ev(f => { window.__navi.store.froutes = f; window.__navi.renderChips(); }, [
+    fr('f1', '단골길', 'past', { n: 3 }),                       // 다른 길 → 카드로
+    fr('f2', '큰길로', 'main', { n: 1 }),                       // 가장 빠른 길과 같음 → 그 카드에 표시만
+    { ...fr('f3', '다른 곳', 'hwy', { n: 9 }), track: enc(half), dest: { name: '다른 곳', lat: half[half.length - 1][1], lon: half[half.length - 1][0] } },
+    fr('f4', '걸어서', 'row6', { n: 5, mode: 'walk' }),
+  ]);
+  const v7 = vreq.length;
+  await page.click('.chip--work');
+  await page.waitForSelector('.favwait');
+  ok(/즐겨찾는 경로 ‘단골길’도 찾는 중/.test(await page.textContent('.favwait')), '보통 3가지를 먼저 보여 주고 이어서: ' + (await page.textContent('.favwait')));
+  await page.waitForFunction(() => { const t = window.__navi.S.trip; return t && !t.loading && t.favWait === null && t.routes.length; }, null, { timeout: 20000 });
+  await page.waitForTimeout(300);
+  let L7 = await listOf();
+  ok(keysOf(L7) === 'easy,main★큰길로,hwy,past★단골길' && (await sel()) === 0, `3가지 뒤에 즐겨찾는 경로(보이던 길과 같으면 그 카드에 표시): ${keysOf(L7)}`);
+  ok(/★ 단골길/.test(await cardText(3)) && /즐겨찾는 경로 그대로/.test(await cardText(3)) && /★ 큰길로/.test(await cardText(1)), '카드: ★ 단골길 · 즐겨찾는 경로 그대로, 가장 빠른 길에 ★ 큰길로');
+  const q7 = vreq.slice(v7).map(x => x.q);
+  const th7 = q7.filter(q => q.locations.some(l => l.type === 'through'));
+  ok(q7.length === 4 && th7.length === 2, `요청: 보통 2 + 즐겨찾는 경로 2(도착지가 다른 것·도보는 빼고): ${q7.length}`);
+  ok(!(await page.$('.favwait')), '다 찾으면 ‘찾는 중’ 줄 없음');
+  await ev(() => window.__navi.setSheetSize('full'));
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(OUT, 'routes-4-fav.png') });
+  await ev(() => window.__navi.setSheetSize('peek'));
+  await page.waitForTimeout(400);
+  await page.click('.rcard >> nth=3');
+  await page.click('#btnStart');
+  await page.waitForFunction(() => window.__navi.S.nav && !window.__navi.S.nav.sim);
+  nav = await ev(() => { const n = window.__navi.S.nav; return { dur: Math.round(n.route.duration), kind: n.follow && n.follow.kind, fav: n.follow && n.follow.favId, cnt: window.__navi.store.froutes.find(x => x.id === 'f1').n }; });
+  ok(DUR[nav.dur] === 'past' && nav.kind === 'track' && nav.fav === 'f1' && nav.cnt === 4, `즐겨찾는 경로 카드로 안내: 벗어나면 그 기록으로, 쓴 횟수 ${nav.cnt}`);
+  await ev(() => window.__navi.finishNav(false));
+  await page.waitForFunction(() => window.__navi.S.screen === 'home');
+
+  console.log('⑧ 벗어나면 고른 경로로 되돌아가기');
+  const hw = T.hwy.coords, hcum = G.cumDist(hw);
+  const onHwy = d => G.pointAt(hw, hcum, d).p;
+  const startHwy = async () => {
+    await fix(P.A[0], P.A[1]);
+    await page.click('.chip--work');
+    await page.waitForFunction(() => { const t = window.__navi.S.trip; return t && !t.loading && t.favWait === null && t.routes.length; }, null, { timeout: 20000 });
+    await page.click('.rcard >> nth=2');
+    await page.click('#btnStart');
+    await page.waitForFunction(() => window.__navi.S.nav && !window.__navi.S.nav.sim);
+    ok(DUR[await ev(() => Math.round(window.__navi.S.nav.route.duration))] === 'hwy' && (await ev(() => window.__navi.S.nav.follow.kind)) === 'route', '도시고속화도로 길(셋째 카드)로 안내 시작');
+    for (let d = 0; d <= 400; d += 25) { const p = onHwy(d); await fix(p[0], p[1], { speed: 12 }); await page.waitForTimeout(25); }
+  };
+  // 경로에서 동쪽으로 250 m 벗어나 계속 감 → 이탈(처음 두 번은 GPS 튐으로 본다)
+  const wander = async rr => {
+    for (let k = 0; k < 40 && !(await ev(x => window.__navi.S.nav && window.__navi.S.nav.rr >= x, rr)); k++) { const p = onHwy(400 + k * 15); await fix(p[0] + 0.0028, p[1], { speed: 12, heading: 180 }); await page.waitForTimeout(450); }
+    await page.waitForFunction(x => window.__navi.S.nav && window.__navi.S.nav.rr >= x, rr, { timeout: 15000 });
+    await page.waitForTimeout(300);
+  };
+  await ev(() => { window.__said.length = 0; });
+  await startHwy();
+  let b8 = vreq.length;
+  await wander(1);
+  let q8 = vreq.slice(b8).map(x => x.q);
+  const back = q8.find(q => q.locations.some(l => l.type === 'through'));
+  const offs = back ? back.locations.filter(l => l.type === 'through').map(l => G.nearestOnLine(hw, [l.lon, l.lat]).d) : [];
+  ok(back && offs.length >= 1 && Math.max(...offs) < 25, `다시 찾을 때 고른 경로 위 ${offs.length}곳을 지나게(고른 경로에서 최대 ${Math.round(Math.max(...offs, 0))} m)`);
+  nav = await ev(() => { const n = window.__navi.S.nav; return { dur: Math.round(n.route.duration), kind: n.follow && n.follow.kind }; });
+  ok(DUR[nav.dur] === 'hwy' && nav.kind === 'route', '다시 찾은 길도 고른 경로(되돌아갈 길 그대로 둠)');
+  ok(await ev(() => window.__said.includes('원래 경로로 돌아가도록 안내합니다')), '음성: 원래 경로로 돌아가도록 안내합니다');
+  // 2.5 km 넘게 벗어남 → 새 경로
+  b8 = vreq.length;
+  for (let k = 0; k < 40 && !(await ev(() => window.__navi.S.nav && window.__navi.S.nav.rr >= 2)); k++) { await fix(P.A[0] + 0.07, P.A[1] - 0.03 - k * 0.0002, { speed: 12, heading: 180 }); await page.waitForTimeout(450); }
+  await page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.rr >= 2, null, { timeout: 15000 });
+  await page.waitForTimeout(300);
+  q8 = vreq.slice(b8).map(x => x.q);
+  ok(!(await ev(() => window.__navi.S.nav.follow)) && /원래 경로에서 많이 벗어나 새 경로로 안내합니다/.test(await page.textContent('#toast')), '2.5 km 넘게 벗어나면 새 경로(알림)');
+  ok(q8.length && q8.every(q => !q.locations.some(l => l.type === 'through')), '새 경로 요청에는 지나는 점 없음');
+  await ev(() => window.__navi.finishNav(false));
+  await page.waitForFunction(() => window.__navi.S.screen === 'home');
+  // 되돌아가는 길이 훨씬 오래 걸리면(놓친 고속도로 출구처럼) 새 경로와 견주어 새 경로
+  await ev(() => { window.__said.length = 0; });
+  await startHwy();
+  slowBack = 1500;
+  b8 = vreq.length;
+  await wander(1);
+  slowBack = 0;
+  q8 = vreq.slice(b8).map(x => x.q);
+  const kinds = q8.map(q => (q.locations.some(l => l.type === 'through') ? 'back' : 'fresh')).join(',');
+  nav = await ev(() => { const n = window.__navi.S.nav; return { dur: Math.round(n.route.duration), follow: !!n.follow }; });
+  const tt = await page.textContent('#toast');
+  ok(kinds === 'back,fresh' && DUR[nav.dur] === 'main' && !nav.follow, `되돌아가기(25분 넘게 더) → 새 경로와 견주어 새 경로: 요청 ${kinds}, ${DUR[nav.dur]}`);
+  ok(/^원래 경로로 돌아가면 \d+분 더 걸려 새 경로로 안내합니다$/.test(tt) && (await ev(() => window.__said.includes('새 경로로 안내합니다'))), '알림: ' + tt);
+  await ev(() => window.__navi.finishNav(false));
+  await page.waitForFunction(() => window.__navi.S.screen === 'home');
 
   ok(!errors.length, '오류 없음' + (errors.length ? ': ' + errors.join(' / ') : ''));
   await browser.close();

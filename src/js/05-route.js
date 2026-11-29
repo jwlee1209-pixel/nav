@@ -204,6 +204,33 @@ async function alongRequest(start, vias, dest, mode, heading, signal, withHeadin
   return r;
 }
 
+// 경로 찾기에 함께 넣을 즐겨찾는 경로: 같은 이동 수단으로, 도착지 곁(300 m)에서 끝나고 지금 출발지 곁(800 m)을
+// 지나는 것. 출발지 곁부터 남은 길이 곧은 거리의 90%는 되어야 한다(되짚는 짧은 조각 빼기). 많이 쓴 것부터 max 개
+const FAV_R = { dest: 300, join: 800 };
+function favRoutesFor(start, dest, mode = 'car', max = 2) {
+  const S0 = [+start.lon, +start.lat], D0 = [+dest.lon, +dest.lat];
+  const direct = hav(S0, D0);
+  if (!(direct >= 300)) return [];
+  const walk = mode === 'walk', out = [];
+  for (const r of store.froutes) {
+    if ((r.mode === 'walk') !== walk) continue;
+    let trk = null;
+    try { trk = routeTrack(r); } catch (e) { /* 깨진 길 */ }
+    if (!trk || trk.length < 2) continue;
+    if (Math.min(hav(trk[trk.length - 1], D0), hav([r.dest.lon, r.dest.lat], D0)) > FAV_R.dest) continue;
+    const cum = cumDist(trk);
+    const near = nearestOnLine(trk, S0, 0, trk.length - 1, cum);
+    if (near.d > FAV_R.join) continue;
+    const len = cum[cum.length - 1] - near.along;
+    if (len < Math.max(300, direct * 0.9)) continue;
+    out.push({ fav: r, track: trk, len, join: near.d });
+  }
+  return out.sort((a, b) => (b.fav.n || 0) - (a.fav.n || 0) || a.join - b.join).slice(0, max);
+}
+
+// a 초가 b 초보다 훨씬 오래 걸리는가(5분, 긴 길은 25% 넘게) — 안내 중 원래 경로로 되돌아갈지 견줄 때
+const muchSlower = (a, b) => a > b + Math.max(300, b * 0.25);
+
 // track: 기록한 길 [[경도, 위도], …], start: 지금 위치(또는 고른 출발지), dest: 도착지
 async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal } = {}) {
   const cum = cumDist(track);
@@ -413,10 +440,11 @@ function sameWay(a, b) {
   if ((1 - overlapShare(a.coords, b.coords)) * a.distance >= lim) return false;
   return (1 - overlapShare(b.coords, a.coords)) * b.distance < lim;
 }
-// 같은 길이 두 번 나오면 앞의 것을 두고, ‘운전하기 쉬운 길’ 요청·지나는 곳 표시만 합친다
+// 같은 길이 두 번 나오면 앞의 것을 두고, ‘운전하기 쉬운 길’ 요청·지나는 곳·즐겨찾는 경로 표시만 합친다
 function mergeRoute(u, r) {
   if (r.easyReq) u.easyReq = true;
   if (r.via && !u.via) u.via = r.via;      // 손으로 고른 곳을 지나는 길이 이미 있던 길과 같으면 그 길에 표시
+  if (r.fav && !u.fav) u.fav = r.fav;      // 즐겨찾는 경로가 이미 있던 길과 같으면 그 길에 ‘★ 이름’
 }
 
 // 운전하기 쉬운 길로 내세워도 되는가: 가장 빠른 길보다 많이 멀거나(25%, 짧은 길은 1.5km 넘게)
@@ -438,11 +466,13 @@ function easyLimit(fastest, easyMin) {
 // 후보 경로 정리: 내 기록으로 시간 다시 계산 → 가장 빠른 길·운전하기 쉬운 길 → 추천 결정
 //  · '추천' 옵션에서, 가장 빠른 길이 쉬운 길보다 기준 시간(기본 10분) 이상 빠르지 않으면 쉬운 길을 추천
 //  · 쉬운 길은 뚜렷이 쉬워야 하고(난이도 점수 20%·2점 이상 낮음), 거리·통행료 조건(easyFit)을 지켜야 한다
-//  · 보여 주는 것은 3가지. 지도를 길게 눌러 찾은 ‘지나는 길’(viaReq)은 추천·3가지 고르기에 끼지 않고
-//    그 뒤에 넣은 차례대로 붙는다(느려도 남는다). 이미 있던 길과 같으면 그 길에 ‘○○ 지나감’만 붙는다
+//  · 보여 주는 것은 3가지. 따로 찾아 넣은 길 — 즐겨찾는 경로(favReq)와 지도를 길게 눌러 찾은 ‘지나는 길’(viaReq) — 은
+//    추천·3가지 고르기에 끼지 않고 그 뒤에 붙는다(즐겨찾는 경로 먼저, 지나는 길은 넣은 차례대로, 느려도 남는다).
+//    이미 있던 길과 같으면 그 길에 ‘★ 이름’·‘○○ 지나감’만 붙는다
 function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts = Date.now() } = {}) {
-  // 같은 길은 하나로: 보통은 거리·시간으로, 지나는 길은 실제로 겹치는지(좌표)로 견준다
-  const same = (u, r) => (u.viaReq || r.viaReq ? sameWay(u, r) : sameRoute(u, r));
+  const extra = r => r.viaReq || r.favReq;
+  // 같은 길은 하나로: 보통은 거리·시간으로, 따로 찾아 넣은 길은 실제로 겹치는지(좌표)로 견준다
+  const same = (u, r) => (extra(u) || extra(r) ? sameWay(u, r) : sameRoute(u, r));
   const uniq = [];
   for (const r of list) {
     const dup = uniq.find(u => same(u, r));
@@ -450,7 +480,7 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
     uniq.push(r);
   }
   for (const r of uniq) { r.p = personalize(r, ts); r.ease = routeEase(r); }
-  const cand = uniq.filter(r => !r.viaReq);
+  const cand = uniq.filter(r => !extra(r));
   if (!cand.length) return { routes: [], rec: null, all: uniq };
   const fastest = cand.reduce((a, b) => (b.p.dur < a.p.dur ? b : a));
   const limit = easyLimit(fastest, easyMin);
@@ -474,10 +504,11 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
     const out = easiestOf(easier.filter(r => easyFit(r, fastest).length && slowerOf(r) < limit && routes.includes(r)));
     if (out) reject = { route: out, reasons: easyFit(out, fastest), distDiff: out.distance - fastest.distance };
   }
-  // 손으로 고른 곳을 지나는 길: 위 3가지에 없으면 끝에 넣은 차례대로
-  const vias = uniq.filter(r => r.via && !routes.includes(r)).sort((a, b) => (a.via.seq || 0) - (b.via.seq || 0));
-  for (const r of vias) { r.tags = []; routes.push(r); }
-  for (const r of routes) if (r.via) r.tags.push('via');
+  // 즐겨찾는 경로·손으로 고른 곳을 지나는 길: 위 3가지에 없으면 끝에(즐겨찾는 경로 먼저, 지나는 길은 넣은 차례대로)
+  const seq = r => (r.fav ? -1 : r.via.seq || 0);
+  const adds = uniq.filter(r => (r.fav || r.via) && !routes.includes(r)).sort((a, b) => seq(a) - seq(b));
+  for (const r of adds) { r.tags = []; routes.push(r); }
+  for (const r of routes) { if (r.fav) r.tags.push('fav'); if (r.via) r.tags.push('via'); }
   return {
     routes, rec, all: uniq,
     info: {

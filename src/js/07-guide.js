@@ -29,7 +29,8 @@ class Guide {
   intro() {
     if (this.started) return;
     this.started = true;
-    if (this.o.rerouted) { this.say('새 경로로 안내합니다'); return; }
+    // 다시 찾은 경로: 원래 경로·기록한 길로 되돌아가는 길이면 그 말(rerouted 가 글), 아니면 ‘새 경로’
+    if (this.o.rerouted) { this.say(typeof this.o.rerouted === 'string' ? this.o.rerouted : '새 경로로 안내합니다'); return; }
     const corr = this.o.corr || 1;
     const dn = this.o.destName ? `${this.o.destName}까지 ` : '';
     const dur = fmtDur(this.o.totalDur || this.r.duration * corr);

@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v2.9">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v3.0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -398,10 +398,13 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .followbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-top: 4px; border-radius: 12px; background: rgba(217, 130, 43, .12); color: #9A5A0C; }
 .followbar__txt { flex: 1; min-width: 0; font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .followbar .btn { flex: none; }
-.tag--follow { background: rgba(217, 130, 43, .16); color: #9A5A0C; }
+.tag--follow, .tag--fav { background: rgba(217, 130, 43, .16); color: #9A5A0C; }
 .rcard__follow { grid-column: 2 / 4; font-size: 12.5px; font-weight: 700; color: #9A5A0C; }
 .btn--danger-text { color: var(--danger, #C62828); }
-:root[data-mode="night"] .followbar, :root[data-mode="night"] .tag--follow, :root[data-mode="night"] .rcard__follow { color: #F0B565; }
+:root[data-mode="night"] .followbar, :root[data-mode="night"] .tag--follow, :root[data-mode="night"] .tag--fav, :root[data-mode="night"] .rcard__follow { color: #F0B565; }
+/* \c990 \aca8 \cc3e \b294  \acbd \b85c \b97c  \c774 \c5b4 \c11c  \cc3e \b294  \c911  */
+.favwait { display: flex; align-items: center; gap: 8px; margin: 8px 2px 0; font-size: 13px; color: var(--text-2); }
+.spinner--sm { width: 14px; height: 14px; border-width: 2px; flex: none; }
 
 /* \d648  \d654 \ba74 \c5d0  \cd94 \ac00 (v2.4) */
 .a2hs { display: flex; align-items: center; gap: 2px; margin: 2px 0 10px; padding: 4px 2px 4px 4px; border-radius: 16px; background: var(--accent-soft); }
@@ -553,7 +556,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '2.9';
+const APP_VERSION = '3.0';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -1859,6 +1862,33 @@ async function alongRequest(start, vias, dest, mode, heading, signal, withHeadin
   return r;
 }
 
+// \uacbd\ub85c \ucc3e\uae30\uc5d0 \ud568\uaed8 \ub123\uc744 \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c: \uac19\uc740 \uc774\ub3d9 \uc218\ub2e8\uc73c\ub85c, \ub3c4\ucc29\uc9c0 \uacc1(300 m)\uc5d0\uc11c \ub05d\ub098\uace0 \uc9c0\uae08 \ucd9c\ubc1c\uc9c0 \uacc1(800 m)\uc744
+// \uc9c0\ub098\ub294 \uac83. \ucd9c\ubc1c\uc9c0 \uacc1\ubd80\ud130 \ub0a8\uc740 \uae38\uc774 \uace7\uc740 \uac70\ub9ac\uc758 90%\ub294 \ub418\uc5b4\uc57c \ud55c\ub2e4(\ub418\uc9da\ub294 \uc9e7\uc740 \uc870\uac01 \ube7c\uae30). \ub9ce\uc774 \uc4f4 \uac83\ubd80\ud130 max \uac1c
+const FAV_R = { dest: 300, join: 800 };
+function favRoutesFor(start, dest, mode = 'car', max = 2) {
+  const S0 = [+start.lon, +start.lat], D0 = [+dest.lon, +dest.lat];
+  const direct = hav(S0, D0);
+  if (!(direct >= 300)) return [];
+  const walk = mode === 'walk', out = [];
+  for (const r of store.froutes) {
+    if ((r.mode === 'walk') !== walk) continue;
+    let trk = null;
+    try { trk = routeTrack(r); } catch (e) { /* \uae68\uc9c4 \uae38 */ }
+    if (!trk || trk.length < 2) continue;
+    if (Math.min(hav(trk[trk.length - 1], D0), hav([r.dest.lon, r.dest.lat], D0)) > FAV_R.dest) continue;
+    const cum = cumDist(trk);
+    const near = nearestOnLine(trk, S0, 0, trk.length - 1, cum);
+    if (near.d > FAV_R.join) continue;
+    const len = cum[cum.length - 1] - near.along;
+    if (len < Math.max(300, direct * 0.9)) continue;
+    out.push({ fav: r, track: trk, len, join: near.d });
+  }
+  return out.sort((a, b) => (b.fav.n || 0) - (a.fav.n || 0) || a.join - b.join).slice(0, max);
+}
+
+// a \ucd08\uac00 b \ucd08\ubcf4\ub2e4 \ud6e8\uc52c \uc624\ub798 \uac78\ub9ac\ub294\uac00(5\ubd84, \uae34 \uae38\uc740 25% \ub118\uac8c) \u2014 \uc548\ub0b4 \uc911 \uc6d0\ub798 \uacbd\ub85c\ub85c \ub418\ub3cc\uc544\uac08\uc9c0 \uacac\uc904 \ub54c
+const muchSlower = (a, b) => a > b + Math.max(300, b * 0.25);
+
 // track: \uae30\ub85d\ud55c \uae38 [[\uacbd\ub3c4, \uc704\ub3c4], \u2026], start: \uc9c0\uae08 \uc704\uce58(\ub610\ub294 \uace0\ub978 \ucd9c\ubc1c\uc9c0), dest: \ub3c4\ucc29\uc9c0
 async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal } = {}) {
   const cum = cumDist(track);
@@ -2068,10 +2098,11 @@ function sameWay(a, b) {
   if ((1 - overlapShare(a.coords, b.coords)) * a.distance >= lim) return false;
   return (1 - overlapShare(b.coords, a.coords)) * b.distance < lim;
 }
-// \uac19\uc740 \uae38\uc774 \ub450 \ubc88 \ub098\uc624\uba74 \uc55e\uc758 \uac83\uc744 \ub450\uace0, \u2018\uc6b4\uc804\ud558\uae30 \uc26c\uc6b4 \uae38\u2019 \uc694\uccad\u00b7\uc9c0\ub098\ub294 \uacf3 \ud45c\uc2dc\ub9cc \ud569\uce5c\ub2e4
+// \uac19\uc740 \uae38\uc774 \ub450 \ubc88 \ub098\uc624\uba74 \uc55e\uc758 \uac83\uc744 \ub450\uace0, \u2018\uc6b4\uc804\ud558\uae30 \uc26c\uc6b4 \uae38\u2019 \uc694\uccad\u00b7\uc9c0\ub098\ub294 \uacf3\u00b7\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \ud45c\uc2dc\ub9cc \ud569\uce5c\ub2e4
 function mergeRoute(u, r) {
   if (r.easyReq) u.easyReq = true;
   if (r.via && !u.via) u.via = r.via;      // \uc190\uc73c\ub85c \uace0\ub978 \uacf3\uc744 \uc9c0\ub098\ub294 \uae38\uc774 \uc774\ubbf8 \uc788\ub358 \uae38\uacfc \uac19\uc73c\uba74 \uadf8 \uae38\uc5d0 \ud45c\uc2dc
+  if (r.fav && !u.fav) u.fav = r.fav;      // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\uac00 \uc774\ubbf8 \uc788\ub358 \uae38\uacfc \uac19\uc73c\uba74 \uadf8 \uae38\uc5d0 \u2018\u2605 \uc774\ub984\u2019
 }
 
 // \uc6b4\uc804\ud558\uae30 \uc26c\uc6b4 \uae38\ub85c \ub0b4\uc138\uc6cc\ub3c4 \ub418\ub294\uac00: \uac00\uc7a5 \ube60\ub978 \uae38\ubcf4\ub2e4 \ub9ce\uc774 \uba40\uac70\ub098(25%, \uc9e7\uc740 \uae38\uc740 1.5km \ub118\uac8c)
@@ -2093,11 +2124,13 @@ function easyLimit(fastest, easyMin) {
 // \ud6c4\ubcf4 \uacbd\ub85c \uc815\ub9ac: \ub0b4 \uae30\ub85d\uc73c\ub85c \uc2dc\uac04 \ub2e4\uc2dc \uacc4\uc0b0 \u2192 \uac00\uc7a5 \ube60\ub978 \uae38\u00b7\uc6b4\uc804\ud558\uae30 \uc26c\uc6b4 \uae38 \u2192 \ucd94\ucc9c \uacb0\uc815
 //  \u00b7 '\ucd94\ucc9c' \uc635\uc158\uc5d0\uc11c, \uac00\uc7a5 \ube60\ub978 \uae38\uc774 \uc26c\uc6b4 \uae38\ubcf4\ub2e4 \uae30\uc900 \uc2dc\uac04(\uae30\ubcf8 10\ubd84) \uc774\uc0c1 \ube60\ub974\uc9c0 \uc54a\uc73c\uba74 \uc26c\uc6b4 \uae38\uc744 \ucd94\ucc9c
 //  \u00b7 \uc26c\uc6b4 \uae38\uc740 \ub69c\ub837\uc774 \uc26c\uc6cc\uc57c \ud558\uace0(\ub09c\uc774\ub3c4 \uc810\uc218 20%\u00b72\uc810 \uc774\uc0c1 \ub0ae\uc74c), \uac70\ub9ac\u00b7\ud1b5\ud589\ub8cc \uc870\uac74(easyFit)\uc744 \uc9c0\ucf1c\uc57c \ud55c\ub2e4
-//  \u00b7 \ubcf4\uc5ec \uc8fc\ub294 \uac83\uc740 3\uac00\uc9c0. \uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \ucc3e\uc740 \u2018\uc9c0\ub098\ub294 \uae38\u2019(viaReq)\uc740 \ucd94\ucc9c\u00b73\uac00\uc9c0 \uace0\ub974\uae30\uc5d0 \ub07c\uc9c0 \uc54a\uace0
-//    \uadf8 \ub4a4\uc5d0 \ub123\uc740 \ucc28\ub840\ub300\ub85c \ubd99\ub294\ub2e4(\ub290\ub824\ub3c4 \ub0a8\ub294\ub2e4). \uc774\ubbf8 \uc788\ub358 \uae38\uacfc \uac19\uc73c\uba74 \uadf8 \uae38\uc5d0 \u2018\u25cb\u25cb \uc9c0\ub098\uac10\u2019\ub9cc \ubd99\ub294\ub2e4
+//  \u00b7 \ubcf4\uc5ec \uc8fc\ub294 \uac83\uc740 3\uac00\uc9c0. \ub530\ub85c \ucc3e\uc544 \ub123\uc740 \uae38 \u2014 \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c(favReq)\uc640 \uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \ucc3e\uc740 \u2018\uc9c0\ub098\ub294 \uae38\u2019(viaReq) \u2014 \uc740
+//    \ucd94\ucc9c\u00b73\uac00\uc9c0 \uace0\ub974\uae30\uc5d0 \ub07c\uc9c0 \uc54a\uace0 \uadf8 \ub4a4\uc5d0 \ubd99\ub294\ub2e4(\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \uba3c\uc800, \uc9c0\ub098\ub294 \uae38\uc740 \ub123\uc740 \ucc28\ub840\ub300\ub85c, \ub290\ub824\ub3c4 \ub0a8\ub294\ub2e4).
+//    \uc774\ubbf8 \uc788\ub358 \uae38\uacfc \uac19\uc73c\uba74 \uadf8 \uae38\uc5d0 \u2018\u2605 \uc774\ub984\u2019\u00b7\u2018\u25cb\u25cb \uc9c0\ub098\uac10\u2019\ub9cc \ubd99\ub294\ub2e4
 function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts = Date.now() } = {}) {
-  // \uac19\uc740 \uae38\uc740 \ud558\ub098\ub85c: \ubcf4\ud1b5\uc740 \uac70\ub9ac\u00b7\uc2dc\uac04\uc73c\ub85c, \uc9c0\ub098\ub294 \uae38\uc740 \uc2e4\uc81c\ub85c \uacb9\uce58\ub294\uc9c0(\uc88c\ud45c)\ub85c \uacac\uc900\ub2e4
-  const same = (u, r) => (u.viaReq || r.viaReq ? sameWay(u, r) : sameRoute(u, r));
+  const extra = r => r.viaReq || r.favReq;
+  // \uac19\uc740 \uae38\uc740 \ud558\ub098\ub85c: \ubcf4\ud1b5\uc740 \uac70\ub9ac\u00b7\uc2dc\uac04\uc73c\ub85c, \ub530\ub85c \ucc3e\uc544 \ub123\uc740 \uae38\uc740 \uc2e4\uc81c\ub85c \uacb9\uce58\ub294\uc9c0(\uc88c\ud45c)\ub85c \uacac\uc900\ub2e4
+  const same = (u, r) => (extra(u) || extra(r) ? sameWay(u, r) : sameRoute(u, r));
   const uniq = [];
   for (const r of list) {
     const dup = uniq.find(u => same(u, r));
@@ -2105,7 +2138,7 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
     uniq.push(r);
   }
   for (const r of uniq) { r.p = personalize(r, ts); r.ease = routeEase(r); }
-  const cand = uniq.filter(r => !r.viaReq);
+  const cand = uniq.filter(r => !extra(r));
   if (!cand.length) return { routes: [], rec: null, all: uniq };
   const fastest = cand.reduce((a, b) => (b.p.dur < a.p.dur ? b : a));
   const limit = easyLimit(fastest, easyMin);
@@ -2129,10 +2162,11 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
     const out = easiestOf(easier.filter(r => easyFit(r, fastest).length && slowerOf(r) < limit && routes.includes(r)));
     if (out) reject = { route: out, reasons: easyFit(out, fastest), distDiff: out.distance - fastest.distance };
   }
-  // \uc190\uc73c\ub85c \uace0\ub978 \uacf3\uc744 \uc9c0\ub098\ub294 \uae38: \uc704 3\uac00\uc9c0\uc5d0 \uc5c6\uc73c\uba74 \ub05d\uc5d0 \ub123\uc740 \ucc28\ub840\ub300\ub85c
-  const vias = uniq.filter(r => r.via && !routes.includes(r)).sort((a, b) => (a.via.seq || 0) - (b.via.seq || 0));
-  for (const r of vias) { r.tags = []; routes.push(r); }
-  for (const r of routes) if (r.via) r.tags.push('via');
+  // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\u00b7\uc190\uc73c\ub85c \uace0\ub978 \uacf3\uc744 \uc9c0\ub098\ub294 \uae38: \uc704 3\uac00\uc9c0\uc5d0 \uc5c6\uc73c\uba74 \ub05d\uc5d0(\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \uba3c\uc800, \uc9c0\ub098\ub294 \uae38\uc740 \ub123\uc740 \ucc28\ub840\ub300\ub85c)
+  const seq = r => (r.fav ? -1 : r.via.seq || 0);
+  const adds = uniq.filter(r => (r.fav || r.via) && !routes.includes(r)).sort((a, b) => seq(a) - seq(b));
+  for (const r of adds) { r.tags = []; routes.push(r); }
+  for (const r of routes) { if (r.fav) r.tags.push('fav'); if (r.via) r.tags.push('via'); }
   return {
     routes, rec, all: uniq,
     info: {
@@ -2396,7 +2430,8 @@ class Guide {
   intro() {
     if (this.started) return;
     this.started = true;
-    if (this.o.rerouted) { this.say('\uc0c8 \uacbd\ub85c\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4'); return; }
+    // \ub2e4\uc2dc \ucc3e\uc740 \uacbd\ub85c: \uc6d0\ub798 \uacbd\ub85c\u00b7\uae30\ub85d\ud55c \uae38\ub85c \ub418\ub3cc\uc544\uac00\ub294 \uae38\uc774\uba74 \uadf8 \ub9d0(rerouted \uac00 \uae00), \uc544\ub2c8\uba74 \u2018\uc0c8 \uacbd\ub85c\u2019
+    if (this.o.rerouted) { this.say(typeof this.o.rerouted === 'string' ? this.o.rerouted : '\uc0c8 \uacbd\ub85c\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4'); return; }
     const corr = this.o.corr || 1;
     const dn = this.o.destName ? `${this.o.destName}\uae4c\uc9c0 ` : '';
     const dur = fmtDur(this.o.totalDur || this.r.duration * corr);
@@ -3941,7 +3976,7 @@ async function computeRoutes() {
     renderSheet(); return;
   }
   const ctl = S.routeCtl = new AbortController();
-  t.loading = true; t.err = ''; t.warn = ''; t.routes = [];
+  t.loading = true; t.err = ''; t.warn = ''; t.routes = []; t.favWait = null; t.favMiss = null;
   MV.clearRoutes();
   renderSheet();
   S.mapMoved = false;
@@ -3983,7 +4018,36 @@ async function computeRoutes() {
   if (t.routes.length) {
     drawRoutes(t);
     fitTrip(t);
+    if (!t.follow && pts.length === 2) favRoutes(t, pts, heading, ctl);
   }
+}
+
+// \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\uac00 \uc774 \uae38(\ucd9c\ubc1c\uc9c0 \uacc1 \u2192 \ub3c4\ucc29\uc9c0 \uacc1)\uc5d0 \ub9de\uc73c\uba74 \uadf8 \uae38\uc744 \ub530\ub77c\uac00\ub294 \uacbd\ub85c\ub3c4 \ucc3e\uc544 \ubaa9\ub85d\uc5d0 \ub123\ub294\ub2e4(3\uac00\uc9c0 \ub2e4\uc74c).
+// \ubcf4\ud1b5 \uacbd\ub85c\ub97c \uba3c\uc800 \ubcf4\uc5ec \uc8fc\uace0 \uc774\uc5b4\uc11c \ud558\ub098\uc529. \uc774\ubbf8 \uc788\ub358 \uae38\uacfc \uac19\uc73c\uba74 \uadf8 \uae38\uc5d0 \u2018\u2605 \uc774\ub984\u2019\ub9cc \ubd99\uc778\ub2e4
+async function favRoutes(t, pts, heading, ctl) {
+  const list = favRoutesFor(pts[0], t.dest, t.mode);
+  if (!list.length) return;
+  const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
+  t.favWait = list.map(x => x.fav.name); t.favMiss = [];
+  if (S.screen === 'preview') renderSheet(true);
+  for (const it of list) {
+    let r = null;
+    try { r = (await findRoutesAlong(it.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal })).routes[0]; }
+    catch (e) { if (!alive()) return; t.favMiss.push(it.fav.name); }
+    if (!alive()) return;
+    t.favWait.shift();
+    if (r) {
+      const fav = { id: it.fav.id, name: it.fav.name, track: it.track };
+      const same = t.pool.find(u => sameWay(u, r));
+      if (same) { if (!same.fav) same.fav = fav; }
+      else { Object.assign(r, { favReq: true, fav }); t.pool.push(r); }
+      applyRank(t);
+      if (t.mode !== 'walk') attachCams(t.routes);
+    }
+    if (S.screen === 'preview') { renderSheet(true); drawRoutes(t); }
+  }
+  t.favWait = null;
+  if (S.screen === 'preview') renderSheet(true);
 }
 
 // \ud6c4\ubcf4(t.pool)\ub97c \ub2e4\uc2dc \uc815\ub9ac\ud574 \ubaa9\ub85d(t.routes)\uc73c\ub85c. \uc190\uc73c\ub85c \uace0\ub978 \uacbd\ub85c\ub294 \uc21c\uc11c\uac00 \ubc14\ub00c\uc5b4\ub3c4 \uadf8\ub300\ub85c \uace0\ub978 \ucc44\ub85c
@@ -4073,7 +4137,14 @@ function walkLine(r) {
 const TAG_KO = { rec: ['tag--rec', '\ucd94\ucc9c'], fast: ['tag--fast', '\uac00\uc7a5 \ube60\ub984'], easy: ['tag--easy', '\uc6b4\uc804 \uc26c\uc6c0'], follow: ['tag--follow', '\uae30\ub85d\ud55c \uae38'] };
 function routeTag(r, k) {
   if (k === 'via') return r.via ? ['tag--via', `${r.via.name} \uc9c0\ub098\uac10`] : null;
+  if (k === 'fav') return r.fav ? ['tag--fav', `\u2605 ${r.fav.name}`] : null;
   return TAG_KO[k] || null;
+}
+
+// \uae30\ub85d\ud55c \uae38\u00b7\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub97c \ub530\ub77c\uac00\ub294 \uacbd\ub85c\uac00 \uadf8 \uae38\uc744 \uc5bc\ub9c8\ub098 \uadf8\ub300\ub85c \uc9c0\ub098\ub294\uc9c0
+function followText(r) {
+  const what = r.fav ? '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c' : '\uae30\ub85d\ud55c \uae38';
+  return r.follow.share >= 0.97 ? `${what} \uadf8\ub300\ub85c` : `${what}\uc758 ${Math.round(r.follow.share * 100)}%\ub97c \uadf8\ub300\ub85c \uc9c0\ub0a8`;
 }
 
 function previewSheet() {
@@ -4110,15 +4181,19 @@ function previewSheet() {
           : r.ease ? h('span', { class: 'rcard__ease num', text: `\ud68c\uc804 ${r.ease.turns}\ubc88${r.ease.left + r.ease.uturn ? ` (\uc88c\ud68c\uc804\u00b7\uc720\ud134 ${r.ease.left + r.ease.uturn})` : ''} \u00b7 \ud070\uae38 ${Math.round((1 - r.ease.smallShare) * 100)}%${r.cams ? ` \u00b7 \ub2e8\uc18d \uce74\uba54\ub77c ${camCount(r.cams)}\uacf3` : ''}` }) : null,
         tags.length ? h('span', { class: 'rcard__tags' }, ...tags) : null,
         r.roads.length ? h('span', { class: 'rcard__via', text: r.roads.join(' \u00b7 ') + ' \uacbd\uc720' }) : null,
-        r.follow ? h('span', { class: 'rcard__follow num', text: r.follow.share >= 0.97 ? '\uae30\ub85d\ud55c \uae38 \uadf8\ub300\ub85c' : `\uae30\ub85d\ud55c \uae38\uc758 ${Math.round(r.follow.share * 100)}%\ub97c \uadf8\ub300\ub85c \uc9c0\ub0a8` }) : null));
+        r.follow ? h('span', { class: 'rcard__follow num', text: followText(r) }) : null));
     });
     out.push(list);
+    // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub97c \uc774\uc5b4\uc11c \ucc3e\ub294 \uc911\u00b7\ucc3e\uc9c0 \ubabb\ud568
+    if (t.favWait && t.favWait.length) out.push(h('p', { class: 'favwait', 'aria-live': 'polite' }, h('span', { class: 'spinner spinner--sm' }), `\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \u2018${t.favWait[0]}\u2019\ub3c4 \ucc3e\ub294 \uc911\u2026`));
+    if (t.favMiss && t.favMiss.length && !(t.favWait && t.favWait.length)) out.push(h('p', { class: 'favwait', text: `\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \u2018${t.favMiss.join('\u2019\u00b7\u2018')}\u2019\ub97c \ub530\ub77c\uac00\ub294 \uae38\uc740 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.` }));
     const notes = [];
     const nRoads = Object.keys(store.roads).length;
     const fr = t.follow && t.routes.find(x => x.follow);
     if (fr) notes.push(`\uae30\ub85d\ud55c \uae38 \uc704 ${fr.follow.vias}\uacf3\uc744 \uc9c0\ub098\ub3c4\ub85d \ucc3e\uc558\uc2b5\ub2c8\ub2e4${fr.follow.join > 300 ? `(\uc9c0\uae08 \uc704\uce58\uc5d0\uc11c \uae30\ub85d\ud55c \uae38\uae4c\uc9c0 ${fmtDistStr(fr.follow.join)})` : ''}. \uacf5\uc0ac\u00b7\ud1b5\uc81c\ub85c \uae38\uc774 \ubc14\ub010 \uacf3\uc740 \ub2e4\ub974\uac8c \ub098\uc62c \uc218 \uc788\uace0, \uc548\ub0b4 \uc911 \ubc97\uc5b4\ub098\uba74 \uae30\ub85d\ud55c \uae38\ub85c \ub418\ub3cc\uc544\uac00\uac8c \ub2e4\uc2dc \ucc3e\uc2b5\ub2c8\ub2e4.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '\uae30\ub85d\ud55c \uae38\uacfc \ub2e4\ub978 \uacf3\uc774 \uc788\uc2b5\ub2c8\ub2e4. \uc9c0\ub3c4\uc5d0 \ud68c\uc0c9\uc73c\ub85c \ubcf4\uc774\ub294 \uac83\uc774 \uae30\ub85d\ud55c \uae38\uc785\ub2c8\ub2e4.' }));
     if (canVia(t)) notes.push('\uc9c0\ub3c4\uc5d0\uc11c \uae38\uc744 \uae38\uac8c \ub204\ub974\uba74(PC\ub294 \uc624\ub978\ucabd \ud074\ub9ad) \uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \uae38\ub3c4 \ucc3e\uc544 \ubaa9\ub85d\uc5d0 \ub123\uc2b5\ub2c8\ub2e4.');
+    if (!t.follow && !t.stops.length) notes.push('\uc548\ub0b4 \uc911 \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \uace0\ub978 \uacbd\ub85c\ub85c \ub418\ub3cc\uc544\uac00\uac8c \ub2e4\uc2dc \ucc3e\uc2b5\ub2c8\ub2e4(2.5 km \ub118\uac8c \ubc97\uc5b4\ub0ac\uac70\ub098 \ub418\ub3cc\uc544\uac00\ub294 \ub370 \ud6e8\uc52c \uc624\ub798 \uac78\ub9ac\uba74 \uc0c8 \uacbd\ub85c).');
     if (walk) notes.push(`\uac77\ub294 \uc2dc\uac04\uc740 \uc2dc\uc18d ${WALK_KMH}km\ub85c \uacc4\uc0b0\ud588\uc2b5\ub2c8\ub2e4. \ubcf4\ub3c4\u00b7\ud6a1\ub2e8\ubcf4\ub3c4 \uc790\ub8cc\uac00 \uc5c6\ub294 \uacf3\uc740 \ucc28\ub3c4 \uc606\uc73c\ub85c \uc548\ub0b4\ud560 \uc218 \uc788\uc73c\ub2c8 \uc2e4\uc81c \uae38\uc744 \ubcf4\uba70 \uac78\uc73c\uc138\uc694.`);
     else if (ef.n || nRoads) notes.push(`\ub3c4\ucc29 \uc2dc\uac04\uc740 \ub0b4 \uc8fc\ud589 \uae30\ub85d\uc73c\ub85c \ubcf4\uc815\ud588\uc2b5\ub2c8\ub2e4${ef.n ? `(\uc804\uccb4 \u00d7${ef.k.toFixed(2)}, ${ef.n}\ud68c${ef.band ? ', ' + BAND_KO[ef.band] : ''})` : ''}${nRoads ? ` \u00b7 \ub3c4\ub85c\ubcc4 \ud559\uc2b5 ${nRoads}\uac74` : ''}.`);
     else notes.push('\uc2e4\uc2dc\uac04 \uad50\ud1b5 \uc815\ubcf4\uac00 \uc5c6\ub294 \ubb34\ub8cc \uc9c0\ub3c4\ub77c, \ub9c9\ud788\ub294 \uc2dc\uac04\uc5d0\ub294 \uc2e4\uc81c\ubcf4\ub2e4 \uc9e7\uac8c \ub098\uc62c \uc218 \uc788\uc2b5\ub2c8\ub2e4. \uc548\ub0b4\ub97c \ubc1b\uc73c\uba70 \ub2ec\ub9b0 \ub3c4\ub85c\ub294 \uc2dc\uac04\ub300\ubcc4 \uc2e4\uc81c \uc18d\ub3c4\ub97c \ubc30\uc6cc \ub2e4\uc74c\ubd80\ud130 \uacbd\ub85c \uc120\ud0dd\uacfc \ub3c4\ucc29 \uc2dc\uac04\uc5d0 \ubc18\uc601\ud569\ub2c8\ub2e4.');
@@ -4247,10 +4322,11 @@ async function startNav(sim) {
     lastFixT: 0, lastSt: null, simObj: null, rerouteCtl: null, ended: false,
     // \uc8fc\ud589 \uae30\ub85d: \uc9c0\ub098\uac04 \uae38(\uacbd\ub85c\uc5d0 \ub9de\ucd98 \uc810)\u00b7\uc9c0\ub09c \ub3c4\ub85c \uc774\ub984\u00b7\ucd9c\ubc1c\uc9c0(\uc2e4\uc81c \uc548\ub0b4\ub9cc)
     rec: sim ? null : { pts: [], roads: [], from: originOf(S.me || t.origin) },
-    // \uae30\ub85d\ud55c \uae38\uc744 \ub530\ub77c\uac00\ub294 \uc548\ub0b4\uba74 \uadf8 \uae38(\uc774\ud0c8\ud558\uba74 \uadf8 \uae38\ub85c \ub418\ub3cc\uc544\uac00\uac8c \ub2e4\uc2dc \ucc3e\ub294\ub2e4)
-    follow: route.follow && t.follow ? { track: t.follow.track, idx: 0, name: t.follow.name, n: 0 } : null,
+    // \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \ub418\ub3cc\uc544\uac08 \uae38: \uae30\ub85d\ud55c \uae38\u00b7\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\uba74 \uadf8 \uae30\ub85d, \uc544\ub2c8\uba74 \uace0\ub978 \uacbd\ub85c(keepOf)
+    follow: keepOf(route, t),
   };
-  if (S.nav.follow && t.follow.favId) { const fr = store.froutes.find(x => x.id === t.follow.favId); if (fr) { fr.n = (fr.n || 0) + 1; saveStore(); } }
+  const favId = S.nav.follow && S.nav.follow.favId;
+  if (favId) { const fr = store.froutes.find(x => x.id === favId); if (fr) { fr.n = (fr.n || 0) + 1; saveStore(); } }
   if (S.nav.rec && !S.nav.rec.from.name) nameOrigin(S.nav.rec.from);
   S.nav.guide = makeGuide(route, false);
   setNavCams(route);
@@ -4425,6 +4501,21 @@ function navEvent(name, data) {
   }
 }
 
+// \uc548\ub0b4 \uc911 \uae38\uc744 \ubc97\uc5b4\ub0ac\uc744 \ub54c \ub418\ub3cc\uc544\uac08 \uae38. \uae30\ub85d\ud55c \uae38\uc744 \ub530\ub77c\uac00\ub294 \uc548\ub0b4\u00b7\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub294 \uadf8 \uae30\ub85d(track),
+// \uadf8 \ubc16\uc5d0\ub294 \uace0\ub978 \uacbd\ub85c \uc790\uccb4(route). \uacbd\uc720\uc9c0\uac00 \uc788\uc73c\uba74 \uc5c6\uc74c(\ubcf4\ud1b5\ucc98\ub7fc \ub2e4\uc2dc \ucc3e\ub294\ub2e4)
+function keepOf(route, t) {
+  const base = { idx: 0, n: 0 };
+  if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null };
+  if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id };
+  if (t.stops.length || !route.coords || route.coords.length < 2) return null;
+  return { ...base, kind: 'route', track: route.coords, name: '', route };
+}
+
+// \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \ub2e4\uc2dc \ucc3e\uae30. \ub418\ub3cc\uc544\uac08 \uae38(n.follow)\uc774 \uc788\uc73c\uba74 \uadf8 \uae38\uc744 \uba3c\uc800:
+//  \u00b7 \uadf8 \uae38\uc5d0\uc11c 2.5 km \uc548\uc774\uba74 \uadf8 \uae38\ub85c \ub418\ub3cc\uc544\uac00\uac8c(\uc9c0\ub098\uc628 \uacf3 \ub4a4\ucabd\uc740 \ubcf4\uc9c0 \uc54a\ub294\ub2e4), \ub118\uc73c\uba74 \uc0c8 \uae38
+//  \u00b7 \uace0\ub978 \uacbd\ub85c\ub85c \ub418\ub3cc\uc544\uac00\ub294 \ub370 \uadf8 \uacbd\ub85c\ub300\ub85c \uac14\uc744 \ub54c\ubcf4\ub2e4 \ud6e8\uc52c \uc624\ub798 \uac78\ub9ac\uba74(\ub193\uce5c \uace0\uc18d\ub3c4\ub85c \ucd9c\uad6c \ub4f1) \uc0c8 \uae38\uacfc \uacac\uc8fc\uc5b4,
+//    \uc0c8 \uae38\uc774 \ud6e8\uc52c \ube60\ub97c \ub54c\ub9cc \uc0c8 \uae38
+const FOLLOW_BACK = 2500;
 async function reroute(at) {
   const n = S.nav;
   if (!n || n.sim) { if (n) n.guide.rerouteFailed(); return; }
@@ -4432,26 +4523,50 @@ async function reroute(at) {
   const ctl = n.rerouteCtl = new AbortController();
   const pts = [{ lat: at.lat, lon: at.lon }, ...n.stops.slice(n.visited), n.dest];
   const heading = at.speed > 2 ? at.heading : null;
+  const fresh = () => findRoutes(pts, { pref: n.trip.pref, mode: n.mode, heading, engine: store.settings.engine, signal: ctl.signal });
   try {
-    let r = null;
-    if (n.follow) {
-      // \uae30\ub85d\ud55c \uae38\uc5d0\uc11c 2.5 km \uc548\uc774\uba74 \uadf8 \uae38\ub85c \ub418\ub3cc\uc544\uac00\uac8c(\uc9c0\ub098\uc628 \uacf3 \ub4a4\ucabd\uc740 \ubcf4\uc9c0 \uc54a\ub294\ub2e4)
-      const fl = n.follow, near = nearestOnLine(fl.track, [at.lon, at.lat], fl.idx);
-      if (near.d < 2500) {
+    let r = null, backMsg = '';
+    const fl = n.follow;
+    if (fl) {
+      const own = fl.kind === 'route';
+      const what = own ? '\uc6d0\ub798 \uacbd\ub85c' : '\uae30\ub85d\ud55c \uae38', other = own ? '\uc0c8 \uacbd\ub85c' : '\ubcf4\ud1b5 \uae38';
+      const near = nearestOnLine(fl.track, [at.lon, at.lat], fl.idx);
+      let why = near.d < FOLLOW_BACK ? '' : 'far';
+      if (!why) {
         try { r = await findRoutesAlong(fl.track.slice(near.i), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal }); }
-        catch (e) { if (ctl.signal.aborted) throw e; r = null; }
+        catch (e) { if (ctl.signal.aborted) throw e; why = e.message === 'track-done' ? 'done' : 'fail'; }
       }
-      if (!r && !fl.left) { fl.left = true; toast('\uae30\ub85d\ud55c \uae38\uc5d0\uc11c \ub9ce\uc774 \ubc97\uc5b4\ub098 \ubcf4\ud1b5 \uae38\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4', 3500); }
-      if (!r) n.follow = null;
+      if (r && own && fl.route) {
+        const rt = fl.route, total = rt.cum ? rt.cum[rt.cum.length - 1] : rt.distance;
+        const ideal = rt.duration * Math.max(0, total - near.along) / Math.max(1, total);
+        const bd = r.routes[0].duration;
+        if (muchSlower(bd, ideal)) {
+          let f = null;
+          try { f = await fresh(); } catch (e) { if (ctl.signal.aborted) throw e; }
+          if (f && muchSlower(bd, f.routes[0].duration)) {
+            if (ctl.signal.aborted || S.nav !== n || n.ended) return;
+            toast(`${what}\ub85c \ub3cc\uc544\uac00\uba74 ${fmtDur(bd - f.routes[0].duration)} \ub354 \uac78\ub824 ${other}\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4`, 3800);
+            r = f; why = 'slow';
+          }
+        }
+      }
+      if (r && !why) backMsg = `${what}\ub85c \ub3cc\uc544\uac00\ub3c4\ub85d \uc548\ub0b4\ud569\ub2c8\ub2e4`;
+      else {
+        if ((why === 'far' || why === 'fail') && !fl.left && !ctl.signal.aborted) {
+          fl.left = true;
+          toast(why === 'far' ? `${what}\uc5d0\uc11c \ub9ce\uc774 \ubc97\uc5b4\ub098 ${other}\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4` : `${what}\ub85c \ub2e4\uc2dc \ucc3e\uc9c0 \ubabb\ud574 ${other}\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4`, 3500);
+        }
+        n.follow = null;
+      }
     }
-    if (!r) r = await findRoutes(pts, { pref: n.trip.pref, mode: n.mode, heading, engine: store.settings.engine, signal: ctl.signal });
+    if (!r) r = await fresh();
     if (ctl.signal.aborted || S.nav !== n || n.ended) return;
     n.route = r.routes[0];
     n.route.p = personalize(n.route);
     n.rr++;
     setNavCams(n.route);
     n.remDrawn = false;
-    n.guide = makeGuide(n.route, true);
+    n.guide = makeGuide(n.route, backMsg || true);
     n.guide.intro();
     banner(null);
     if (S.me) navFix({ ...S.me, t: Date.now() });

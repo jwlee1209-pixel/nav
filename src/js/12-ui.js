@@ -618,7 +618,7 @@ async function computeRoutes() {
     renderSheet(); return;
   }
   const ctl = S.routeCtl = new AbortController();
-  t.loading = true; t.err = ''; t.warn = ''; t.routes = [];
+  t.loading = true; t.err = ''; t.warn = ''; t.routes = []; t.favWait = null; t.favMiss = null;
   MV.clearRoutes();
   renderSheet();
   S.mapMoved = false;
@@ -660,7 +660,36 @@ async function computeRoutes() {
   if (t.routes.length) {
     drawRoutes(t);
     fitTrip(t);
+    if (!t.follow && pts.length === 2) favRoutes(t, pts, heading, ctl);
   }
+}
+
+// 즐겨찾는 경로가 이 길(출발지 곁 → 도착지 곁)에 맞으면 그 길을 따라가는 경로도 찾아 목록에 넣는다(3가지 다음).
+// 보통 경로를 먼저 보여 주고 이어서 하나씩. 이미 있던 길과 같으면 그 길에 ‘★ 이름’만 붙인다
+async function favRoutes(t, pts, heading, ctl) {
+  const list = favRoutesFor(pts[0], t.dest, t.mode);
+  if (!list.length) return;
+  const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
+  t.favWait = list.map(x => x.fav.name); t.favMiss = [];
+  if (S.screen === 'preview') renderSheet(true);
+  for (const it of list) {
+    let r = null;
+    try { r = (await findRoutesAlong(it.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal })).routes[0]; }
+    catch (e) { if (!alive()) return; t.favMiss.push(it.fav.name); }
+    if (!alive()) return;
+    t.favWait.shift();
+    if (r) {
+      const fav = { id: it.fav.id, name: it.fav.name, track: it.track };
+      const same = t.pool.find(u => sameWay(u, r));
+      if (same) { if (!same.fav) same.fav = fav; }
+      else { Object.assign(r, { favReq: true, fav }); t.pool.push(r); }
+      applyRank(t);
+      if (t.mode !== 'walk') attachCams(t.routes);
+    }
+    if (S.screen === 'preview') { renderSheet(true); drawRoutes(t); }
+  }
+  t.favWait = null;
+  if (S.screen === 'preview') renderSheet(true);
 }
 
 // 후보(t.pool)를 다시 정리해 목록(t.routes)으로. 손으로 고른 경로는 순서가 바뀌어도 그대로 고른 채로
@@ -750,7 +779,14 @@ function walkLine(r) {
 const TAG_KO = { rec: ['tag--rec', '추천'], fast: ['tag--fast', '가장 빠름'], easy: ['tag--easy', '운전 쉬움'], follow: ['tag--follow', '기록한 길'] };
 function routeTag(r, k) {
   if (k === 'via') return r.via ? ['tag--via', `${r.via.name} 지나감`] : null;
+  if (k === 'fav') return r.fav ? ['tag--fav', `★ ${r.fav.name}`] : null;
   return TAG_KO[k] || null;
+}
+
+// 기록한 길·즐겨찾는 경로를 따라가는 경로가 그 길을 얼마나 그대로 지나는지
+function followText(r) {
+  const what = r.fav ? '즐겨찾는 경로' : '기록한 길';
+  return r.follow.share >= 0.97 ? `${what} 그대로` : `${what}의 ${Math.round(r.follow.share * 100)}%를 그대로 지남`;
 }
 
 function previewSheet() {
@@ -787,15 +823,19 @@ function previewSheet() {
           : r.ease ? h('span', { class: 'rcard__ease num', text: `회전 ${r.ease.turns}번${r.ease.left + r.ease.uturn ? ` (좌회전·유턴 ${r.ease.left + r.ease.uturn})` : ''} · 큰길 ${Math.round((1 - r.ease.smallShare) * 100)}%${r.cams ? ` · 단속 카메라 ${camCount(r.cams)}곳` : ''}` }) : null,
         tags.length ? h('span', { class: 'rcard__tags' }, ...tags) : null,
         r.roads.length ? h('span', { class: 'rcard__via', text: r.roads.join(' · ') + ' 경유' }) : null,
-        r.follow ? h('span', { class: 'rcard__follow num', text: r.follow.share >= 0.97 ? '기록한 길 그대로' : `기록한 길의 ${Math.round(r.follow.share * 100)}%를 그대로 지남` }) : null));
+        r.follow ? h('span', { class: 'rcard__follow num', text: followText(r) }) : null));
     });
     out.push(list);
+    // 즐겨찾는 경로를 이어서 찾는 중·찾지 못함
+    if (t.favWait && t.favWait.length) out.push(h('p', { class: 'favwait', 'aria-live': 'polite' }, h('span', { class: 'spinner spinner--sm' }), `즐겨찾는 경로 ‘${t.favWait[0]}’도 찾는 중…`));
+    if (t.favMiss && t.favMiss.length && !(t.favWait && t.favWait.length)) out.push(h('p', { class: 'favwait', text: `즐겨찾는 경로 ‘${t.favMiss.join('’·‘')}’를 따라가는 길은 찾지 못했습니다.` }));
     const notes = [];
     const nRoads = Object.keys(store.roads).length;
     const fr = t.follow && t.routes.find(x => x.follow);
     if (fr) notes.push(`기록한 길 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 기록한 길까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 기록한 길로 되돌아가게 다시 찾습니다.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '기록한 길과 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 기록한 길입니다.' }));
     if (canVia(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 길도 찾아 목록에 넣습니다.');
+    if (!t.follow && !t.stops.length) notes.push('안내 중 길을 벗어나면 고른 경로로 되돌아가게 다시 찾습니다(2.5 km 넘게 벗어났거나 되돌아가는 데 훨씬 오래 걸리면 새 경로).');
     if (walk) notes.push(`걷는 시간은 시속 ${WALK_KMH}km로 계산했습니다. 보도·횡단보도 자료가 없는 곳은 차도 옆으로 안내할 수 있으니 실제 길을 보며 걸으세요.`);
     else if (ef.n || nRoads) notes.push(`도착 시간은 내 주행 기록으로 보정했습니다${ef.n ? `(전체 ×${ef.k.toFixed(2)}, ${ef.n}회${ef.band ? ', ' + BAND_KO[ef.band] : ''})` : ''}${nRoads ? ` · 도로별 학습 ${nRoads}건` : ''}.`);
     else notes.push('실시간 교통 정보가 없는 무료 지도라, 막히는 시간에는 실제보다 짧게 나올 수 있습니다. 안내를 받으며 달린 도로는 시간대별 실제 속도를 배워 다음부터 경로 선택과 도착 시간에 반영합니다.');
