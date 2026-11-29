@@ -111,8 +111,7 @@ function photonHits(q, lang) {
 // 가짜 Valhalla: 가짜 길(F.manyTrips) 가운데 실제 서버처럼 고른다
 //  · 도보·운전 쉬운 길(maneuver_penalty)은 예전처럼 정해진 길
 //  · 지나는 점(through)이 있으면 그 점들을 가장 가깝게 지나는 길 하나
-//  · 그 밖에는 조건(유료도로·고속도로 빼기, exclude_polygons 네모를 지나는 길 빼기)에 맞는 길을
-//    시간(최단거리면 거리, 고속도로 우선이면 고속도로 시간 ×0.7) 순으로, 대안(alternates)만큼 더
+//  · 그 밖에는 조건(유료도로·고속도로 빼기)에 맞는 길을 시간(최단거리면 거리) 순으로, 대안(alternates)만큼 더
 let TRIPS = null;
 function valhallaAnswer(req, log) {
   if (req.costing === 'pedestrian') return F.walkResponse();
@@ -129,11 +128,7 @@ function valhallaAnswer(req, log) {
   let c = TRIPS.filter(o => !o.pastOnly && !o.easyOnly);
   if (auto.use_tolls === 0) c = c.filter(o => !o.toll);
   if (auto.use_highways === 0) c = c.filter(o => !o.hw);
-  if (req.exclude_polygons) {
-    const inside = (p, ring) => { const xs = ring.map(q => q[0]), ys = ring.map(q => q[1]); return p[0] >= Math.min(...xs) && p[0] <= Math.max(...xs) && p[1] >= Math.min(...ys) && p[1] <= Math.max(...ys); };
-    c = c.filter(o => !o.coords.some(p => req.exclude_polygons.some(ring => inside(p, ring))));
-  }
-  const cost = auto.shortest ? o => o.len : auto.use_highways === 1 ? o => o.time * (o.hw ? 0.7 : 1) : o => o.time;
+  const cost = auto.shortest ? o => o.len : o => o.time;
   c.sort((a, b) => cost(a) - cost(b));
   if (!c.length) return null;
   const alt = c.slice(1, 1 + (req.alternates || 0));
@@ -178,7 +173,7 @@ async function install(context, opt = {}) {
   });
   await context.route(/valhalla1\.openstreetmap\.de\/route/, r => {
     const req = JSON.parse(new URL(r.request().url()).searchParams.get('json'));
-    log.push('valhalla ' + JSON.stringify(req.costing_options) + ' locs=' + req.locations.length + (req.locations[0].heading != null ? ' heading=' + req.locations[0].heading : '') + (req.exclude_polygons ? ' avoid=' + req.exclude_polygons.length : '') + ' alt=' + (req.alternates || 0));
+    log.push('valhalla ' + JSON.stringify(req.costing_options) + ' locs=' + req.locations.length + (req.locations[0].heading != null ? ' heading=' + req.locations[0].heading : '') + ' alt=' + (req.alternates || 0));
     if (opt.valhallaDown) return r.fulfill({ status: 503, body: 'down' });
     log.push('valhalla-costing ' + req.costing);
     const res = valhallaAnswer(req, log);

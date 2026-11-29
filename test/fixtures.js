@@ -90,7 +90,7 @@ function walkResponse() {
   return valhallaResponse({ legs, pts, vtypes: [1, 10, 15, 9, 40, 8, 10], noAlt: true, speed: 4.5 });
 }
 
-// ── 추천 경로 여러 가지 시험용: A→G 로 가는 서로 다른 가짜 길(가짜 지도 격자 위) ──
+// ── 경로 목록·지나는 길 시험용: A→G 로 가는 서로 다른 가짜 길(가짜 지도 격자 위) ──
 // pts: 꺾이는 점, names: 구간마다 도로명, kmh: 구간마다 시속, types: 구간 시작 Valhalla 동작 번호(없으면 꺾인 각도로)
 function vtrip({ pts, names, kmh, types = [], hw = [], toll = false }) {
   const coords = [], starts = [];
@@ -135,7 +135,7 @@ const MANY = {
   row6: row(37.5733, '창덕궁길', 28),
   row9: row(37.5757, '율곡로2길', 29),
   row10: row(37.5769, '돈화문로', 29),
-  // 시험에서 ‘가 본 길’로만 쓰는 길(지나는 점이 있는 요청에만 나온다)
+  // 지나는 점이 있는 요청에만 나오는 길
   past: { pts: [P.A, P.B, [126.9925, 37.5719], [126.9925, 37.5757], [DX, 37.5757], P.G], names: ['세종대로', '종로', '창경궁로', '율곡로2길', '대학로'], kmh: 33 },
 };
 // 가짜 경로 서버가 고르는 후보: { key, trip, coords, time, len, toll, hw }

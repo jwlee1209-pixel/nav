@@ -49,7 +49,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     return { h: Math.round(p.height), bottom: Math.round(p.bottom), mini: document.getElementById('plan').classList.contains('plan--mini'), fold: window.__navi.store.settings.planFold,
       gx: Math.round(g.left + g.width / 2), gy: Math.round(g.top + g.height / 2), zoom: +m.getZoom().toFixed(3), c: [c.lng, c.lat], text: document.getElementById('plan').textContent.replace(/\s+/g, ' ').trim() };
   });
-  const waitIdle = () => page.waitForFunction(() => { const t = window.__navi.S.trip; return t && !t.loading && t.more && !t.more.busy; }, null, { timeout: 40000 });
+  const waitIdle = () => page.waitForFunction(() => { const t = window.__navi.S.trip; return t && !t.loading && t.routes.length > 0; }, null, { timeout: 40000 });
 
   console.log('① 손잡이 누르기 → 접기');
   await page.click('.chip--work');

@@ -5,7 +5,6 @@ const ROUTE_ENGINES = {
   osrm: { label: 'OSRM', base: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/', foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/' },
 };
 const PREF_KO = { fast: '추천', short: '최단거리', free: '무료도로', nohwy: '고속도로 회피' };
-const MANY_MAX = 10;             // 차량 경로 후보 최대 개수(추천 경로 여러 가지)
 const WALK_PREF_KO = { fast: '추천', short: '최단거리', nostairs: '계단 피하기' };
 const MODE_KO = { car: '차량', walk: '도보' };
 const prefsOf = mode => (mode === 'walk' ? WALK_PREF_KO : PREF_KO);
@@ -16,15 +15,14 @@ const routePace = pacer(1100);
 const VOICE_KINDS = new Set(['turn', 'uturn', 'ramp', 'exit', 'fork', 'merge', 'roundabout', 'ferry', 'waypoint', 'arrive', 'steps', 'elevator', 'escalator', 'building']);
 
 // mode: car 차량 · walk 도보
-// extra: Valhalla 요청에 그대로 붙일 것(예: exclude_polygons — 그 칸을 지나는 길을 피함)
-async function findRoutes(points, { pref = 'fast', heading = null, engine = 'auto', signal, noFallback = false, costing = null, mode = 'car', extra = null } = {}) {
+async function findRoutes(points, { pref = 'fast', heading = null, engine = 'auto', signal, noFallback = false, costing = null, mode = 'car' } = {}) {
   let order = engine === 'osrm' ? ['osrm', 'valhalla'] : ['valhalla', 'osrm'];
   if (noFallback) order = order.slice(0, 1);
   if (mode === 'walk') heading = null;      // 걷는 사람은 바로 돌아설 수 있다
   const errs = [];
   for (const eng of order) {
     try {
-      const r = eng === 'valhalla' ? await viaValhalla(points, pref, heading, signal, costing, mode, extra) : await viaOsrm(points, pref, heading, signal, mode);
+      const r = eng === 'valhalla' ? await viaValhalla(points, pref, heading, signal, costing, mode) : await viaOsrm(points, pref, heading, signal, mode);
       r.routes.forEach(x => { x.mode = mode; });
       if (r.routes.length) {
         if (errs.length) r.warn = (r.warn ? r.warn + ' ' : '') + `${ROUTE_ENGINES[order[0]].label} 서버가 응답하지 않아 ${josa(ROUTE_ENGINES[eng].label, '으로/로')} 찾았습니다.`;
@@ -43,26 +41,24 @@ async function findRoutes(points, { pref = 'fast', heading = null, engine = 'aut
 }
 
 // ── Valhalla ──
-async function viaValhalla(points, pref, heading, signal, costing = null, mode = 'car', extra = null) {
+async function viaValhalla(points, pref, heading, signal, costing = null, mode = 'car') {
   if (mode === 'walk') return viaValhallaWalk(points, pref, signal, costing);
   const auto = {};
   if (pref === 'short') auto.shortest = true;
   if (pref === 'free') auto.use_tolls = 0;
   if (pref === 'nohwy') auto.use_highways = 0;
-  if (pref === 'hwy') auto.use_highways = 1;       // 고속도로 우선(추천 경로 여러 가지에서만)
   // 운전하기 쉬운 길: 길 이름이 바뀔 때(회전)마다 비용을 더 매기고, 이면도로·생활도로·서비스도로를 피한다.
   // 거리도 조금 따져(use_distance) 회전을 줄이려고 멀리 돌아가는 길은 덜 고르게 한다.
   if (pref === 'easy') Object.assign(auto, { maneuver_penalty: 30, service_penalty: 40, service_factor: 2, use_living_streets: 0, use_tracks: 0, use_distance: 0.2 });
   if (costing) Object.assign(auto, costing);
-  // 가운데 점은 ‘지나가는 점’(type through: 멈추지 않고 유턴도 하지 않음)일 수 있다 — 진행 방향(heading)·도로 종류(filter)도
+  // 가운데 점은 ‘지나가는 점’(type through: 멈추지 않고 유턴도 하지 않음)일 수 있다 — 그 점에서 갈 방향(heading)도
   const locations = points.map((p, i) => {
     const o = { lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6), type: p.type === 'through' && i > 0 && i < points.length - 1 ? 'through' : 'break' };
     if (i === 0 && heading != null) { o.heading = Math.round(heading) % 360; o.heading_tolerance = 50; }
     if (i > 0 && p.heading != null) { o.heading = Math.round((p.heading % 360 + 360) % 360); o.heading_tolerance = p.tol || 60; }
-    if (p.filter) o.search_filter = p.filter;
     return o;
   });
-  const req = { locations, costing: 'auto', costing_options: { auto }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', alternates: points.length === 2 && pref !== 'easy' ? 2 : 0, ...(extra || {}) };
+  const req = { locations, costing: 'auto', costing_options: { auto }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', alternates: points.length === 2 && pref !== 'easy' ? 2 : 0 };
   const url = ROUTE_ENGINES.valhalla.base + '?json=' + encodeURIComponent(JSON.stringify(req));
   const data = await routePace(() => fetchJSON(url, { timeout: 15000, signal }));
   const trips = [data.trip, ...(data.alternates || []).map(a => a && a.trip)].filter(Boolean);
@@ -417,12 +413,9 @@ function sameWay(a, b) {
   if ((1 - overlapShare(a.coords, b.coords)) * a.distance >= lim) return false;
   return (1 - overlapShare(b.coords, a.coords)) * b.distance < lim;
 }
-// 같은 길이 여러 요청에서 나오면 앞의 것을 두고, 어디서 나왔는지(종류)·가 본 길만 합친다
-// (‘○○ 피함’은 그 요청으로 처음 나온 길에만 — 원래 그 길을 안 타던 경로마다 붙이면 군더더기)
+// 같은 길이 두 번 나오면 앞의 것을 두고, ‘운전하기 쉬운 길’ 요청·지나는 곳 표시만 합친다
 function mergeRoute(u, r) {
   if (r.easyReq) u.easyReq = true;
-  if (r.kinds) u.kinds = [...new Set([...(u.kinds || []), ...r.kinds.filter(k => k !== 'avoid')])];
-  if (r.past && !u.past) u.past = r.past;
   if (r.via && !u.via) u.via = r.via;      // 손으로 고른 곳을 지나는 길이 이미 있던 길과 같으면 그 길에 표시
 }
 
@@ -445,27 +438,24 @@ function easyLimit(fastest, easyMin) {
 // 후보 경로 정리: 내 기록으로 시간 다시 계산 → 가장 빠른 길·운전하기 쉬운 길 → 추천 결정
 //  · '추천' 옵션에서, 가장 빠른 길이 쉬운 길보다 기준 시간(기본 10분) 이상 빠르지 않으면 쉬운 길을 추천
 //  · 쉬운 길은 뚜렷이 쉬워야 하고(난이도 점수 20%·2점 이상 낮음), 거리·통행료 조건(easyFit)을 지켜야 한다
-// max: 보여 줄 개수(보통 3, 차량 ‘추천 경로 여러 가지’는 MANY_MAX). max 가 3보다 크면
-//  · 다른 길(alt)·큰길 피하기(avoid)로 나온 길 가운데 가장 빠른 길보다 40%+5분 넘게 느린 것은 뺀다
-//  · 가 본 길은 느려도 3개까지 넣고, 최단거리·무료도로·고속도로 회피·피한 길·가 본 길 표시를 붙인다
-function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts = Date.now(), max = 3 } = {}) {
-  let uniq = [];
+//  · 보여 주는 것은 3가지. 지도를 길게 눌러 찾은 ‘지나는 길’(viaReq)은 추천·3가지 고르기에 끼지 않고
+//    그 뒤에 넣은 차례대로 붙는다(느려도 남는다). 이미 있던 길과 같으면 그 길에 ‘○○ 지나감’만 붙는다
+function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts = Date.now() } = {}) {
+  // 같은 길은 하나로: 보통은 거리·시간으로, 지나는 길은 실제로 겹치는지(좌표)로 견준다
+  const same = (u, r) => (u.viaReq || r.viaReq ? sameWay(u, r) : sameRoute(u, r));
+  const uniq = [];
   for (const r of list) {
-    const dup = uniq.find(u => sameWay(u, r));
+    const dup = uniq.find(u => same(u, r));
     if (dup) { mergeRoute(dup, r); continue; }
     uniq.push(r);
   }
   for (const r of uniq) { r.p = personalize(r, ts); r.ease = routeEase(r); }
-  if (!uniq.length) return { routes: [], rec: null };
-  const fastest = uniq.reduce((a, b) => (b.p.dur < a.p.dur ? b : a));
-  const many = max > 3;
-  if (many) {
-    const loose = r => r.kinds && r.kinds.length && r.kinds.every(k => k === 'alt' || k === 'avoid');
-    uniq = uniq.filter(r => r === fastest || r.past || r.via || !loose(r) || r.p.dur <= fastest.p.dur * 1.4 + 300);
-  }
+  const cand = uniq.filter(r => !r.viaReq);
+  if (!cand.length) return { routes: [], rec: null, all: uniq };
+  const fastest = cand.reduce((a, b) => (b.p.dur < a.p.dur ? b : a));
   const limit = easyLimit(fastest, easyMin);
   const slowerOf = r => (r.p.dur - fastest.p.dur) / 60;
-  const easier = uniq.filter(r => r !== fastest && fastest.ease.score - r.ease.score >= Math.max(2, fastest.ease.score * 0.2));
+  const easier = cand.filter(r => r !== fastest && fastest.ease.score - r.ease.score >= Math.max(2, fastest.ease.score * 0.2));
   const easiestOf = arr => (arr.length ? arr.reduce((a, b) => (b.ease.score < a.ease.score ? b : a)) : null);
   const fit = easier.filter(r => !easyFit(r, fastest).length);
   const inTime = fit.filter(r => slowerOf(r) < limit);
@@ -473,41 +463,25 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
   const on = pref === 'fast' && easyPrefer;
   let rec = fastest, why = 'fast';
   if (on && easy && slowerOf(easy) < limit) { rec = easy; why = 'easy'; }
-  if (pref !== 'fast') { rec = uniq[0]; why = pref; }
-  const rest = uniq.filter(r => r !== rec).sort((a, b) => a.p.dur - b.p.dur);
-  const routes = [rec, ...rest].slice(0, max);
-  if (easy && !routes.includes(easy) && routes.length === max) routes[max - 1] = easy;
-  if (many) {
-    // 가 본 길·손으로 고른 곳을 지나는 길이 느려서 밀려났으면 가장 느린 (그런 길·추천·가장 빠름·쉬움이 아닌) 길 자리에
-    const kept = x => x.past || x.via;
-    for (const r of rest.filter(x => kept(x) && !routes.includes(x)).slice(0, 4)) {
-      let k = routes.length - 1;
-      while (k > 0 && (kept(routes[k]) || routes[k] === fastest || routes[k] === easy)) k--;
-      if (k > 0) routes[k] = r;
-    }
-    const byDur = (a, b) => a.p.dur - b.p.dur;
-    routes.splice(1, routes.length - 1, ...routes.slice(1).sort(byDur));
-  }
+  if (pref !== 'fast') { rec = cand[0]; why = pref; }
+  const rest = cand.filter(r => r !== rec).sort((a, b) => a.p.dur - b.p.dur);
+  const routes = [rec, ...rest].slice(0, 3);
+  if (easy && !routes.includes(easy) && routes.length === 3) routes[2] = easy;
   for (const r of routes) r.tags = [r === rec ? 'rec' : '', r === fastest ? 'fast' : '', r === easy ? 'easy' : ''].filter(Boolean);
-  if (many) {
-    // 최단거리: 목록에서 가장 짧은 길(추천보다 3%·100 m 넘게 짧을 때)
-    const sh = routes.reduce((a, b) => (b.distance < a.distance ? b : a));
-    if (sh !== rec && rec.distance - sh.distance > Math.max(100, rec.distance * 0.03)) sh.tags.push('short');
-    // 무료도로·고속도로 회피: 가장 빠른 길이 유료도로·고속도로를 지나면, 그것 없이 가는 길 가운데 가장 빠른 길
-    if (fastest.hasToll) { const f = routes.filter(r => !r.hasToll).sort((a, b) => a.p.dur - b.p.dur)[0]; if (f) f.tags.push('free'); }
-    if (fastest.hasHwy) { const f = routes.filter(r => !r.hasHwy).sort((a, b) => a.p.dur - b.p.dur)[0]; if (f) f.tags.push('nohwy'); }
-    for (const r of routes) { if (r.via) r.tags.push('via'); if (r.avoid) r.tags.push('avoid'); if (r.past) r.tags.push('past'); }
-  }
   // 회전은 적지만 많이 멀거나 통행료가 생겨 뺀 길(시간만 보면 추천됐을 길) — 이유를 한 줄로 알려 준다
   let reject = null;
   if (on && why === 'fast') {
     const out = easiestOf(easier.filter(r => easyFit(r, fastest).length && slowerOf(r) < limit && routes.includes(r)));
     if (out) reject = { route: out, reasons: easyFit(out, fastest), distDiff: out.distance - fastest.distance };
   }
+  // 손으로 고른 곳을 지나는 길: 위 3가지에 없으면 끝에 넣은 차례대로
+  const vias = uniq.filter(r => r.via && !routes.includes(r)).sort((a, b) => (a.via.seq || 0) - (b.via.seq || 0));
+  for (const r of vias) { r.tags = []; routes.push(r); }
+  for (const r of routes) if (r.via) r.tags.push('via');
   return {
     routes, rec, all: uniq,
     info: {
-      why, on, fastest, easiest: easy, easyMin, limit, reject, count: uniq.length,
+      why, on, fastest, easiest: easy, easyMin, limit, reject,
       slowerMin: easy ? slowerOf(easy) : 0,
       gain: easy ? fastest.ease.score - easy.ease.score : 0,
       turnDiff: easy ? fastest.ease.turns - easy.ease.turns : 0,

@@ -150,25 +150,14 @@ svg { display: block; flex: none; }
 .routes { display: grid; gap: 8px; }
 .rcard { display: grid; grid-template-columns: 22px 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); text-align: left; width: 100%; }
 .rcard[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.rcard { scroll-margin: 6px 0 84px; }   /* 넣은 길 카드로 목록을 옮길 때 아래 ‘안내 시작’ 단추에 가리지 않게 */
 .rcard__radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--text-3); grid-row: span 2; }
 .rcard[aria-pressed="true"] .rcard__radio { border: 6px solid var(--accent); }
-/* 추천 경로 여러 가지: 동그라미 안에 번호(지도 위 번호와 같음) */
-.rcard__radio:not(:empty) { width: 24px; height: 24px; margin-left: -2px; display: grid; place-items: center; font-size: 12.5px; font-weight: 800; color: var(--text-2); line-height: 1; }
-.rcard[aria-pressed="true"] .rcard__radio:not(:empty) { border: 2px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
-.rcard__diff { color: var(--text-3); }
-.routes__head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 2px 8px; font-size: 14.5px; }
-.routes__more { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
-.spinner--sm { width: 14px; height: 14px; border-width: 2px; }
-.tag--opt { background: var(--surface-2); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line); }
-.tag--past { background: rgba(217, 130, 43, .16); color: #9A5A0C; }
+/* 지도를 길게 눌러 넣은 ‘지나는 길’ */
 .tag--via { background: rgba(122, 86, 214, .14); color: #6B46C9; }
 :root[data-mode="night"] .tag--via { color: #B49BF0; }
 .pin--via { width: 22px; height: 22px; border-radius: 50%; background: rgba(122, 86, 214, .25); border: 3px solid #7A56D6; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
 .dialog__btns { flex-wrap: wrap; }
-:root[data-mode="night"] .tag--past { color: #F0B565; }
-/* 지도 위 경로 번호 */
-.rnum { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #3A4352; border: 2px solid #8C96A6; font-size: 13px; font-weight: 800; line-height: 1; box-shadow: 0 1px 4px rgba(18, 28, 45, .3); }
-.rnum--sel { background: var(--accent); color: #fff; border-color: #fff; width: 30px; height: 30px; font-size: 14px; z-index: 3; }
 .rcard__time { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
 .rcard__eta { font-size: 13px; color: var(--text-2); text-align: right; white-space: nowrap; }
 .rcard__info { grid-column: 2 / 4; font-size: 13.5px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }

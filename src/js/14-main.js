@@ -59,9 +59,9 @@ function bindUI() {
   // 지도 길게 누르기 / 오른쪽 클릭 → 그 위치 장소 카드
   MV.onLongPress = async ll => {
     if (S.screen === 'guide') return;
-    // 차량 경로 화면(추천 경로 여러 가지): 길게 누른 곳을 지나는 길을 찾을지, 예전처럼 그곳 장소 카드를 볼지
+    // 차량 경로 화면: 길게 누른 곳을 지나는 길을 찾을지, 예전처럼 그곳 장소 카드를 볼지
     const t = S.trip;
-    if (S.screen === 'preview' && t && t.many && t.routes.length && !t.loading) {
+    if (S.screen === 'preview' && canVia(t)) {
       const a = await ask('길게 누른 곳을 지나가는 길을 찾을까요? (예: 그 고속도로를 타는 길)', { ok: '지나는 길 찾기', alt: '장소 보기' });
       if (a === true) { viaRoute(t, ll); return; }
       if (a !== 'alt') return;
