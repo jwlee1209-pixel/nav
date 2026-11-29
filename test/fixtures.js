@@ -90,4 +90,64 @@ function walkResponse() {
   return valhallaResponse({ legs, pts, vtypes: [1, 10, 15, 9, 40, 8, 10], noAlt: true, speed: 4.5 });
 }
 
-module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse };
+// ── 추천 경로 여러 가지 시험용: A→G 로 가는 서로 다른 가짜 길(가짜 지도 격자 위) ──
+// pts: 꺾이는 점, names: 구간마다 도로명, kmh: 구간마다 시속, types: 구간 시작 Valhalla 동작 번호(없으면 꺾인 각도로)
+function vtrip({ pts, names, kmh, types = [], hw = [], toll = false }) {
+  const coords = [], starts = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const seg = densify(pts[i], pts[i + 1]);
+    starts.push(coords.length ? coords.length - 1 : 0);
+    if (coords.length) coords.push(...seg.slice(1)); else coords.push(...seg);
+  }
+  const cum = G.cumDist(coords);
+  const man = [];
+  let time = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = starts[i], b = i + 1 < starts.length ? starts[i + 1] : coords.length - 1;
+    const len = cum[b] - cum[a], v = (Array.isArray(kmh) ? kmh[i] : kmh) / 3.6;
+    let type = types[i];
+    if (type == null) {
+      if (i === 0) type = 1;
+      else {
+        const ang = G.angDiff(G.brg(pts[i - 1], pts[i]), G.brg(pts[i], pts[i + 1]));
+        type = Math.abs(ang) < 20 ? 8 : ang > 0 ? (ang < 45 ? 9 : 10) : (ang > -45 ? 16 : 15);
+      }
+    }
+    man.push({ type, instruction: '', street_names: names[i] ? [names[i]] : [], begin_shape_index: a, end_shape_index: b, length: len / 1000, time: len / v, highway: !!hw[i], toll: !!(toll && hw[i]) });
+    time += len / v;
+  }
+  man.push({ type: 4, instruction: '', begin_shape_index: coords.length - 1, end_shape_index: coords.length - 1, length: 0, time: 0 });
+  const total = cum[cum.length - 1];
+  return { legs: [{ shape: G.encodePolyline(coords, 6), maneuvers: man, summary: {} }], summary: { length: total / 1000, time, has_toll: !!toll, has_highway: hw.some(Boolean), has_ferry: false } };
+}
+const DX = 126.9995;   // 대학로
+const row = (y, name, kmh) => ({ pts: [P.A, [P.A[0], y], [DX, y], P.G], names: ['세종대로', name, '대학로'], kmh });
+const MANY = {
+  hwy: { pts: [P.A, [126.978, 37.5625], [126.978, 37.5605], [126.995, 37.5605], [126.995, 37.5710], P.G], names: ['한강대로', '도시고속화도로 진입로', '도시고속화도로', '창경궁로', '원남로'],
+    kmh: [35, 35, 80, 35, 35], types: [1, 8, 18, 15, 10], hw: [false, true, true, false, false], toll: true },
+  // (같은 거리 2395 m 인 길들: 최단거리 요청의 대안은 이 차례로 나온다)
+  row4: row(37.5709, '삼일로', 24),
+  row3: row(37.5697, '청계천로', 25),
+  euljiro: row(37.5673, '을지로', 28),
+  row2: row(37.5685, '수표로', 27),
+  zig: { pts: [P.A, [126.978, 37.5697], [126.990, 37.5697], [126.990, 37.5733], [DX, 37.5733], P.G], names: ['세종대로', '청계천로', '돈화문로', '원남로', '대학로'], kmh: 32 },
+  short: { pts: [P.A, [126.978, 37.5685], [126.9975, 37.5709], [DX, 37.5709], P.G], names: ['세종대로', '수표로', '삼일로', '대학로'], kmh: 22 },
+  row6: row(37.5733, '창덕궁길', 28),
+  row9: row(37.5757, '율곡로2길', 29),
+  row10: row(37.5769, '돈화문로', 29),
+  // 시험에서 ‘가 본 길’로만 쓰는 길(지나는 점이 있는 요청에만 나온다)
+  past: { pts: [P.A, P.B, [126.9925, 37.5719], [126.9925, 37.5757], [DX, 37.5757], P.G], names: ['세종대로', '종로', '창경궁로', '율곡로2길', '대학로'], kmh: 33 },
+};
+// 가짜 경로 서버가 고르는 후보: { key, trip, coords, time, len, toll, hw }
+function manyTrips() {
+  const out = [{ key: 'main', trip: valhallaResponse({ noAlt: true }).trip }, { key: 'easy', trip: easyResponse().trip, easyOnly: true }];
+  for (const k in MANY) out.push({ key: k, trip: vtrip(MANY[k]), pastOnly: k === 'past' });
+  for (const o of out) {
+    o.coords = G.decodePolyline(o.trip.legs[0].shape, 6);
+    o.time = o.trip.summary.time; o.len = o.trip.summary.length * 1000;
+    o.toll = o.trip.summary.has_toll; o.hw = o.trip.summary.has_highway;
+  }
+  return out;
+}
+
+module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips };

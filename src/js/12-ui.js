@@ -189,9 +189,11 @@ function setSheetSize(size) {
 }
 const SHEET_DEFAULT = { home: 'peek', search: 'full', place: 'peek', preview: 'peek', trip: 'peek' };
 
-function renderSheet() {
+// keep: 같은 화면을 새 내용으로 다시 그릴 때(경로가 하나씩 더 나올 때) 스크롤 위치를 그대로
+function renderSheet(keep = false) {
   const body = $('#sheetBody');
   const scr = S.screen;
+  const top = body.scrollTop;
   const put = kids => body.replaceChildren(...kids.filter(Boolean));
   // 화면이 바뀔 때만 기본 크기로. 같은 화면을 다시 그릴 때는 손으로 맞춘 크기를 그대로 둔다
   if (SHEET_DEFAULT[scr] && S.sheetScr !== scr) { S.sheetScr = scr; setSheetSize(SHEET_DEFAULT[scr]); }
@@ -200,7 +202,7 @@ function renderSheet() {
   else if (scr === 'place') put(placeSheet());
   else if (scr === 'preview') put(previewSheet());
   else if (scr === 'trip') put(tripSheet());
-  body.scrollTop = 0;
+  body.scrollTop = keep === true ? top : 0;
 }
 
 // ── 공통 목록 항목 ──
@@ -549,6 +551,7 @@ async function computeRoutes() {
   try {
     const r = await findRoutes(pts, { pref: t.pref, mode: t.mode || 'car', heading, engine: store.settings.engine, signal: ctl.signal });
     if (ctl.signal.aborted || S.trip !== t) return;
+    r.routes.forEach((x, k) => { x.kinds = [k ? 'alt' : 'base']; });
     let all = r.routes;
     // '추천'일 때는 운전하기 쉬운 길도 따로 찾아 함께 비교(차량, Valhalla 만)
     if (!walk && t.pref === 'fast' && store.settings.easyPrefer && r.engine === 'valhalla') {
@@ -559,15 +562,21 @@ async function computeRoutes() {
       if (!f0.hasFerry) costing.use_ferry = 0;
       try {
         const e = await findRoutes(pts, { pref: 'easy', heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, costing });
-        e.routes.forEach(x => { x.easyReq = true; });
+        e.routes.forEach(x => { x.easyReq = true; x.kinds = ['easy']; });
         all = all.concat(e.routes);
       } catch (err) { if (ctl.signal.aborted) return; }
       if (S.trip !== t) return;
     }
-    const ranked = rankRoutes(all, { pref: t.pref, easyPrefer: !walk && store.settings.easyPrefer, easyMin: store.settings.easyMin });
-    t.routes = ranked.routes; t.info = ranked.info; t.sel = 0; t.warn = [followWarn, r.warn].filter(Boolean).join(' '); t.engine = r.engine;
-    if (walk) t.routes.forEach(x => { x.tags = (x.tags || []).filter(k => k !== 'easy'); });
-    else attachCams(t.routes);
+    // 차량·경유지 없음·Valhalla 면 추천 경로 여러 가지: 먼저 나온 것을 보여 주고 이어서 더 찾는다(moreRoutes)
+    t.many = !walk && pts.length === 2 && r.engine === 'valhalla';
+    t.pool = all; t.routes = []; t.sel = 0; t.userSel = false; t.more = null; t.groups = [];
+    applyRank(t);
+    if (t.many && t.routes.length) {
+      t.groups = pastRouteGroups(pts[0], t.dest, { mode: 'car', maxLen: t.info.fastest.distance * 1.6 + 2000 });
+      if (t.groups.length) { tagPast(t.pool, t.groups); applyRank(t); }
+    }
+    t.warn = [followWarn, r.warn].filter(Boolean).join(' '); t.engine = r.engine;
+    if (!walk) attachCams(t.routes);
   } catch (e) {
     if (ctl.signal.aborted || S.trip !== t) return;
     t.err = e.noPath ? `이 조건으로 ${walk ? '걸어서 ' : ''}갈 수 있는 길을 찾지 못했습니다. 경로 옵션을 바꾸거나 출발·도착 위치를 ${walk ? '길' : '도로'} 가까이로 옮겨 보세요.` : '경로 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.';
@@ -575,10 +584,52 @@ async function computeRoutes() {
   t.loading = false;
   if (S.screen === 'preview') renderSheet();
   if (t.routes.length) {
-    MV.setRoutes(t.routes, t.sel);
-    MV.setCams(walk ? [] : t.routes[t.sel].cams);
+    drawRoutes(t);
     MV.fit(t.routes.flatMap(r => [r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]));
+    if (t.many) moreRoutes(t, pts, heading, ctl);
   }
+}
+
+// 후보(t.pool)를 다시 정리해 목록(t.routes)으로. 손으로 고른 경로는 순서가 바뀌어도 그대로 고른 채로
+function applyRank(t) {
+  const walk = t.mode === 'walk';
+  const cur = t.routes && t.routes[t.sel];
+  const keepId = t.userSel && cur ? cur.id : null;
+  const ranked = rankRoutes(t.pool, { pref: t.pref, easyPrefer: !walk && store.settings.easyPrefer, easyMin: store.settings.easyMin, max: t.many ? MANY_MAX : 3 });
+  if (ranked.all) t.pool.splice(0, t.pool.length, ...ranked.all);   // 같은 길은 하나로(자리 그대로 — 이어서 찾는 쪽이 같은 배열에 더한다)
+  t.routes = ranked.routes; t.info = ranked.info;
+  const i = keepId ? t.routes.findIndex(r => r.id === keepId) : -1;
+  if (i >= 0) t.sel = i; else { t.sel = 0; t.userSel = false; }
+  if (walk) t.routes.forEach(x => { x.tags = (x.tags || []).filter(k => k !== 'easy'); });
+}
+function drawRoutes(t) {
+  MV.setRoutes(t.routes, t.sel, { nums: t.many && t.routes.length > 1 });
+  MV.setCams(t.mode === 'walk' ? [] : t.routes[t.sel].cams);
+}
+
+// 이어서 더 찾기(가 본 길 → 경로 옵션 → 큰길 피하기). 하나 나올 때마다 목록과 지도를 고친다
+async function moreRoutes(t, pts, heading, ctl) {
+  const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
+  t.more = { busy: true };
+  if (S.screen === 'preview') renderSheet(true);
+  let res;
+  try {
+    res = await collectMore({
+      pool: t.pool, groups: t.groups, pts, pref: t.pref, heading, signal: ctl.signal, mode: 'car', alive,
+      direct: hav([pts[0].lon, pts[0].lat], [t.dest.lon, t.dest.lat]),
+      find: findRoutes, along: findRoutesAlong,
+      count: () => (t.info && t.info.count) || t.routes.length,
+      top: () => t.routes,
+      update: () => {
+        applyRank(t);
+        attachCams(t.routes);
+        if (S.screen === 'preview') { renderSheet(true); drawRoutes(t); }
+      },
+    });
+  } catch (e) { res = { jobs: 0, stop: 'error' }; }
+  if (!alive()) return;
+  t.more = { busy: false, stop: res.stop, jobs: res.jobs };
+  if (S.screen === 'preview') renderSheet(true);
 }
 
 function fuelCost(m) { return m / 1000 / Math.max(1, store.settings.fuelEff) * store.settings.fuelPrice; }
@@ -588,6 +639,30 @@ function walkLine(r) {
   const n = k => r.steps.filter(s => s.kind === k).length;
   const turns = r.steps.filter(s => ['turn', 'uturn', 'roundabout', 'fork'].includes(s.kind)).length;
   return [`회전 ${turns}번`, n('steps') ? `계단 ${n('steps')}곳` : '', n('elevator') ? `엘리베이터 ${n('elevator')}곳` : '', n('escalator') ? `에스컬레이터 ${n('escalator')}곳` : ''].filter(Boolean).join(' · ');
+}
+
+// 경로 카드 표시
+const TAG_KO = { rec: ['tag--rec', '추천'], fast: ['tag--fast', '가장 빠름'], easy: ['tag--easy', '운전 쉬움'], follow: ['tag--follow', '기록한 길'],
+  short: ['tag--opt', '최단거리'], free: ['tag--opt', '무료도로'], nohwy: ['tag--opt', '고속도로 회피'] };
+function routeTag(r, k) {
+  if (k === 'avoid') return r.avoid ? ['tag--opt', `${r.avoid.name} 피함`] : null;
+  if (k === 'past') return r.past ? ['tag--past', r.past.favName ? '즐겨찾는 경로' : `가 본 길${r.past.n > 1 ? ` ${r.past.n}회` : ''}`] : null;
+  return TAG_KO[k] || null;
+}
+const dayShort = ts => dayLabel(ts).replace(/ \(.\)$/, '');
+function pastLine(r) {
+  const g = r.past, bits = [];
+  if (g.favName) bits.push(`★ ${g.favName}`);
+  if (g.n) bits.push(g.n === 1 ? '한 번 가 봄' : `${g.n}회 가 봄`, `마지막 ${dayShort(g.lastTs)}`);
+  if (r.follow) bits.push(r.follow.share >= 0.97 ? '그 길 그대로' : `그 길의 ${Math.round(r.follow.share * 100)}%를 지남`);
+  return bits.join(' · ');
+}
+function routesHead(t) {
+  const n = t.routes.length, m = t.more || {};
+  return h('div', { class: 'routes__head', 'aria-live': 'polite' },
+    h('b', { text: `추천 경로 ${n}가지` }),
+    m.busy ? h('span', { class: 'routes__more' }, h('span', { class: 'spinner spinner--sm' }), '더 찾는 중…')
+      : m.stop && n < MANY_MAX ? h('span', { class: 'routes__more', text: m.stop === 'error' ? '경로 서버가 바빠 여기까지 찾았습니다' : '서로 다른 길은 여기까지입니다' }) : null);
 }
 
 function previewSheet() {
@@ -603,36 +678,41 @@ function previewSheet() {
     // 추천 이유 한 줄
     const line = recLine(info);
     if (line) out.push(h('p', { class: 'recline', text: line }));
+    if (t.many) out.push(routesHead(t));
     const list = h('div', { class: 'routes', role: 'radiogroup', 'aria-label': '경로 후보' });
+    const durOf = r => (r.p ? r.p.dur : r.duration * (walk ? 1 : ef.k));
+    const fastDur = Math.min(...t.routes.map(durOf));
     t.routes.forEach((r, i) => {
-      const dur = r.p ? r.p.dur : r.duration * (walk ? 1 : ef.k);
+      const dur = durOf(r);
       const tags = [];
-      const TAG = { rec: ['tag--rec', '추천'], fast: ['tag--fast', '가장 빠름'], easy: ['tag--easy', '운전 쉬움'], follow: ['tag--follow', '기록한 길'] };
-      (r.tags || []).forEach(k => tags.push(h('span', { class: 'tag ' + TAG[k][0], text: TAG[k][1] })));
+      (r.tags || []).forEach(k => { const g = routeTag(r, k); if (g) tags.push(h('span', { class: 'tag ' + g[0], text: g[1] })); });
       if (r.p && r.p.learnedShare >= 0.2) tags.push(h('span', { class: 'tag tag--me', text: '내 기록 반영' }));
       if (r.hasToll) tags.push(h('span', { class: 'tag tag--toll', text: '유료도로' }));
       if (r.hasHwy) tags.push(h('span', { class: 'tag tag--hwy', text: '고속도로' }));
       if (r.hasFerry) tags.push(h('span', { class: 'tag', text: '페리' }));
+      const slower = t.many && dur - fastDur >= 60 ? `+${Math.round((dur - fastDur) / 60)}분` : '';
       list.append(h('button', { class: 'rcard', type: 'button', role: 'radio', 'aria-pressed': i === t.sel ? 'true' : 'false', 'aria-checked': i === t.sel ? 'true' : 'false',
-        onclick: () => selectRoute(i) },
-        h('span', { class: 'rcard__radio' }),
+        dataset: { id: r.id }, 'aria-label': t.many ? `${i + 1}번 경로` : null, onclick: () => selectRoute(i) },
+        h('span', { class: 'rcard__radio num', text: t.many ? String(i + 1) : '' }),
         h('span', { class: 'rcard__time num', text: fmtDur(dur) }),
         h('span', { class: 'rcard__eta num', text: fmtClock(Date.now() + dur * 1000) + ' 도착' }),
-        h('span', { class: 'rcard__info num' }, fmtDistStr(r.distance),
+        h('span', { class: 'rcard__info num' }, fmtDistStr(r.distance), slower ? h('span', { class: 'rcard__diff', text: '· ' + slower }) : null,
           walk ? h('span', { text: `· 약 ${Math.round(r.distance / 0.7).toLocaleString('ko-KR')}걸음` })
             : store.settings.showFuel ? h('span', { text: '· 유류비 약 ' + fmtWon(fuelCost(r.distance)) }) : null),
         walk ? h('span', { class: 'rcard__ease num', text: walkLine(r) })
           : r.ease ? h('span', { class: 'rcard__ease num', text: `회전 ${r.ease.turns}번${r.ease.left + r.ease.uturn ? ` (좌회전·유턴 ${r.ease.left + r.ease.uturn})` : ''} · 큰길 ${Math.round((1 - r.ease.smallShare) * 100)}%${r.cams ? ` · 단속 카메라 ${camCount(r.cams)}곳` : ''}` }) : null,
         tags.length ? h('span', { class: 'rcard__tags' }, ...tags) : null,
         r.roads.length ? h('span', { class: 'rcard__via', text: r.roads.join(' · ') + ' 경유' }) : null,
-        r.follow ? h('span', { class: 'rcard__follow num', text: r.follow.share >= 0.97 ? '기록한 길 그대로' : `기록한 길의 ${Math.round(r.follow.share * 100)}%를 그대로 지남` }) : null));
+        r.past ? h('span', { class: 'rcard__follow num', text: pastLine(r) })
+          : r.follow ? h('span', { class: 'rcard__follow num', text: r.follow.share >= 0.97 ? '기록한 길 그대로' : `기록한 길의 ${Math.round(r.follow.share * 100)}%를 그대로 지남` }) : null));
     });
     out.push(list);
     const notes = [];
     const nRoads = Object.keys(store.roads).length;
-    const fr = t.routes.find(x => x.follow);
+    const fr = t.follow && t.routes.find(x => x.follow);
     if (fr) notes.push(`기록한 길 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 기록한 길까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 기록한 길로 되돌아가게 다시 찾습니다.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '기록한 길과 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 기록한 길입니다.' }));
+    if (t.many) notes.push('경로는 하나씩 더 찾아 서로 다른 길만 보여 줍니다. 가 본 길은 이 앱으로 안내받으며 달린 기록과 즐겨찾는 경로에서 찾습니다.');
     if (walk) notes.push(`걷는 시간은 시속 ${WALK_KMH}km로 계산했습니다. 보도·횡단보도 자료가 없는 곳은 차도 옆으로 안내할 수 있으니 실제 길을 보며 걸으세요.`);
     else if (ef.n || nRoads) notes.push(`도착 시간은 내 주행 기록으로 보정했습니다${ef.n ? `(전체 ×${ef.k.toFixed(2)}, ${ef.n}회${ef.band ? ', ' + BAND_KO[ef.band] : ''})` : ''}${nRoads ? ` · 도로별 학습 ${nRoads}건` : ''}.`);
     else notes.push('실시간 교통 정보가 없는 무료 지도라, 막히는 시간에는 실제보다 짧게 나올 수 있습니다. 안내를 받으며 달린 도로는 시간대별 실제 속도를 배워 다음부터 경로 선택과 도착 시간에 반영합니다.');
@@ -648,16 +728,15 @@ function previewSheet() {
 // 경로마다 그 위에 있는 단속 카메라를 붙여 둔다(카메라 자료를 아직 못 받았으면 건너뜀)
 function attachCams(routes) {
   if (!CamDB.ready) return;
-  for (const r of routes) r.cams = camsForRoute(r, { signal: store.settings.camSignal });
+  for (const r of routes) if (!r.cams) r.cams = camsForRoute(r, { signal: store.settings.camSignal });
 }
 const camCount = cams => cams.filter(c => c.t !== 6).length;
 
 function selectRoute(i) {
   const t = S.trip;
   if (!t || !t.routes[i]) return;
-  t.sel = i;
-  if (t.follow) MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i);
-  else MV.setRoutes(t.routes, i);
-  MV.setCams(t.routes[i].cams);
+  t.sel = i; t.userSel = true;
+  if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i); MV.setCams(t.routes[i].cams); }
+  else drawRoutes(t);
   $$('.rcard').forEach((b, k) => { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); b.setAttribute('aria-checked', k === i ? 'true' : 'false'); });
 }

@@ -210,3 +210,50 @@ function coverage(a, b, tol = 30, step = 20) {
   if (gapStart >= 0) gaps.push([gapStart, total]);
   return { share: n ? inside / n : 0, gaps };
 }
+
+// ── 여러 경로 견주기(빠르게): 약 30 m 격자 칸 ──
+// 선이 지나는 칸과 그 이웃 칸(3×3)을 모아 두고, 다른 선의 점이 그 칸에 드는지 본다(허용 거리 약 30~60 m).
+// 경도 칸 너비는 위도 0.5도 띠마다 같게 해 두 선이 같은 칸 번호를 쓰게 한다.
+const CELL_M = 30;
+const _cellCache = new WeakMap();
+function cellXY(lon, lat) {
+  const kx = Math.cos(Math.round(lat * 2) / 2 * RAD) * EARTH_R * RAD / CELL_M;
+  return [Math.floor(lon * kx), Math.floor(lat * EARTH_R * RAD / CELL_M)];
+}
+const cellKey = (x, y) => x * 4194304 + (y + 2097152);
+// 선을 따라 step 미터마다(처음과 끝 포함) fn(경도, 위도, 처음부터 거리)
+function eachSample(coords, step, fn) {
+  if (!coords || !coords.length) return;
+  fn(coords[0][0], coords[0][1], 0);
+  let next = step, at = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const a = coords[i - 1], b = coords[i], L = hav(a, b);
+    while (next <= at + L) {
+      const f = (next - at) / L;
+      fn(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, next);
+      next += step;
+    }
+    at += L;
+  }
+  const z = coords[coords.length - 1];
+  fn(z[0], z[1], at);
+}
+function lineCells(coords) {
+  let s = _cellCache.get(coords);
+  if (s) return s;
+  s = new Set();
+  eachSample(coords, 10, (lon, lat) => {
+    const [x, y] = cellXY(lon, lat);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) s.add(cellKey(x + dx, y + dy));
+  });
+  _cellCache.set(coords, s);
+  return s;
+}
+// 선 a 의 길이 가운데 선 b 곁(약 30 m 안)을 지나는 몫(0~1)
+function overlapShare(a, b) {
+  if (!a || a.length < 2 || !b || b.length < 2) return 0;
+  const cells = lineCells(b);
+  let n = 0, k = 0;
+  eachSample(a, 20, (lon, lat) => { n++; const [x, y] = cellXY(lon, lat); if (cells.has(cellKey(x, y))) k++; });
+  return n ? k / n : 0;
+}

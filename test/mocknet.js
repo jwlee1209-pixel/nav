@@ -29,6 +29,7 @@ function buildLayers() {
     const y = 37.5625 + i * 0.0012;
     road([[126.968, y], [127.004, y]], i % 4 === 0 ? 'tertiary' : 'minor', i % 4 === 0 ? `${['청계', '을지', '퇴계', '돈화문'][i / 4 | 0] || '동'}로` : '');
   }
+  for (const k in F.MANY) { const m = F.MANY[k]; for (let i = 0; i < m.pts.length - 1; i++) if (!(m.hw && m.hw[i])) road([m.pts[i], m.pts[i + 1]], 'tertiary', ''); }
   road([[126.9905, 37.5675], [126.9935, 37.5675]], 'secondary', '', { brunnel: 'bridge' });
   road([[126.975, 37.5745], [126.981, 37.5745]], 'primary', '사직터널', { brunnel: 'tunnel' });
   const water = [poly(rect(126.955, 37.5560, 127.03, 37.5585), { class: 'river' })];
@@ -107,6 +108,39 @@ function photonHits(q, lang) {
   return hits.map(({ en, ...p }) => (lang === 'default' ? p : { ...p, ...en }));
 }
 
+// 가짜 Valhalla: 가짜 길(F.manyTrips) 가운데 실제 서버처럼 고른다
+//  · 도보·운전 쉬운 길(maneuver_penalty)은 예전처럼 정해진 길
+//  · 지나는 점(through)이 있으면 그 점들을 가장 가깝게 지나는 길 하나
+//  · 그 밖에는 조건(유료도로·고속도로 빼기, exclude_polygons 네모를 지나는 길 빼기)에 맞는 길을
+//    시간(최단거리면 거리, 고속도로 우선이면 고속도로 시간 ×0.7) 순으로, 대안(alternates)만큼 더
+let TRIPS = null;
+function valhallaAnswer(req, log) {
+  if (req.costing === 'pedestrian') return F.walkResponse();
+  const auto = (req.costing_options && req.costing_options.auto) || {};
+  if (auto.maneuver_penalty) return F.easyResponse();
+  TRIPS = TRIPS || F.manyTrips();
+  const thr = req.locations.filter(l => l.type === 'through');
+  if (thr.length) {
+    const far = o => Math.max(...thr.map(l => G.nearestOnLine(o.coords, [l.lon, l.lat]).d));
+    const best = TRIPS.slice().sort((a, b) => far(a) - far(b))[0];
+    log.push('valhalla-through ' + thr.length + ' far=' + Math.round(far(best)) + ' ' + best.key);
+    return { trip: best.trip, alternates: [] };
+  }
+  let c = TRIPS.filter(o => !o.pastOnly && !o.easyOnly);
+  if (auto.use_tolls === 0) c = c.filter(o => !o.toll);
+  if (auto.use_highways === 0) c = c.filter(o => !o.hw);
+  if (req.exclude_polygons) {
+    const inside = (p, ring) => { const xs = ring.map(q => q[0]), ys = ring.map(q => q[1]); return p[0] >= Math.min(...xs) && p[0] <= Math.max(...xs) && p[1] >= Math.min(...ys) && p[1] <= Math.max(...ys); };
+    c = c.filter(o => !o.coords.some(p => req.exclude_polygons.some(ring => inside(p, ring))));
+  }
+  const cost = auto.shortest ? o => o.len : auto.use_highways === 1 ? o => o.time * (o.hw ? 0.7 : 1) : o => o.time;
+  c.sort((a, b) => cost(a) - cost(b));
+  if (!c.length) return null;
+  const alt = c.slice(1, 1 + (req.alternates || 0));
+  log.push('valhalla-pick ' + [c[0], ...alt].map(o => o.key).join(','));
+  return { trip: c[0].trip, alternates: alt.map(o => ({ trip: o.trip })) };
+}
+
 async function install(context, opt = {}) {
   const log = opt.log || [];
   await context.route(/tiles\.openfreemap\.org\/planet(\?|$)/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14, attribution: '' }) }));
@@ -144,19 +178,12 @@ async function install(context, opt = {}) {
   });
   await context.route(/valhalla1\.openstreetmap\.de\/route/, r => {
     const req = JSON.parse(new URL(r.request().url()).searchParams.get('json'));
-    log.push('valhalla ' + JSON.stringify(req.costing_options) + ' locs=' + req.locations.length + (req.locations[0].heading != null ? ' heading=' + req.locations[0].heading : ''));
+    log.push('valhalla ' + JSON.stringify(req.costing_options) + ' locs=' + req.locations.length + (req.locations[0].heading != null ? ' heading=' + req.locations[0].heading : '') + (req.exclude_polygons ? ' avoid=' + req.exclude_polygons.length : '') + ' alt=' + (req.alternates || 0));
     if (opt.valhallaDown) return r.fulfill({ status: 503, body: 'down' });
     log.push('valhalla-costing ' + req.costing);
-    const easy = req.costing_options && req.costing_options.auto && req.costing_options.auto.maneuver_penalty;
-    let body = req.costing === 'pedestrian' ? F.walkResponse() : easy ? F.easyResponse() : F.valhallaResponse();
-    // 지나는 점(through)이 있으면 실제 서버처럼 그 점들을 모두 지나는 길을 고른다(가짜 길 중 가장 가까운 것)
-    const thr = req.locations.filter(l => l.type === 'through');
-    if (thr.length && req.costing !== 'pedestrian') {
-      const far = b => { const c = G.decodePolyline(b.trip.legs[0].shape, 6); return Math.max(...thr.map(l => G.nearestOnLine(c, [l.lon, l.lat]).d)); };
-      body = [F.valhallaResponse({ noAlt: true }), F.easyResponse()].sort((a, b) => far(a) - far(b))[0];
-      log.push('valhalla-through ' + thr.length + ' far=' + Math.round(far(body)));
-    }
-    r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+    const res = valhallaAnswer(req, log);
+    if (!res) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 442, error: 'No path could be found for input', status_code: 400, status: 'Bad Request' }) });
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify(res) });
   });
   await context.route(/routing\.openstreetmap\.de\/routed-(car|foot)/, r => {
     log.push('osrm ' + (/routed-foot/.test(r.request().url()) ? 'foot ' : '') + r.request().url().split('?')[1]);

@@ -97,15 +97,35 @@ const MV = {
   setData(id, data) { const s = this.src(id); if (s) s.setData(data); else this.whenLoaded(() => { const s2 = this.src(id); if (s2) s2.setData(data); }); },
 
   // 미리보기: 모든 후보 경로(선택 경로를 맨 위에)
-  setRoutes(routes, sel) {
+  // opt.nums: 경로마다 번호(카드 번호와 같음)를 그 경로만 지나는 곳에 — 누르면 그 경로를 고른다
+  setRoutes(routes, sel, opt = {}) {
     const feats = routes.map((r, i) => ({ type: 'Feature', properties: { idx: i, sel: i === sel }, geometry: { type: 'LineString', coordinates: r.coords } }));
     feats.sort((a, b) => (a.properties.sel ? 1 : 0) - (b.properties.sel ? 1 : 0));
     this.setData('routes', { type: 'FeatureCollection', features: feats });
+    this.setRouteNums(opt.nums ? routes : null, sel);
+  },
+  setRouteNums(routes, sel) {
+    const key = routes ? routes.map(r => r.id).join('|') : '';
+    if (key !== this._numKey) {
+      (this._nums || []).forEach(m => m.remove());
+      this._nums = [];
+      this._numKey = key;
+      if (routes && this.map) {
+        const at = labelPoints(routes);
+        this._nums = routes.map((r, i) => {
+          const el = h('button', { class: 'rnum num', type: 'button', 'aria-label': `${i + 1}번 경로 고르기`, text: String(i + 1),
+            onclick: e => { e.stopPropagation(); if (this.onRouteClick) this.onRouteClick(i); } });
+          return new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(at[i]).addTo(this.map);
+        });
+      }
+    }
+    (this._nums || []).forEach((m, i) => m.getElement().classList.toggle('rnum--sel', i === sel));
   },
   setRemaining(coords) {
+    if (this._nums && this._nums.length) this.setRouteNums(null);
     this.setData('routes', { type: 'FeatureCollection', features: coords && coords.length > 1 ? [{ type: 'Feature', properties: { idx: 0, sel: true }, geometry: { type: 'LineString', coordinates: coords } }] : [] });
   },
-  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); },
+  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setRouteNums(null); this.setTurn(null); this.setCams(null); },
 
   // 다음 회전 지점의 흰 화살표
   setTurn(route, step) {

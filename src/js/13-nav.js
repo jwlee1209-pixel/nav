@@ -88,6 +88,7 @@ async function startNav(sim) {
   }
   if (!sim && !S.me) { exitFull(); toast(GPS_BAD.includes(S.gps) ? gpsMsg('long') + ' 모의 주행은 쓸 수 있습니다.' : '현재 위치를 찾는 중입니다. 잠시 뒤 다시 눌러 주세요.', 4500); return; }
   const route = t.routes[t.sel];
+  if (S.routeCtl) S.routeCtl.abort();   // 아직 더 찾는 중이던 경로 요청은 그만
   const ef = etaFactor();
   const walk = t.mode === 'walk';
   S.nav = {
@@ -96,10 +97,11 @@ async function startNav(sim) {
     lastFixT: 0, lastSt: null, simObj: null, rerouteCtl: null, ended: false,
     // 주행 기록: 지나간 길(경로에 맞춘 점)·지난 도로 이름·출발지(실제 안내만)
     rec: sim ? null : { pts: [], roads: [], from: originOf(S.me || t.origin) },
-    // 기록한 길을 따라가는 안내면 그 길(이탈하면 그 길로 되돌아가게 다시 찾는다)
-    follow: route.follow && t.follow ? { track: t.follow.track, idx: 0, name: t.follow.name, n: 0 } : null,
+    // 기록한 길을 따라가는 안내면 그 길(이탈하면 그 길로 되돌아가게 다시 찾는다). 추천 경로 가운데 ‘가 본 길’을 골라도 같다
+    follow: route.follow && (t.follow || route.followTrack) ? { track: t.follow ? t.follow.track : route.followTrack, idx: 0, name: t.follow ? t.follow.name : route.followName, n: 0 } : null,
   };
-  if (S.nav.follow && t.follow.favId) { const fr = store.froutes.find(x => x.id === t.follow.favId); if (fr) { fr.n = (fr.n || 0) + 1; saveStore(); } }
+  const favId = t.follow ? t.follow.favId : route.past && route.past.favId;
+  if (S.nav.follow && favId) { const fr = store.froutes.find(x => x.id === favId); if (fr) { fr.n = (fr.n || 0) + 1; saveStore(); } }
   if (S.nav.rec && !S.nav.rec.from.name) nameOrigin(S.nav.rec.from);
   S.nav.guide = makeGuide(route, false);
   setNavCams(route);
