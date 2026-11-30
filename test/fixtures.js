@@ -154,4 +154,28 @@ function manyTrips() {
   return out;
 }
 
-module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips };
+// ── 고속도로 갈림길(노면 색깔 유도선) 시험용 Valhalla 경로 ──
+// segs: 구간마다 { m: 길이(m), type: 시작 동작 번호, names, hw, toward, branch, exitName, brg: 방향(도), kmh }
+// 이름·이정표만 실제처럼(‘경부고속도로’ → 신갈분기점 ‘인천’ → ‘영동고속도로’), 좌표는 start 에서 그린 가짜 선
+function xtrip(segs, start = [127.10, 37.33]) {
+  const coords = [start.slice()], man = [];
+  let cur = start.slice(), time = 0;
+  for (const g of segs) {
+    const b = g.brg != null ? g.brg : 180, n = Math.max(1, Math.round(g.m / 80)), i0 = coords.length - 1;
+    for (let k = 1; k <= n; k++) coords.push(G.offsetPt(cur, b, g.m * k / n));
+    cur = coords[coords.length - 1];
+    const t = g.m / ((g.kmh || (g.hw ? 95 : 50)) / 3.6);
+    const sign = {};
+    if (g.toward) sign.exit_toward_elements = g.toward.map(text => ({ text }));
+    if (g.branch) sign.exit_branch_elements = g.branch.map(text => ({ text }));
+    if (g.exitName) sign.exit_name_elements = [{ text: g.exitName }];
+    man.push({ type: g.type, instruction: '', street_names: g.names || [], begin_shape_index: i0, end_shape_index: coords.length - 1,
+      length: g.m / 1000, time: t, highway: !!g.hw, toll: false, ...(Object.keys(sign).length ? { sign } : {}) });
+    time += t;
+  }
+  man.push({ type: 4, instruction: '', begin_shape_index: coords.length - 1, end_shape_index: coords.length - 1, length: 0, time: 0 });
+  const total = G.cumDist(coords)[coords.length - 1];
+  return { legs: [{ shape: G.encodePolyline(coords, 6), maneuvers: man, summary: {} }], summary: { length: total / 1000, time, has_toll: false, has_highway: true, has_ferry: false } };
+}
+
+module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip };

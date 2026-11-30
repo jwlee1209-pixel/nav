@@ -132,6 +132,7 @@ function normValhalla(trip, k) {
         exit: m.roundabout_exit_count || null,
         name: roadName(m.street_names || m.begin_street_names || []),
         toward: toward.length ? toward.slice(0, 2).join('·') : (branch.length ? branch.slice(0, 2).join('·') : ''),
+        signs: [...toward, ...branch],                 // 이정표 글자 전부(노면 색깔 유도선 글자와 견준다)
         exitRef: signText(sign.exit_number_elements)[0] || '',
         exitName: signText(sign.exit_name_elements)[0] || '',
         hw: !!m.highway, toll: !!m.toll,
@@ -334,12 +335,13 @@ function normOsrm(r, k) {
       const cls = (s.intersections || []).flatMap(x => x.classes || []);
       let toward = s.destinations || '';
       if (toward.includes(':')) toward = toward.split(':').slice(1).join(':');
-      toward = toward.split(',').map(t => t.trim()).filter(Boolean).slice(0, 2).join('·');
+      const signs = toward.split(',').map(t => t.trim()).filter(Boolean);
+      toward = signs.slice(0, 2).join('·');
       steps.push({
         idx, leg: li, kind, mod, side, eor, exit,
         angle: (m.type === 'depart' || m.type === 'arrive') ? null : angDiff(m.bearing_before || 0, m.bearing_after || 0),
         name: s.name || (s.ref ? s.ref + '번 도로' : ''), ref: s.ref || '',
-        toward, exitRef: s.exits || '', exitName: '',
+        toward, signs, exitRef: s.exits || '', exitName: '',
         hw: cls.includes('motorway'), toll: cls.includes('toll'),
         len: s.distance || 0, dur: s.duration || 0,
       });
@@ -395,6 +397,7 @@ function finalizeRoute(coords, steps, meta) {
     const nx = steps[i + 1];
     steps[i].span = nx ? Math.max(0, nx.at - steps[i].at) : 0;
   }
+  if (typeof attachGuideLines === 'function') attachGuideLines(steps);   // 고속도로 갈림길의 노면 색깔 유도선
   // 주요 경유 도로(길이 기준 상위 2개)
   const byName = new Map();
   for (const s of steps) if (s.name && s.span > 0) byName.set(s.name, (byName.get(s.name) || 0) + s.span);

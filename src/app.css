@@ -188,6 +188,11 @@ svg { display: block; flex: none; }
 .mpanel__dist span { font-size: 22px; font-weight: 700; }
 .mpanel__title { font-size: 21px; font-weight: 800; margin-top: 4px; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mpanel__sub { font-size: 15px; opacity: .92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 노면 색깔 유도선: 그 색 띠 */
+.mpanel__gl { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 3px 10px 3px 6px; border-radius: 8px; background: rgba(255, 255, 255, .95); color: #1B2430; font-size: 14px; font-weight: 800; }
+.mpanel__gl::before { content: ''; width: 26px; height: 10px; border-radius: 5px; background: var(--gl, #888); }
+.mpanel__gl[hidden] { display: none; }
+:root[data-mode="night"] .mpanel__gl { background: rgba(6, 12, 18, .5); color: #fff; }   /* 밤: 흰 띠가 눈부시지 않게 */
 .nexthint { position: absolute; z-index: 7; left: var(--sl); top: calc(var(--mp-h, 120px) + 8px); display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 10px; border-radius: 12px; background: #11161D; color: #fff; font-weight: 700; font-size: 14.5px; box-shadow: var(--shadow); }
 .nexthint svg { color: #fff; }
 .caption { position: absolute; z-index: 7; left: 50%; transform: translateX(-50%); top: calc(var(--mp-h, 120px) + 56px); max-width: min(92vw, 520px); padding: 8px 14px; border-radius: 12px; background: rgba(17, 22, 29, .82); color: #fff; font-size: 14px; font-weight: 600; text-align: center; pointer-events: none; transition: opacity .3s; }

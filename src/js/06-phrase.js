@@ -59,8 +59,14 @@ function rampTarget(s) {
   return [s.name, s.toward ? s.toward + ' 방면' : ''].filter(Boolean).join(' ');
 }
 
-// 음성 문장. dist: 남은 거리(m), soon: '잠시 후' 단계
-function sayStep(s, dist, { soon = false, target = true } = {}) {
+const GL_SAY_AT = 1500;    // 노면 색깔 유도선: 이 거리 안의 안내부터 색을 말하고 보인다
+// 음성 문장. dist: 남은 거리(m), soon: '잠시 후' 단계.
+// 고속도로 갈림길에 노면 색깔 유도선이 있으면 1.5 km 안의 안내와 ‘잠시 후’에 그 색을 덧붙인다(2 km 앞에서는 아직 선이 없을 수 있다)
+function sayStep(s, dist, opt = {}) {
+  const text = sayStep0(s, dist, opt);
+  return s.gl && (opt.soon || dist <= GL_SAY_AT) ? `${text}. ${s.gl.say} 유도선을 따라 가세요` : text;
+}
+function sayStep0(s, dist, { soon = false, target = true } = {}) {
   const dw = distWords(dist);
   const lead = soon ? '잠시 후 ' : `${dw} 앞에서 `;
   const noun = soon ? '잠시 후 ' : `${dw} 앞 `;

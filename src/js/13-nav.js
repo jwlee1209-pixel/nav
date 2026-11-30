@@ -250,6 +250,12 @@ function renderGuide(st) {
   $('#mpDist').textContent = d.n; $('#mpUnit').textContent = d.u;
   $('#mpTitle').textContent = s.kind === 'arrive' ? (n.dest.label || n.dest.name) : show.title;
   $('#mpSub').textContent = s.kind === 'arrive' ? (show.sub || n.dest.addr || '') : (show.sub || (st.cur && st.cur.name ? st.cur.name + ' 따라' : ''));
+  // 노면 색깔 유도선: 그 색 띠(갈림길 1.5 km 안에서 — 음성과 같게)
+  const gl = s.gl && st.nextDist <= GL_SAY_AT + 50 ? s.gl : null, gEl = $('#mpGl');
+  if (gEl.hidden !== !gl || (gl && gEl.dataset.c !== gl.color)) {
+    gEl.hidden = !gl;
+    if (gl) { gEl.dataset.c = gl.color; gEl.textContent = `${gl.say} 유도선을 따라`; gEl.style.setProperty('--gl', gl.hex); }
+  }
   // 그 다음 안내
   const nh = $('#nexthint');
   if (st.after && st.afterGap != null && st.afterGap < 600 && s.kind !== 'arrive') {
