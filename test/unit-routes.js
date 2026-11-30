@@ -4,6 +4,7 @@
 //  · 즐겨찾는 경로(v3.0): 이 길에 맞는 것 고르기, 3가지 뒤(지나는 길보다 먼저), 이미 있던 길이면 그 길에 ‘★ 이름’
 //  · 지도를 길게 눌러 찾은 ‘지나는 길’: 3가지 뒤에 넣은 차례대로, 이미 있던 길이면 그 길에 표시
 //  · 안내 중 원래 경로로 되돌아갈지 견주기(muchSlower)
+//  · 지나는 곳 차례(v3.7, passOrder): 출발 → 넣은 곳들 → 도착의 직선거리 합이 가장 짧은 차례
 const assert = require('assert');
 const load = require('./load');
 const F = require('./fixtures');
@@ -182,6 +183,40 @@ t('5분(긴 길은 25%) 넘게 더 걸려야 ‘훨씬 오래’', () => {
   assert(!X.muchSlower(600, 400) && X.muchSlower(701, 400), '짧은 길: 5분');
   assert(!X.muchSlower(2400, 2000) && X.muchSlower(2600, 2000), '긴 길(33분): 25%');
   assert(!X.muchSlower(300, 0) && X.muchSlower(301, 0));
+});
+
+console.log('지나는 곳 차례(v3.7)');
+const ll = ([lon, lat]) => ({ lon, lat });
+const pathLen = (s, pts, e, ord) => { let d = 0, prev = [s.lon, s.lat]; for (const i of ord) { d += X.hav(prev, [pts[i].lon, pts[i].lat]); prev = [pts[i].lon, pts[i].lat]; } return d + X.hav(prev, [e.lon, e.lat]); };
+const perms = a => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p])));
+t('없거나 한 곳이면 그대로', () => {
+  assert.deepStrictEqual(Array.from(X.passOrder(ll(P.A), [], ll(P.G))), []);
+  assert.deepStrictEqual(Array.from(X.passOrder(ll(P.A), [ll(P.C)], ll(P.G))), [0]);
+});
+t('넣은 차례가 아니라 가까운 차례: 먼 곳을 먼저 눌러도 가까운 곳부터', () => {
+  // 시험 지도: 돈화문로 구간(먼 곳)을 먼저, 청계천로(가까운 곳)를 나중에 눌렀다
+  const far = ll([126.990, 37.5715]), near = ll([126.984, 37.5697]);
+  assert.deepStrictEqual(Array.from(X.passOrder(ll(P.A), [far, near], ll(P.G))), [1, 0]);
+  assert.deepStrictEqual(Array.from(X.passOrder(ll(P.A), [near, far], ll(P.G))), [0, 1]);
+});
+t('2~7곳: 모든 차례를 다 견준 것과 같은 거리(가장 짧음)', () => {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let k = 0; k < 60; k++) {
+    const m = 2 + (k % 6);
+    const pts = Array.from({ length: m }, () => ll([126.95 + rnd() * 0.1, 37.52 + rnd() * 0.1]));
+    const s = ll([126.95 + rnd() * 0.1, 37.52 + rnd() * 0.1]), e = ll([126.95 + rnd() * 0.1, 37.52 + rnd() * 0.1]);
+    const got = Array.from(X.passOrder(s, pts, e));
+    assert.deepStrictEqual(got.slice().sort(), pts.map((_, i) => i), '한 번씩');
+    const best = Math.min(...perms(pts.map((_, i) => i)).map(o => pathLen(s, pts, e, o)));
+    assert(Math.abs(pathLen(s, pts, e, got) - best) < 0.01, `${m}곳: ${pathLen(s, pts, e, got)} vs ${best}`);
+  }
+});
+t('10곳도 금방(휴대폰에서 누를 때마다 계산)', () => {
+  const pts = Array.from({ length: 10 }, (_, i) => ll([126.9 + (i * 37 % 10) * 0.01, 37.5 + (i * 53 % 10) * 0.01]));
+  const t0 = Date.now();
+  const o = Array.from(X.passOrder(ll([126.88, 37.48]), pts, ll([127.02, 37.62])));
+  assert(Date.now() - t0 < 300 && new Set(o).size === 10, `${Date.now() - t0} ms`);
 });
 
 console.log(fails ? `\n${fails}개 실패` : `\nunit-routes: ${n}개 통과`);

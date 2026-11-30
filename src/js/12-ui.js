@@ -449,7 +449,7 @@ function refreshPts() {
 function startTrip(dest) {
   if (S.nav) return;
   const mode = store.settings.mode === 'walk' ? 'walk' : 'car';
-  S.trip = { origin: null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: mode === 'walk' ? 'fast' : store.settings.pref, routes: [], sel: 0, loading: false, err: '', warn: '' };
+  S.trip = { origin: null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: mode === 'walk' ? 'fast' : store.settings.pref, routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
   S.pick = null; S.results = null;
   go('preview');
   computeRoutes();
@@ -606,8 +606,14 @@ async function computeRoutes() {
   const t = S.trip;
   if (!t) return;
   if (S.routeCtl) S.routeCtl.abort();
+  // 도보·경유지·기록한 길 따라가기에서는 지나는 곳을 쓰지 않는다
+  if (t.pass && t.pass.length && ((t.mode || 'car') !== 'car' || t.stops.length || t.follow)) {
+    t.pass = []; t.passErr = '';
+    toast(t.stops.length ? '경유지를 넣어 지나는 곳은 지웠습니다' : '지나는 곳은 차량 경로에서만 쓸 수 있어 지웠습니다', 3000);
+  }
+  t.passBusy = false;
   const pts = tripPoints();
-  MV.setTripMarks(t.origin, t.stops, t.dest);
+  passMarks(t);
   if (!pts) {
     t.loading = false; t.routes = [];
     t.err = GPS_BAD.includes(S.gps) ? gpsMsg('long') + ' 지금은 ‘출발’을 눌러 출발지를 직접 고르면 경로를 볼 수 있습니다.' : '현재 위치를 찾는 중입니다. 잠시 뒤 다시 시도하거나 ‘출발’을 눌러 출발지를 직접 고르세요.';
@@ -649,8 +655,8 @@ async function computeRoutes() {
       } catch (err) { if (ctl.signal.aborted) return; }
       if (S.trip !== t) return;
     }
-    // 후보(t.pool)는 남겨 둔다 — 지도를 길게 눌러 찾은 ‘지나는 길’을 더해 다시 정리한다(viaRoute)
-    t.pool = all; t.routes = []; t.sel = 0; t.userSel = false; t.viaSeq = 0;
+    // 후보(t.pool)는 남겨 둔다 — 지도를 길게 눌러 넣은 곳들을 지나는 길을 더해 다시 정리한다(passRoute)
+    t.pool = all; t.routes = []; t.sel = 0; t.userSel = false;
     applyRank(t);
     t.warn = [followWarn, r.warn].filter(Boolean).join(' '); t.engine = r.engine;
     if (!walk) attachCams(t.routes);
@@ -664,6 +670,7 @@ async function computeRoutes() {
     drawRoutes(t);
     fitTrip(t);
     if (!t.follow && pts.length === 2) favRoutes(t, pts, heading, ctl);
+    if (t.pass && t.pass.length) passRoute(t);    // 남겨 둔 지나는 곳으로 다시(경로 옵션·출발지를 바꿨을 때)
   }
 }
 
@@ -713,73 +720,145 @@ function drawRoutes(t) {
   MV.setFacRoute(t.mode === 'walk' ? [] : t.routes[t.sel].facs);
 }
 
-// 지도를 길게 눌러 그곳을 지나는 길을 찾을 수 있는가: 차량·경유지 없음·기록한 길 따라가기 아님·경로가 나온 뒤
-const VIA_MAX = 3;     // 지나는 길은 3개까지(넷째를 넣으면 가장 먼저 넣은 것을 뺀다)
-function canVia(t) {
+// ── 지나는 곳(v3.7): 지도를 길게 누른 곳들을 모두 지나는 최단거리 길 ──
+// 쓸 수 있을 때: 차량·경유지 없음·기록한 길 따라가기 아님·경로가 나온 뒤
+//  · 길게 누를 때마다 지나는 곳이 하나씩 늘고, 그곳들을 모두 지나는 길 하나를 찾아 목록 끝에 넣고 고른다(앞서 찾은 것은 바꾼다)
+//  · 차례: 넣은 차례가 아니라 출발 → 도착 직선거리 합이 가장 짧은 차례(passOrder). 지도와 아래 칸에 그 번호
+//  · 비용: 최단거리(경로 옵션이 무료도로·고속도로 회피면 그것은 지키며 거리로만 — use_distance 1)
+//  · 곳마다 손가락 오차(지금 축척에서 24px, 40 m ~ 1.5 km) 안에서 가장 큰 길 — 고속도로·자동차전용도로, 없으면 큰길(primary 이상),
+//    그것도 없으면 가장 가까운 길 — 의 다음 곳(마지막 곳은 도착지) 쪽(±90°) 차로를 지난다. 진출입로에는 붙이지 않는다.
+//    찾은 단계는 기억해 두고, 새로 넣은 곳만 큰길부터 한 단계씩 내려 본다
+//  · 아래 목록의 ‘지나는 곳’ 칸: 차례·길 이름, 하나씩 빼기(×), 초기화. 경로 옵션·출발지를 바꾸면 남긴 곳들로 다시 찾는다
+const PASS_MAX = 10;
+function canPass(t) {
   return !!(t && (t.mode || 'car') === 'car' && !t.stops.length && !t.follow && t.pool && t.routes.length && !t.loading);
 }
-// 길게 눌러 고른 곳을 지나는 길. 누른 곳 곁 손가락 오차(지금 축척에서 24px, 40 m ~ 1.5 km) 안에서 가장 큰 길 —
-// 고속도로·자동차전용도로, 없으면 큰길(primary 이상), 그것도 없으면 가장 가까운 길 — 의 도착지 쪽(±90°) 차로를 지나게 한다.
-// 진출입로에는 붙이지 않는다. 고속도로 곁을 누르면 옆 마을길을 억지로 지나며 나갔다 들어오지 않고 그 고속도로를 탄다.
-// 목록 끝에 넣고 그 길을 고른다. 이미 있던 길과 같으면 그 길을 고른다
-async function viaRoute(t, ll) {
+const passName = p => p.name || '고른 곳';
+function passMarks(t) { MV.setTripMarks(t.origin, t.stops, t.dest, t.pass || []); }
+// 지나는 길은 하나만: 앞서 찾은 것은 목록에서 빼고, 있던 길에 붙인 표시는 떼기만
+function dropPassRoute(t) {
+  for (const u of (t.pool || []).slice()) if (u.via) { if (u.viaReq) t.pool.splice(t.pool.indexOf(u), 1); else u.via = null; }
+}
+function addPass(t, ll) {
+  if (!canPass(t)) return;
+  t.pass = t.pass || [];
+  if (t.pass.length >= PASS_MAX) { toast(`지나는 곳은 ${PASS_MAX}곳까지 넣을 수 있습니다`, 3000); return; }
+  const lat = +ll.lat, lon = +ll.lng;
+  t.pass.push({ lat, lon, reach: clamp(24 * MV.mPerPx(lat), 40, 1500), lvl: null, name: '', wait: true });
+  passRoute(t);
+}
+async function passRoute(t) {
   const pts = tripPoints();
-  const ctl = S.routeCtl;
-  if (!pts || pts.length !== 2 || !ctl || !canVia(t)) return;
+  if (!pts || pts.length !== 2 || !canPass(t) || !t.pass || !t.pass.length) return;
+  if (t.passCtl) t.passCtl.abort();
+  const ctl = t.passCtl = new AbortController();
+  if (S.routeCtl) S.routeCtl.signal.addEventListener('abort', () => ctl.abort(), { once: true });   // 경로를 다시 찾거나 안내를 시작하면 그만
   const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
-  const p = { lat: +ll.lat, lon: +ll.lng };
-  const v = { ...p, type: 'through', heading: brg([p.lon, p.lat], [t.dest.lon, t.dest.lat]), tol: 90 };
-  const reach = clamp(24 * MV.mPerPx(p.lat), 40, 1500);
-  const tries = [
-    { filter: { min_road_class: 'trunk', exclude_ramp: true }, cutoff: reach },
-    { filter: { min_road_class: 'primary', exclude_ramp: true }, cutoff: reach },
-    {},
-  ];
+  const seq = passOrder(pts[0], t.pass, t.dest).map(i => t.pass[i]);
+  const n = seq.length, fresh = seq.some(p => p.lvl == null);
+  t.pass = seq; t.passBusy = true; t.passErr = '';
+  passMarks(t);
+  if (S.screen === 'preview') renderSheet(true);
+  toast(n > 1 ? `${n}곳을 모두 지나는 최단거리 길을 찾는 중…` : '그곳을 지나는 최단거리 길을 찾는 중…', 2500);
   const heading = !t.origin && S.me && Date.now() - S.me.t < 10000 && S.me.speed > 2 && S.me.heading != null ? S.me.heading : null;
-  const mk = MV.pin('via', [p.lon, p.lat]);
-  toast('그곳을 지나는 길을 찾는 중…', 2500);
+  const pref = t.pref === 'free' || t.pref === 'nohwy' ? t.pref : 'short';
+  const LV = [{ min_road_class: 'trunk', exclude_ramp: true }, { min_road_class: 'primary', exclude_ramp: true }];
+  const loc = (p, i, lvl) => {
+    const nx = seq[i + 1] || t.dest;
+    const o = { lat: p.lat, lon: p.lon, type: 'through', heading: brg([p.lon, p.lat], [nx.lon, nx.lat]), tol: 90 };
+    return lvl < 2 ? { ...o, filter: LV[lvl], cutoff: p.reach } : o;
+  };
+  // 새로 넣은 곳은 큰길부터 한 단계씩(앞서 넣은 곳은 찾아 둔 단계로). 그래도 없으면 모두 가장 가까운 길로
+  // (차례가 바뀌면 앞서 찾은 단계가 안 맞을 수도 있다)
+  const tries = (fresh ? [0, 1, 2] : [null]).map(l => seq.map(p => (p.lvl == null ? l : p.lvl)));
+  if (seq.some(p => p.lvl != null && p.lvl < 2)) tries.push(seq.map(() => 2));
   try {
-    let res = null;
-    for (const o of tries) {
-      try { res = await findRoutes([pts[0], { ...v, ...o }, t.dest], { pref: t.pref, heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, mode: 'car' }); break; }
-      catch (e) { if (!alive()) return; if (!e.noPath) throw e; }   // 그 둘레에 그런 길이 없음 → 한 단계 작은 길로
+    let res = null, lv = null;
+    for (const L of tries) {
+      try {
+        res = await findRoutes([pts[0], ...seq.map((p, i) => loc(p, i, L[i])), t.dest], { pref, costing: pref === 'short' ? null : { use_distance: 1 }, heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, mode: 'car' });
+        lv = L; break;
+      } catch (e) { if (!alive()) return; if (!e.noPath) throw e; }   // 그 둘레에 그런 길이 없음 → 한 단계 작은 길로
     }
     if (!alive()) return;
     const r = res && res.routes[0];
-    if (!r) throw new Error('no-route');
-    // 고른 곳 곁의 길 이름(손가락 오차 + 50 m, 적어도 400 m 안)
-    const near = nearestOnLine(r.coords, [p.lon, p.lat], 0, r.coords.length - 1, r.cum);
-    const st = r.steps.filter(s => s.at <= near.along + 1).pop();
-    const name = near.d < Math.max(400, reach + 50) && st && st.name ? st.name : '';
-    const via = { name: name || '고른 곳', lat: p.lat, lon: p.lon, seq: ++t.viaSeq };
+    if (!r) throw Object.assign(new Error('no-route'), { noPath: true });
+    // 곳마다 곁의 길 이름(손가락 오차 + 50 m, 적어도 400 m 안)
+    seq.forEach((p, i) => {
+      const near = nearestOnLine(r.coords, [p.lon, p.lat], 0, r.coords.length - 1, r.cum);
+      const st = r.steps.filter(s => s.at <= near.along + 1).pop();
+      p.name = near.d < Math.max(400, p.reach + 50) && st && st.name ? st.name : '';
+      p.lvl = lv[i]; p.wait = false;
+    });
+    t.passBusy = false;
+    dropPassRoute(t);
     // 이미 있던 길과 사실상 같으면 그 길에 표시만(새 카드를 만들지 않는다)
     let target = t.pool.find(u => sameWay(u, r));
-    if (!target) { r.viaReq = true; target = r; }
+    if (!target) { r.viaReq = true; target = r; t.pool.push(r); }
+    target.via = { name: n > 1 ? `${n}곳` : passName(seq[0]), n, seq: 1, pts: seq.map(p => ({ lat: p.lat, lon: p.lon, name: p.name })) };
     const shown = t.routes.includes(target);      // 목록에 보이던 길인가(후보에만 있던 길이면 새로 넣은 것과 같다)
-    if (!target.via) {
-      // 지나는 길이 넘치면 가장 먼저 넣은 것부터 뺀다(있던 길에 붙인 표시는 떼기만)
-      const vias = t.pool.filter(u => u.via).sort((a, b) => a.via.seq - b.via.seq);
-      for (const u of vias.slice(0, Math.max(0, vias.length - (VIA_MAX - 1)))) {
-        if (u.viaReq) t.pool.splice(t.pool.indexOf(u), 1); else u.via = null;
-      }
-      target.via = via;
-      if (target === r) t.pool.push(r);
-    }
     applyRank(t);
     const i = t.routes.indexOf(target);
     if (i >= 0) { t.sel = i; t.userSel = true; }
     attachCams(t.routes);
+    passMarks(t);
     if (S.screen === 'preview') {
       renderSheet(true); drawRoutes(t);
-      const card = document.querySelector('.rcard[aria-pressed="true"]');
-      if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });   // 목록에서도 그 길이 보이게
+      // 목록에서도 그 길과 바로 아래 ‘지나는 곳’ 칸이 보이게
+      for (const el of [document.querySelector('.rcard[aria-pressed="true"]'), document.querySelector('.pass')]) if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
     }
-    const what = name ? josa(name, '을/를') : '고른 곳을';
-    toast(shown ? `${what} 지나는 길은 목록에 있던 길입니다` : `${what} 지나는 길을 넣었습니다`, 3200);
+    const what = n > 1 ? `${n}곳을 모두` : josa(passName(seq[0]), '을/를');
+    toast(shown ? `${what} 지나는 최단거리 길은 목록에 있던 길입니다` : `${what} 지나는 최단거리 길을 넣었습니다`, 3200);
   } catch (e) {
     if (!alive()) return;
-    toast('그곳을 지나는 길을 찾지 못했습니다. 길 위를 길게 눌러 보세요.', 3500);
-  } finally { mk.remove(); }
+    t.passBusy = false;
+    if (fresh) {
+      // 새로 넣은 곳 때문이다: 그곳을 빼고 앞서 찾은 길을 그대로 둔다
+      t.pass = t.pass.filter(p => p.lvl != null);
+      toast(!e.noPath ? '경로 서버에 연결하지 못해 지나는 곳을 넣지 못했습니다. 인터넷 연결을 확인하세요.'
+        : n > 1 ? '그곳까지 모두 지나는 길을 찾지 못해 넣지 않았습니다. 길 위를 길게 눌러 보세요.' : '그곳을 지나는 길을 찾지 못했습니다. 길 위를 길게 눌러 보세요.', 3500);
+    } else {
+      // 하나를 빼거나 경로 옵션을 바꿔 다시 찾다가 못 찾음: 곳들은 두고(빼거나 초기화하게) 앞서 찾은 길은 뺀다
+      dropPassRoute(t); applyRank(t); attachCams(t.routes);
+      t.passErr = e.noPath ? '이 곳들을 모두 지나는 길을 찾지 못했습니다' : '경로 서버에 연결하지 못했습니다';
+      toast(t.passErr + '. 지나는 곳을 빼거나 초기화하세요.', 3500);
+    }
+    passMarks(t);
+    if (S.screen === 'preview') { renderSheet(true); drawRoutes(t); }
+  }
+}
+// 초기화: 지나는 곳과 그 길을 모두 지운다(고른 길이 그 길이었으면 추천으로)
+function clearPass(t, msg = '지나는 곳을 모두 지웠습니다') {
+  if (t.passCtl) t.passCtl.abort();
+  t.pass = []; t.passBusy = false; t.passErr = '';
+  if (t.pool) { dropPassRoute(t); applyRank(t); attachCams(t.routes); }
+  passMarks(t);
+  if (S.screen === 'preview') { renderSheet(true); if (t.routes.length) drawRoutes(t); }
+  if (msg) toast(msg, 2500);
+}
+// 하나 빼기: 남은 곳들로 다시 찾는다
+function removePass(t, p) {
+  if (!t.pass || !t.pass.includes(p)) return;
+  if (t.pass.length === 1) { clearPass(t, `${josa(passName(p), '을/를')} 뺐습니다`); return; }
+  t.pass = t.pass.filter(x => x !== p);
+  if (canPass(t)) passRoute(t);
+  else { passMarks(t); if (S.screen === 'preview') renderSheet(true); }
+}
+// 아래 목록 위 ‘지나는 곳’ 칸
+function passPanel(t) {
+  const n = t.pass.length;
+  let k = 0;
+  const what = t.passBusy ? (n > 1 ? '모두 지나는 최단거리 길을 찾는 중…' : '지나는 최단거리 길을 찾는 중…')
+    : t.passErr || (n > 1 ? '모두 지나는 최단거리 길 · 가까운 차례로' : '그곳을 지나는 최단거리 길');
+  return h('div', { class: 'pass', role: 'group', 'aria-label': '지나는 곳' },
+    h('div', { class: 'pass__head' },
+      h('b', { text: `지나는 곳 ${n}곳` }),
+      h('span', { class: 'pass__what' + (t.passErr ? ' is-err' : ''), 'aria-live': 'polite' }, t.passBusy ? h('span', { class: 'spinner spinner--sm' }) : null, what),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPassClear', onclick: () => clearPass(t), text: '초기화' })),
+    h('div', { class: 'pass__list' }, ...t.pass.map(p => h('span', { class: 'pass__chip' + (p.wait ? ' is-wait' : '') },
+      h('span', { class: 'pass__n num', text: p.wait ? '' : String(++k) }),
+      h('span', { class: 'pass__name', text: p.wait ? '찾는 중' : passName(p) }),
+      h('button', { class: 'pass__x', type: 'button', 'aria-label': `${p.wait ? '찾는 곳' : passName(p)} 빼기`, svg: ic('close', 16), onclick: () => removePass(t, p) })))));
 }
 
 function fuelCost(m) { return m / 1000 / Math.max(1, store.settings.fuelEff) * store.settings.fuelPrice; }
@@ -842,6 +921,8 @@ function previewSheet() {
         r.follow ? h('span', { class: 'rcard__follow num', text: followText(r) }) : null));
     });
     out.push(list);
+    // 지나는 곳 칸: 목록 바로 아래(지나는 길 카드는 목록 끝에 붙으므로 그 카드와 함께 보인다)
+    if (t.pass && t.pass.length) out.push(passPanel(t));
     // 즐겨찾는 경로를 이어서 찾는 중·찾지 못함
     if (t.favWait && t.favWait.length) out.push(h('p', { class: 'favwait', 'aria-live': 'polite' }, h('span', { class: 'spinner spinner--sm' }), `즐겨찾는 경로 ‘${t.favWait[0]}’도 찾는 중…`));
     if (t.favMiss && t.favMiss.length && !(t.favWait && t.favWait.length)) out.push(h('p', { class: 'favwait', text: `즐겨찾는 경로 ‘${t.favMiss.join('’·‘')}’를 따라가는 길은 찾지 못했습니다.` }));
@@ -850,7 +931,7 @@ function previewSheet() {
     const fr = t.follow && t.routes.find(x => x.follow);
     if (fr) notes.push(`기록한 길 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 기록한 길까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 기록한 길로 되돌아가게 다시 찾습니다.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '기록한 길과 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 기록한 길입니다.' }));
-    if (canVia(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 길도 찾아 목록에 넣습니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다.');
+    if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 모두 지나는 최단거리 길을 찾아 목록에 넣고(가까운 차례로), ‘초기화’로 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다.');
     if (!t.follow && !t.stops.length) notes.push('안내 중 길을 벗어나면 고른 경로로 되돌아가게 다시 찾습니다(2.5 km 넘게 벗어났거나 되돌아가는 데 훨씬 오래 걸리면 새 경로).');
     if (walk) notes.push(`걷는 시간은 시속 ${WALK_KMH}km로 계산했습니다. 보도·횡단보도 자료가 없는 곳은 차도 옆으로 안내할 수 있으니 실제 길을 보며 걸으세요.`);
     else if (ef.n || nRoads) notes.push(`도착 시간은 내 주행 기록으로 보정했습니다${ef.n ? `(전체 ×${ef.k.toFixed(2)}, ${ef.n}회${ef.band ? ', ' + BAND_KO[ef.band] : ''})` : ''}${nRoads ? ` · 도로별 학습 ${nRoads}건` : ''}.`);

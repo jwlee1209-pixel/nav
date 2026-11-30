@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v3.6">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v3.7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -204,6 +204,21 @@ svg { display: block; flex: none; }
 .tag--easy { background: rgba(23, 134, 90, .14); color: var(--ok); }
 .tag--me { background: rgba(122, 86, 214, .14); color: #7A56D6; }
 :root[data-mode="night"] .tag--me { color: #B49BF0; }
+/* \c9c0 \b098 \b294  \acf3  \ce78 (\acbd \b85c  \baa9 \b85d  \c704 ): \cc28 \b840 \b7 \ae38  \c774 \b984  \ce69 , \d558 \b098 \c529  \be7c \ae30 , \cd08 \ae30 \d654  */
+.pass { margin: 10px 2px 0; padding: 10px 10px 10px 12px; border-radius: 12px; background: rgba(122, 86, 214, .07); border: 1.5px solid rgba(122, 86, 214, .32); scroll-margin: 6px 0 84px; }
+.pass__head { display: flex; align-items: center; gap: 8px; }
+.pass__head b { font-size: 15px; color: #5B3DB8; white-space: nowrap; }
+.pass__what { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); word-break: keep-all; }
+.pass__what.is-err { color: var(--warn); font-weight: 600; }
+.pass__head .btn { flex: none; }
+.pass__list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pass__chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 36px; padding: 0 2px 0 5px; border-radius: 18px; background: var(--surface); border: 1.5px solid rgba(122, 86, 214, .45); font-size: 14px; font-weight: 700; }
+.pass__n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #7A56D6; color: #fff; font-size: 12.5px; font-weight: 800; }
+.pass__chip.is-wait { border-style: dashed; color: var(--text-2); }
+.pass__chip.is-wait .pass__n { background: rgba(122, 86, 214, .3); }
+.pass__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pass__x { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--text-2); }
+:root[data-mode="night"] .pass__head b { color: #B49BF0; }
 .recline { margin: 0 2px 10px; font-size: 13.5px; font-weight: 600; color: var(--text); background: var(--surface-2); padding: 9px 12px; border-radius: 10px; }
 .go { display: flex; gap: 8px; margin-top: 12px; position: sticky; bottom: 0; z-index: 2; background: var(--surface); padding: 8px 0 2px; box-shadow: 0 -10px 12px -8px var(--surface); }
 .go .btn { flex: 1; min-height: 54px; font-size: 16px; }
@@ -311,6 +326,8 @@ svg { display: block; flex: none; }
 .pin--place { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 44'%3E%3Cpath d='M17 43S3 27 3 16a14 14 0 0 1 28 0c0 11-14 27-14 27z' fill='%232A62F4' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='17' cy='16' r='5.5' fill='%23fff'/%3E%3C/svg%3E"); }
 .pin--origin { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 5px solid var(--accent); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .pin--stop { width: 26px; height: 26px; border-radius: 8px; background: #7A56D6; color: #fff; border: 2.5px solid #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+/* \c9c0 \b098 \b294  \acf3 (\c9c0 \b3c4 \b97c  \ae38 \ac8c  \b20c \b7ec  \b123 \c740  \acf3 ): \bcf4 \b77c  \d14c \b450 \b9ac  \b3d9 \adf8 \b77c \bbf8 \c5d0  \c9c0 \b098 \b294  \cc28 \b840 (\acbd \c720 \c9c0 \b294  \cc44 \c6b4  \b124 \baa8 ) */
+.pin--pass { width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #5B3DB8; border: 3px solid #7A56D6; display: grid; place-items: center; font-weight: 800; font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .veh { width: 54px; height: 54px; display: grid; place-items: center; }
 .veh__body { color: var(--accent); filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
 .veh--dot .veh__body svg { display: none; }
@@ -627,7 +644,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '3.6';
+const APP_VERSION = '3.7';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -1929,6 +1946,36 @@ function throughPoints(track, max = FOLLOW_MAX) {
     pts.splice(best, 1);
   }
   return pts.map(x => { const a = pointAt(track, cum, x.d); return { lon: a.p[0], lat: a.p[1], h: a.brg, d: x.d }; });
+}
+
+// \u2500\u2500 \uc9c0\ub098\ub294 \uacf3(v3.7, \uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \ub123\uc740 \uacf3\ub4e4) \ucc28\ub840 \u2500\u2500
+// \ucd9c\ubc1c \u2192 \ub123\uc740 \uacf3\uc744 \ud55c \ubc88\uc529 \u2192 \ub3c4\ucc29\uc758 \uc9c1\uc120\uac70\ub9ac \ud569\uc774 \uac00\uc7a5 \uc9e7\uc740 \ucc28\ub840(Held\u2013Karp: 10\uacf3\uc774\uba74 1\ub9cc \ubc88 \ub0a8\uc9d3 \uacac\uc90c).
+// \ub123\uc740 \ucc28\ub840\uac00 \uc544\ub2c8\ub77c \uac00\uae4c\uc6b4 \ucc28\ub840\ub85c \uc9c0\ub098\uc57c \ubaa8\ub450 \uc9c0\ub098\ub294 \uae38\uc774 \uac00\uc7a5 \uc9e7\ub2e4. \uac19\uc73c\uba74 \uc55e\uc758 \ucc28\ub840
+function passOrder(start, pts, end) {
+  const n = pts.length;
+  if (n < 2) return pts.map((_, i) => i);
+  const P = pts.map(p => [+p.lon, +p.lat]);
+  const d0 = P.map(p => hav([+start.lon, +start.lat], p)), d1 = P.map(p => hav(p, [+end.lon, +end.lat]));
+  const dd = P.map(a => P.map(b => hav(a, b)));
+  const N = 1 << n;
+  const dp = new Float64Array(N * n).fill(Infinity), from = new Int8Array(N * n).fill(-1);
+  for (let j = 0; j < n; j++) dp[(1 << j) * n + j] = d0[j];
+  for (let m = 1; m < N; m++) {
+    for (let j = 0; j < n; j++) {
+      const c = dp[m * n + j];
+      if (!(m & (1 << j)) || c === Infinity) continue;
+      for (let k = 0; k < n; k++) {
+        if (m & (1 << k)) continue;
+        const m2 = m | (1 << k), v = c + dd[j][k];
+        if (v < dp[m2 * n + k]) { dp[m2 * n + k] = v; from[m2 * n + k] = j; }
+      }
+    }
+  }
+  let best = Infinity, last = 0;
+  for (let j = 0; j < n; j++) { const v = dp[(N - 1) * n + j] + d1[j]; if (v < best) { best = v; last = j; } }
+  const order = [];
+  for (let m = N - 1, j = last; j >= 0;) { order.push(j); const pj = from[m * n + j]; m &= ~(1 << j); j = pj; }
+  return order.reverse();
 }
 
 // \uc9c0\uc810: \ucd9c\ubc1c(\uc9c0\uae08 \uc704\uce58) \u2192 \uc9c0\ub098\ub294 \uc810\ub4e4 \u2192 \ub3c4\ucc29
@@ -3642,7 +3689,7 @@ function buildStyle(theme) {
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc9c0\ub3c4 \ud654\uba74 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const MV = {
   map: null, theme: 'day', loaded: false,
-  marks: { dest: null, origin: null, stops: [], place: null },
+  marks: { dest: null, origin: null, stops: [], pass: [], place: null },
   veh: null, vehEl: null, vehPos: null, vehHdg: 0,
   follow: false, guideCam: false, headingUp: true, tilt: true,
   anim: null, zoomNow: 16.5, pad: { top: 0, bottom: 0, left: 0, right: 0 },
@@ -3815,13 +3862,16 @@ const MV = {
 
   pin(kind, lonlat, label) {
     const el = h('div', { class: 'pin pin--' + kind, 'aria-hidden': 'true' }, label ? h('span', { text: label }) : null);
-    return new maplibregl.Marker({ element: el, anchor: kind === 'origin' || kind === 'stop' || kind === 'via' ? 'center' : 'bottom' }).setLngLat(lonlat).addTo(this.map);
+    return new maplibregl.Marker({ element: el, anchor: kind === 'origin' || kind === 'stop' || kind === 'via' || kind === 'pass' ? 'center' : 'bottom' }).setLngLat(lonlat).addTo(this.map);
   },
-  setTripMarks(origin, stops, dest) {
+  // pass: \uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \ub123\uc740 \u2018\uc9c0\ub098\ub294 \uacf3\u2019 \u2014 \uc9c0\ub098\ub294 \ucc28\ub840 \ubc88\ud638(\ucc3e\ub294 \uc911\uc778 \uacf3\uc740 \ubc88\ud638 \uc5c6\uc774 \ud750\ub9b0 \uace0\ub9ac)
+  setTripMarks(origin, stops, dest, pass = []) {
     const m = this.marks;
-    if (m.origin) m.origin.remove(); if (m.dest) m.dest.remove(); m.stops.forEach(x => x.remove());
+    if (m.origin) m.origin.remove(); if (m.dest) m.dest.remove(); m.stops.forEach(x => x.remove()); (m.pass || []).forEach(x => x.remove());
     m.origin = origin ? this.pin('origin', [origin.lon, origin.lat]) : null;
     m.stops = (stops || []).map((s, i) => this.pin('stop', [s.lon, s.lat], String(i + 1)));
+    let k = 0;
+    m.pass = (pass || []).map(p => this.pin(p.wait ? 'via' : 'pass', [p.lon, p.lat], p.wait ? '' : String(++k)));
     m.dest = dest ? this.pin('dest', [dest.lon, dest.lat]) : null;
   },
   setPlaceMark(p) {
@@ -4363,7 +4413,7 @@ function refreshPts() {
 function startTrip(dest) {
   if (S.nav) return;
   const mode = store.settings.mode === 'walk' ? 'walk' : 'car';
-  S.trip = { origin: null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: mode === 'walk' ? 'fast' : store.settings.pref, routes: [], sel: 0, loading: false, err: '', warn: '' };
+  S.trip = { origin: null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: mode === 'walk' ? 'fast' : store.settings.pref, routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
   S.pick = null; S.results = null;
   go('preview');
   computeRoutes();
@@ -4520,8 +4570,14 @@ async function computeRoutes() {
   const t = S.trip;
   if (!t) return;
   if (S.routeCtl) S.routeCtl.abort();
+  // \ub3c4\ubcf4\u00b7\uacbd\uc720\uc9c0\u00b7\uae30\ub85d\ud55c \uae38 \ub530\ub77c\uac00\uae30\uc5d0\uc11c\ub294 \uc9c0\ub098\ub294 \uacf3\uc744 \uc4f0\uc9c0 \uc54a\ub294\ub2e4
+  if (t.pass && t.pass.length && ((t.mode || 'car') !== 'car' || t.stops.length || t.follow)) {
+    t.pass = []; t.passErr = '';
+    toast(t.stops.length ? '\uacbd\uc720\uc9c0\ub97c \ub123\uc5b4 \uc9c0\ub098\ub294 \uacf3\uc740 \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4' : '\uc9c0\ub098\ub294 \uacf3\uc740 \ucc28\ub7c9 \uacbd\ub85c\uc5d0\uc11c\ub9cc \uc4f8 \uc218 \uc788\uc5b4 \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4', 3000);
+  }
+  t.passBusy = false;
   const pts = tripPoints();
-  MV.setTripMarks(t.origin, t.stops, t.dest);
+  passMarks(t);
   if (!pts) {
     t.loading = false; t.routes = [];
     t.err = GPS_BAD.includes(S.gps) ? gpsMsg('long') + ' \uc9c0\uae08\uc740 \u2018\ucd9c\ubc1c\u2019\uc744 \ub20c\ub7ec \ucd9c\ubc1c\uc9c0\ub97c \uc9c1\uc811 \uace0\ub974\uba74 \uacbd\ub85c\ub97c \ubcfc \uc218 \uc788\uc2b5\ub2c8\ub2e4.' : '\ud604\uc7ac \uc704\uce58\ub97c \ucc3e\ub294 \uc911\uc785\ub2c8\ub2e4. \uc7a0\uc2dc \ub4a4 \ub2e4\uc2dc \uc2dc\ub3c4\ud558\uac70\ub098 \u2018\ucd9c\ubc1c\u2019\uc744 \ub20c\ub7ec \ucd9c\ubc1c\uc9c0\ub97c \uc9c1\uc811 \uace0\ub974\uc138\uc694.';
@@ -4563,8 +4619,8 @@ async function computeRoutes() {
       } catch (err) { if (ctl.signal.aborted) return; }
       if (S.trip !== t) return;
     }
-    // \ud6c4\ubcf4(t.pool)\ub294 \ub0a8\uaca8 \ub454\ub2e4 \u2014 \uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \ucc3e\uc740 \u2018\uc9c0\ub098\ub294 \uae38\u2019\uc744 \ub354\ud574 \ub2e4\uc2dc \uc815\ub9ac\ud55c\ub2e4(viaRoute)
-    t.pool = all; t.routes = []; t.sel = 0; t.userSel = false; t.viaSeq = 0;
+    // \ud6c4\ubcf4(t.pool)\ub294 \ub0a8\uaca8 \ub454\ub2e4 \u2014 \uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \ub123\uc740 \uacf3\ub4e4\uc744 \uc9c0\ub098\ub294 \uae38\uc744 \ub354\ud574 \ub2e4\uc2dc \uc815\ub9ac\ud55c\ub2e4(passRoute)
+    t.pool = all; t.routes = []; t.sel = 0; t.userSel = false;
     applyRank(t);
     t.warn = [followWarn, r.warn].filter(Boolean).join(' '); t.engine = r.engine;
     if (!walk) attachCams(t.routes);
@@ -4578,6 +4634,7 @@ async function computeRoutes() {
     drawRoutes(t);
     fitTrip(t);
     if (!t.follow && pts.length === 2) favRoutes(t, pts, heading, ctl);
+    if (t.pass && t.pass.length) passRoute(t);    // \ub0a8\uaca8 \ub454 \uc9c0\ub098\ub294 \uacf3\uc73c\ub85c \ub2e4\uc2dc(\uacbd\ub85c \uc635\uc158\u00b7\ucd9c\ubc1c\uc9c0\ub97c \ubc14\uafe8\uc744 \ub54c)
   }
 }
 
@@ -4627,73 +4684,145 @@ function drawRoutes(t) {
   MV.setFacRoute(t.mode === 'walk' ? [] : t.routes[t.sel].facs);
 }
 
-// \uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \uae38\uc744 \ucc3e\uc744 \uc218 \uc788\ub294\uac00: \ucc28\ub7c9\u00b7\uacbd\uc720\uc9c0 \uc5c6\uc74c\u00b7\uae30\ub85d\ud55c \uae38 \ub530\ub77c\uac00\uae30 \uc544\ub2d8\u00b7\uacbd\ub85c\uac00 \ub098\uc628 \ub4a4
-const VIA_MAX = 3;     // \uc9c0\ub098\ub294 \uae38\uc740 3\uac1c\uae4c\uc9c0(\ub137\uc9f8\ub97c \ub123\uc73c\uba74 \uac00\uc7a5 \uba3c\uc800 \ub123\uc740 \uac83\uc744 \ube80\ub2e4)
-function canVia(t) {
+// \u2500\u2500 \uc9c0\ub098\ub294 \uacf3(v3.7): \uc9c0\ub3c4\ub97c \uae38\uac8c \ub204\ub978 \uacf3\ub4e4\uc744 \ubaa8\ub450 \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38 \u2500\u2500
+// \uc4f8 \uc218 \uc788\uc744 \ub54c: \ucc28\ub7c9\u00b7\uacbd\uc720\uc9c0 \uc5c6\uc74c\u00b7\uae30\ub85d\ud55c \uae38 \ub530\ub77c\uac00\uae30 \uc544\ub2d8\u00b7\uacbd\ub85c\uac00 \ub098\uc628 \ub4a4
+//  \u00b7 \uae38\uac8c \ub204\ub97c \ub54c\ub9c8\ub2e4 \uc9c0\ub098\ub294 \uacf3\uc774 \ud558\ub098\uc529 \ub298\uace0, \uadf8\uacf3\ub4e4\uc744 \ubaa8\ub450 \uc9c0\ub098\ub294 \uae38 \ud558\ub098\ub97c \ucc3e\uc544 \ubaa9\ub85d \ub05d\uc5d0 \ub123\uace0 \uace0\ub978\ub2e4(\uc55e\uc11c \ucc3e\uc740 \uac83\uc740 \ubc14\uafbc\ub2e4)
+//  \u00b7 \ucc28\ub840: \ub123\uc740 \ucc28\ub840\uac00 \uc544\ub2c8\ub77c \ucd9c\ubc1c \u2192 \ub3c4\ucc29 \uc9c1\uc120\uac70\ub9ac \ud569\uc774 \uac00\uc7a5 \uc9e7\uc740 \ucc28\ub840(passOrder). \uc9c0\ub3c4\uc640 \uc544\ub798 \uce78\uc5d0 \uadf8 \ubc88\ud638
+//  \u00b7 \ube44\uc6a9: \ucd5c\ub2e8\uac70\ub9ac(\uacbd\ub85c \uc635\uc158\uc774 \ubb34\ub8cc\ub3c4\ub85c\u00b7\uace0\uc18d\ub3c4\ub85c \ud68c\ud53c\uba74 \uadf8\uac83\uc740 \uc9c0\ud0a4\uba70 \uac70\ub9ac\ub85c\ub9cc \u2014 use_distance 1)
+//  \u00b7 \uacf3\ub9c8\ub2e4 \uc190\uac00\ub77d \uc624\ucc28(\uc9c0\uae08 \ucd95\ucc99\uc5d0\uc11c 24px, 40 m ~ 1.5 km) \uc548\uc5d0\uc11c \uac00\uc7a5 \ud070 \uae38 \u2014 \uace0\uc18d\ub3c4\ub85c\u00b7\uc790\ub3d9\ucc28\uc804\uc6a9\ub3c4\ub85c, \uc5c6\uc73c\uba74 \ud070\uae38(primary \uc774\uc0c1),
+//    \uadf8\uac83\ub3c4 \uc5c6\uc73c\uba74 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uae38 \u2014 \uc758 \ub2e4\uc74c \uacf3(\ub9c8\uc9c0\ub9c9 \uacf3\uc740 \ub3c4\ucc29\uc9c0) \ucabd(\u00b190\u00b0) \ucc28\ub85c\ub97c \uc9c0\ub09c\ub2e4. \uc9c4\ucd9c\uc785\ub85c\uc5d0\ub294 \ubd99\uc774\uc9c0 \uc54a\ub294\ub2e4.
+//    \ucc3e\uc740 \ub2e8\uacc4\ub294 \uae30\uc5b5\ud574 \ub450\uace0, \uc0c8\ub85c \ub123\uc740 \uacf3\ub9cc \ud070\uae38\ubd80\ud130 \ud55c \ub2e8\uacc4\uc529 \ub0b4\ub824 \ubcf8\ub2e4
+//  \u00b7 \uc544\ub798 \ubaa9\ub85d\uc758 \u2018\uc9c0\ub098\ub294 \uacf3\u2019 \uce78: \ucc28\ub840\u00b7\uae38 \uc774\ub984, \ud558\ub098\uc529 \ube7c\uae30(\u00d7), \ucd08\uae30\ud654. \uacbd\ub85c \uc635\uc158\u00b7\ucd9c\ubc1c\uc9c0\ub97c \ubc14\uafb8\uba74 \ub0a8\uae34 \uacf3\ub4e4\ub85c \ub2e4\uc2dc \ucc3e\ub294\ub2e4
+const PASS_MAX = 10;
+function canPass(t) {
   return !!(t && (t.mode || 'car') === 'car' && !t.stops.length && !t.follow && t.pool && t.routes.length && !t.loading);
 }
-// \uae38\uac8c \ub20c\ub7ec \uace0\ub978 \uacf3\uc744 \uc9c0\ub098\ub294 \uae38. \ub204\ub978 \uacf3 \uacc1 \uc190\uac00\ub77d \uc624\ucc28(\uc9c0\uae08 \ucd95\ucc99\uc5d0\uc11c 24px, 40 m ~ 1.5 km) \uc548\uc5d0\uc11c \uac00\uc7a5 \ud070 \uae38 \u2014
-// \uace0\uc18d\ub3c4\ub85c\u00b7\uc790\ub3d9\ucc28\uc804\uc6a9\ub3c4\ub85c, \uc5c6\uc73c\uba74 \ud070\uae38(primary \uc774\uc0c1), \uadf8\uac83\ub3c4 \uc5c6\uc73c\uba74 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uae38 \u2014 \uc758 \ub3c4\ucc29\uc9c0 \ucabd(\u00b190\u00b0) \ucc28\ub85c\ub97c \uc9c0\ub098\uac8c \ud55c\ub2e4.
-// \uc9c4\ucd9c\uc785\ub85c\uc5d0\ub294 \ubd99\uc774\uc9c0 \uc54a\ub294\ub2e4. \uace0\uc18d\ub3c4\ub85c \uacc1\uc744 \ub204\ub974\uba74 \uc606 \ub9c8\uc744\uae38\uc744 \uc5b5\uc9c0\ub85c \uc9c0\ub098\uba70 \ub098\uac14\ub2e4 \ub4e4\uc5b4\uc624\uc9c0 \uc54a\uace0 \uadf8 \uace0\uc18d\ub3c4\ub85c\ub97c \ud0c4\ub2e4.
-// \ubaa9\ub85d \ub05d\uc5d0 \ub123\uace0 \uadf8 \uae38\uc744 \uace0\ub978\ub2e4. \uc774\ubbf8 \uc788\ub358 \uae38\uacfc \uac19\uc73c\uba74 \uadf8 \uae38\uc744 \uace0\ub978\ub2e4
-async function viaRoute(t, ll) {
+const passName = p => p.name || '\uace0\ub978 \uacf3';
+function passMarks(t) { MV.setTripMarks(t.origin, t.stops, t.dest, t.pass || []); }
+// \uc9c0\ub098\ub294 \uae38\uc740 \ud558\ub098\ub9cc: \uc55e\uc11c \ucc3e\uc740 \uac83\uc740 \ubaa9\ub85d\uc5d0\uc11c \ube7c\uace0, \uc788\ub358 \uae38\uc5d0 \ubd99\uc778 \ud45c\uc2dc\ub294 \ub5bc\uae30\ub9cc
+function dropPassRoute(t) {
+  for (const u of (t.pool || []).slice()) if (u.via) { if (u.viaReq) t.pool.splice(t.pool.indexOf(u), 1); else u.via = null; }
+}
+function addPass(t, ll) {
+  if (!canPass(t)) return;
+  t.pass = t.pass || [];
+  if (t.pass.length >= PASS_MAX) { toast(`\uc9c0\ub098\ub294 \uacf3\uc740 ${PASS_MAX}\uacf3\uae4c\uc9c0 \ub123\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4`, 3000); return; }
+  const lat = +ll.lat, lon = +ll.lng;
+  t.pass.push({ lat, lon, reach: clamp(24 * MV.mPerPx(lat), 40, 1500), lvl: null, name: '', wait: true });
+  passRoute(t);
+}
+async function passRoute(t) {
   const pts = tripPoints();
-  const ctl = S.routeCtl;
-  if (!pts || pts.length !== 2 || !ctl || !canVia(t)) return;
+  if (!pts || pts.length !== 2 || !canPass(t) || !t.pass || !t.pass.length) return;
+  if (t.passCtl) t.passCtl.abort();
+  const ctl = t.passCtl = new AbortController();
+  if (S.routeCtl) S.routeCtl.signal.addEventListener('abort', () => ctl.abort(), { once: true });   // \uacbd\ub85c\ub97c \ub2e4\uc2dc \ucc3e\uac70\ub098 \uc548\ub0b4\ub97c \uc2dc\uc791\ud558\uba74 \uadf8\ub9cc
   const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
-  const p = { lat: +ll.lat, lon: +ll.lng };
-  const v = { ...p, type: 'through', heading: brg([p.lon, p.lat], [t.dest.lon, t.dest.lat]), tol: 90 };
-  const reach = clamp(24 * MV.mPerPx(p.lat), 40, 1500);
-  const tries = [
-    { filter: { min_road_class: 'trunk', exclude_ramp: true }, cutoff: reach },
-    { filter: { min_road_class: 'primary', exclude_ramp: true }, cutoff: reach },
-    {},
-  ];
+  const seq = passOrder(pts[0], t.pass, t.dest).map(i => t.pass[i]);
+  const n = seq.length, fresh = seq.some(p => p.lvl == null);
+  t.pass = seq; t.passBusy = true; t.passErr = '';
+  passMarks(t);
+  if (S.screen === 'preview') renderSheet(true);
+  toast(n > 1 ? `${n}\uacf3\uc744 \ubaa8\ub450 \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38\uc744 \ucc3e\ub294 \uc911\u2026` : '\uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38\uc744 \ucc3e\ub294 \uc911\u2026', 2500);
   const heading = !t.origin && S.me && Date.now() - S.me.t < 10000 && S.me.speed > 2 && S.me.heading != null ? S.me.heading : null;
-  const mk = MV.pin('via', [p.lon, p.lat]);
-  toast('\uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \uae38\uc744 \ucc3e\ub294 \uc911\u2026', 2500);
+  const pref = t.pref === 'free' || t.pref === 'nohwy' ? t.pref : 'short';
+  const LV = [{ min_road_class: 'trunk', exclude_ramp: true }, { min_road_class: 'primary', exclude_ramp: true }];
+  const loc = (p, i, lvl) => {
+    const nx = seq[i + 1] || t.dest;
+    const o = { lat: p.lat, lon: p.lon, type: 'through', heading: brg([p.lon, p.lat], [nx.lon, nx.lat]), tol: 90 };
+    return lvl < 2 ? { ...o, filter: LV[lvl], cutoff: p.reach } : o;
+  };
+  // \uc0c8\ub85c \ub123\uc740 \uacf3\uc740 \ud070\uae38\ubd80\ud130 \ud55c \ub2e8\uacc4\uc529(\uc55e\uc11c \ub123\uc740 \uacf3\uc740 \ucc3e\uc544 \ub454 \ub2e8\uacc4\ub85c). \uadf8\ub798\ub3c4 \uc5c6\uc73c\uba74 \ubaa8\ub450 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uae38\ub85c
+  // (\ucc28\ub840\uac00 \ubc14\ub00c\uba74 \uc55e\uc11c \ucc3e\uc740 \ub2e8\uacc4\uac00 \uc548 \ub9de\uc744 \uc218\ub3c4 \uc788\ub2e4)
+  const tries = (fresh ? [0, 1, 2] : [null]).map(l => seq.map(p => (p.lvl == null ? l : p.lvl)));
+  if (seq.some(p => p.lvl != null && p.lvl < 2)) tries.push(seq.map(() => 2));
   try {
-    let res = null;
-    for (const o of tries) {
-      try { res = await findRoutes([pts[0], { ...v, ...o }, t.dest], { pref: t.pref, heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, mode: 'car' }); break; }
-      catch (e) { if (!alive()) return; if (!e.noPath) throw e; }   // \uadf8 \ub458\ub808\uc5d0 \uadf8\ub7f0 \uae38\uc774 \uc5c6\uc74c \u2192 \ud55c \ub2e8\uacc4 \uc791\uc740 \uae38\ub85c
+    let res = null, lv = null;
+    for (const L of tries) {
+      try {
+        res = await findRoutes([pts[0], ...seq.map((p, i) => loc(p, i, L[i])), t.dest], { pref, costing: pref === 'short' ? null : { use_distance: 1 }, heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, mode: 'car' });
+        lv = L; break;
+      } catch (e) { if (!alive()) return; if (!e.noPath) throw e; }   // \uadf8 \ub458\ub808\uc5d0 \uadf8\ub7f0 \uae38\uc774 \uc5c6\uc74c \u2192 \ud55c \ub2e8\uacc4 \uc791\uc740 \uae38\ub85c
     }
     if (!alive()) return;
     const r = res && res.routes[0];
-    if (!r) throw new Error('no-route');
-    // \uace0\ub978 \uacf3 \uacc1\uc758 \uae38 \uc774\ub984(\uc190\uac00\ub77d \uc624\ucc28 + 50 m, \uc801\uc5b4\ub3c4 400 m \uc548)
-    const near = nearestOnLine(r.coords, [p.lon, p.lat], 0, r.coords.length - 1, r.cum);
-    const st = r.steps.filter(s => s.at <= near.along + 1).pop();
-    const name = near.d < Math.max(400, reach + 50) && st && st.name ? st.name : '';
-    const via = { name: name || '\uace0\ub978 \uacf3', lat: p.lat, lon: p.lon, seq: ++t.viaSeq };
+    if (!r) throw Object.assign(new Error('no-route'), { noPath: true });
+    // \uacf3\ub9c8\ub2e4 \uacc1\uc758 \uae38 \uc774\ub984(\uc190\uac00\ub77d \uc624\ucc28 + 50 m, \uc801\uc5b4\ub3c4 400 m \uc548)
+    seq.forEach((p, i) => {
+      const near = nearestOnLine(r.coords, [p.lon, p.lat], 0, r.coords.length - 1, r.cum);
+      const st = r.steps.filter(s => s.at <= near.along + 1).pop();
+      p.name = near.d < Math.max(400, p.reach + 50) && st && st.name ? st.name : '';
+      p.lvl = lv[i]; p.wait = false;
+    });
+    t.passBusy = false;
+    dropPassRoute(t);
     // \uc774\ubbf8 \uc788\ub358 \uae38\uacfc \uc0ac\uc2e4\uc0c1 \uac19\uc73c\uba74 \uadf8 \uae38\uc5d0 \ud45c\uc2dc\ub9cc(\uc0c8 \uce74\ub4dc\ub97c \ub9cc\ub4e4\uc9c0 \uc54a\ub294\ub2e4)
     let target = t.pool.find(u => sameWay(u, r));
-    if (!target) { r.viaReq = true; target = r; }
+    if (!target) { r.viaReq = true; target = r; t.pool.push(r); }
+    target.via = { name: n > 1 ? `${n}\uacf3` : passName(seq[0]), n, seq: 1, pts: seq.map(p => ({ lat: p.lat, lon: p.lon, name: p.name })) };
     const shown = t.routes.includes(target);      // \ubaa9\ub85d\uc5d0 \ubcf4\uc774\ub358 \uae38\uc778\uac00(\ud6c4\ubcf4\uc5d0\ub9cc \uc788\ub358 \uae38\uc774\uba74 \uc0c8\ub85c \ub123\uc740 \uac83\uacfc \uac19\ub2e4)
-    if (!target.via) {
-      // \uc9c0\ub098\ub294 \uae38\uc774 \ub118\uce58\uba74 \uac00\uc7a5 \uba3c\uc800 \ub123\uc740 \uac83\ubd80\ud130 \ube80\ub2e4(\uc788\ub358 \uae38\uc5d0 \ubd99\uc778 \ud45c\uc2dc\ub294 \ub5bc\uae30\ub9cc)
-      const vias = t.pool.filter(u => u.via).sort((a, b) => a.via.seq - b.via.seq);
-      for (const u of vias.slice(0, Math.max(0, vias.length - (VIA_MAX - 1)))) {
-        if (u.viaReq) t.pool.splice(t.pool.indexOf(u), 1); else u.via = null;
-      }
-      target.via = via;
-      if (target === r) t.pool.push(r);
-    }
     applyRank(t);
     const i = t.routes.indexOf(target);
     if (i >= 0) { t.sel = i; t.userSel = true; }
     attachCams(t.routes);
+    passMarks(t);
     if (S.screen === 'preview') {
       renderSheet(true); drawRoutes(t);
-      const card = document.querySelector('.rcard[aria-pressed="true"]');
-      if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });   // \ubaa9\ub85d\uc5d0\uc11c\ub3c4 \uadf8 \uae38\uc774 \ubcf4\uc774\uac8c
+      // \ubaa9\ub85d\uc5d0\uc11c\ub3c4 \uadf8 \uae38\uacfc \ubc14\ub85c \uc544\ub798 \u2018\uc9c0\ub098\ub294 \uacf3\u2019 \uce78\uc774 \ubcf4\uc774\uac8c
+      for (const el of [document.querySelector('.rcard[aria-pressed="true"]'), document.querySelector('.pass')]) if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
     }
-    const what = name ? josa(name, '\uc744/\ub97c') : '\uace0\ub978 \uacf3\uc744';
-    toast(shown ? `${what} \uc9c0\ub098\ub294 \uae38\uc740 \ubaa9\ub85d\uc5d0 \uc788\ub358 \uae38\uc785\ub2c8\ub2e4` : `${what} \uc9c0\ub098\ub294 \uae38\uc744 \ub123\uc5c8\uc2b5\ub2c8\ub2e4`, 3200);
+    const what = n > 1 ? `${n}\uacf3\uc744 \ubaa8\ub450` : josa(passName(seq[0]), '\uc744/\ub97c');
+    toast(shown ? `${what} \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38\uc740 \ubaa9\ub85d\uc5d0 \uc788\ub358 \uae38\uc785\ub2c8\ub2e4` : `${what} \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38\uc744 \ub123\uc5c8\uc2b5\ub2c8\ub2e4`, 3200);
   } catch (e) {
     if (!alive()) return;
-    toast('\uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \uae38\uc744 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uae38 \uc704\ub97c \uae38\uac8c \ub20c\ub7ec \ubcf4\uc138\uc694.', 3500);
-  } finally { mk.remove(); }
+    t.passBusy = false;
+    if (fresh) {
+      // \uc0c8\ub85c \ub123\uc740 \uacf3 \ub54c\ubb38\uc774\ub2e4: \uadf8\uacf3\uc744 \ube7c\uace0 \uc55e\uc11c \ucc3e\uc740 \uae38\uc744 \uadf8\ub300\ub85c \ub454\ub2e4
+      t.pass = t.pass.filter(p => p.lvl != null);
+      toast(!e.noPath ? '\uacbd\ub85c \uc11c\ubc84\uc5d0 \uc5f0\uacb0\ud558\uc9c0 \ubabb\ud574 \uc9c0\ub098\ub294 \uacf3\uc744 \ub123\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc778\ud130\ub137 \uc5f0\uacb0\uc744 \ud655\uc778\ud558\uc138\uc694.'
+        : n > 1 ? '\uadf8\uacf3\uae4c\uc9c0 \ubaa8\ub450 \uc9c0\ub098\ub294 \uae38\uc744 \ucc3e\uc9c0 \ubabb\ud574 \ub123\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4. \uae38 \uc704\ub97c \uae38\uac8c \ub20c\ub7ec \ubcf4\uc138\uc694.' : '\uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \uae38\uc744 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uae38 \uc704\ub97c \uae38\uac8c \ub20c\ub7ec \ubcf4\uc138\uc694.', 3500);
+    } else {
+      // \ud558\ub098\ub97c \ube7c\uac70\ub098 \uacbd\ub85c \uc635\uc158\uc744 \ubc14\uafd4 \ub2e4\uc2dc \ucc3e\ub2e4\uac00 \ubabb \ucc3e\uc74c: \uacf3\ub4e4\uc740 \ub450\uace0(\ube7c\uac70\ub098 \ucd08\uae30\ud654\ud558\uac8c) \uc55e\uc11c \ucc3e\uc740 \uae38\uc740 \ube80\ub2e4
+      dropPassRoute(t); applyRank(t); attachCams(t.routes);
+      t.passErr = e.noPath ? '\uc774 \uacf3\ub4e4\uc744 \ubaa8\ub450 \uc9c0\ub098\ub294 \uae38\uc744 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4' : '\uacbd\ub85c \uc11c\ubc84\uc5d0 \uc5f0\uacb0\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4';
+      toast(t.passErr + '. \uc9c0\ub098\ub294 \uacf3\uc744 \ube7c\uac70\ub098 \ucd08\uae30\ud654\ud558\uc138\uc694.', 3500);
+    }
+    passMarks(t);
+    if (S.screen === 'preview') { renderSheet(true); drawRoutes(t); }
+  }
+}
+// \ucd08\uae30\ud654: \uc9c0\ub098\ub294 \uacf3\uacfc \uadf8 \uae38\uc744 \ubaa8\ub450 \uc9c0\uc6b4\ub2e4(\uace0\ub978 \uae38\uc774 \uadf8 \uae38\uc774\uc5c8\uc73c\uba74 \ucd94\ucc9c\uc73c\ub85c)
+function clearPass(t, msg = '\uc9c0\ub098\ub294 \uacf3\uc744 \ubaa8\ub450 \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4') {
+  if (t.passCtl) t.passCtl.abort();
+  t.pass = []; t.passBusy = false; t.passErr = '';
+  if (t.pool) { dropPassRoute(t); applyRank(t); attachCams(t.routes); }
+  passMarks(t);
+  if (S.screen === 'preview') { renderSheet(true); if (t.routes.length) drawRoutes(t); }
+  if (msg) toast(msg, 2500);
+}
+// \ud558\ub098 \ube7c\uae30: \ub0a8\uc740 \uacf3\ub4e4\ub85c \ub2e4\uc2dc \ucc3e\ub294\ub2e4
+function removePass(t, p) {
+  if (!t.pass || !t.pass.includes(p)) return;
+  if (t.pass.length === 1) { clearPass(t, `${josa(passName(p), '\uc744/\ub97c')} \ube90\uc2b5\ub2c8\ub2e4`); return; }
+  t.pass = t.pass.filter(x => x !== p);
+  if (canPass(t)) passRoute(t);
+  else { passMarks(t); if (S.screen === 'preview') renderSheet(true); }
+}
+// \uc544\ub798 \ubaa9\ub85d \uc704 \u2018\uc9c0\ub098\ub294 \uacf3\u2019 \uce78
+function passPanel(t) {
+  const n = t.pass.length;
+  let k = 0;
+  const what = t.passBusy ? (n > 1 ? '\ubaa8\ub450 \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38\uc744 \ucc3e\ub294 \uc911\u2026' : '\uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38\uc744 \ucc3e\ub294 \uc911\u2026')
+    : t.passErr || (n > 1 ? '\ubaa8\ub450 \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38 \u00b7 \uac00\uae4c\uc6b4 \ucc28\ub840\ub85c' : '\uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38');
+  return h('div', { class: 'pass', role: 'group', 'aria-label': '\uc9c0\ub098\ub294 \uacf3' },
+    h('div', { class: 'pass__head' },
+      h('b', { text: `\uc9c0\ub098\ub294 \uacf3 ${n}\uacf3` }),
+      h('span', { class: 'pass__what' + (t.passErr ? ' is-err' : ''), 'aria-live': 'polite' }, t.passBusy ? h('span', { class: 'spinner spinner--sm' }) : null, what),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPassClear', onclick: () => clearPass(t), text: '\ucd08\uae30\ud654' })),
+    h('div', { class: 'pass__list' }, ...t.pass.map(p => h('span', { class: 'pass__chip' + (p.wait ? ' is-wait' : '') },
+      h('span', { class: 'pass__n num', text: p.wait ? '' : String(++k) }),
+      h('span', { class: 'pass__name', text: p.wait ? '\ucc3e\ub294 \uc911' : passName(p) }),
+      h('button', { class: 'pass__x', type: 'button', 'aria-label': `${p.wait ? '\ucc3e\ub294 \uacf3' : passName(p)} \ube7c\uae30`, svg: ic('close', 16), onclick: () => removePass(t, p) })))));
 }
 
 function fuelCost(m) { return m / 1000 / Math.max(1, store.settings.fuelEff) * store.settings.fuelPrice; }
@@ -4756,6 +4885,8 @@ function previewSheet() {
         r.follow ? h('span', { class: 'rcard__follow num', text: followText(r) }) : null));
     });
     out.push(list);
+    // \uc9c0\ub098\ub294 \uacf3 \uce78: \ubaa9\ub85d \ubc14\ub85c \uc544\ub798(\uc9c0\ub098\ub294 \uae38 \uce74\ub4dc\ub294 \ubaa9\ub85d \ub05d\uc5d0 \ubd99\uc73c\ubbc0\ub85c \uadf8 \uce74\ub4dc\uc640 \ud568\uaed8 \ubcf4\uc778\ub2e4)
+    if (t.pass && t.pass.length) out.push(passPanel(t));
     // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub97c \uc774\uc5b4\uc11c \ucc3e\ub294 \uc911\u00b7\ucc3e\uc9c0 \ubabb\ud568
     if (t.favWait && t.favWait.length) out.push(h('p', { class: 'favwait', 'aria-live': 'polite' }, h('span', { class: 'spinner spinner--sm' }), `\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \u2018${t.favWait[0]}\u2019\ub3c4 \ucc3e\ub294 \uc911\u2026`));
     if (t.favMiss && t.favMiss.length && !(t.favWait && t.favWait.length)) out.push(h('p', { class: 'favwait', text: `\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \u2018${t.favMiss.join('\u2019\u00b7\u2018')}\u2019\ub97c \ub530\ub77c\uac00\ub294 \uae38\uc740 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.` }));
@@ -4764,7 +4895,7 @@ function previewSheet() {
     const fr = t.follow && t.routes.find(x => x.follow);
     if (fr) notes.push(`\uae30\ub85d\ud55c \uae38 \uc704 ${fr.follow.vias}\uacf3\uc744 \uc9c0\ub098\ub3c4\ub85d \ucc3e\uc558\uc2b5\ub2c8\ub2e4${fr.follow.join > 300 ? `(\uc9c0\uae08 \uc704\uce58\uc5d0\uc11c \uae30\ub85d\ud55c \uae38\uae4c\uc9c0 ${fmtDistStr(fr.follow.join)})` : ''}. \uacf5\uc0ac\u00b7\ud1b5\uc81c\ub85c \uae38\uc774 \ubc14\ub010 \uacf3\uc740 \ub2e4\ub974\uac8c \ub098\uc62c \uc218 \uc788\uace0, \uc548\ub0b4 \uc911 \ubc97\uc5b4\ub098\uba74 \uae30\ub85d\ud55c \uae38\ub85c \ub418\ub3cc\uc544\uac00\uac8c \ub2e4\uc2dc \ucc3e\uc2b5\ub2c8\ub2e4.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '\uae30\ub85d\ud55c \uae38\uacfc \ub2e4\ub978 \uacf3\uc774 \uc788\uc2b5\ub2c8\ub2e4. \uc9c0\ub3c4\uc5d0 \ud68c\uc0c9\uc73c\ub85c \ubcf4\uc774\ub294 \uac83\uc774 \uae30\ub85d\ud55c \uae38\uc785\ub2c8\ub2e4.' }));
-    if (canVia(t)) notes.push('\uc9c0\ub3c4\uc5d0\uc11c \uae38\uc744 \uae38\uac8c \ub204\ub974\uba74(PC\ub294 \uc624\ub978\ucabd \ud074\ub9ad) \uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \uae38\ub3c4 \ucc3e\uc544 \ubaa9\ub85d\uc5d0 \ub123\uc2b5\ub2c8\ub2e4. \uace0\uc18d\ub3c4\ub85c\u00b7\ud070\uae38 \uacc1\uc744 \ub204\ub974\uba74 \uadf8 \uae38\uc744 \ud0d1\ub2c8\ub2e4.');
+    if (canPass(t)) notes.push('\uc9c0\ub3c4\uc5d0\uc11c \uae38\uc744 \uae38\uac8c \ub204\ub974\uba74(PC\ub294 \uc624\ub978\ucabd \ud074\ub9ad) \uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \uacf3\uc73c\ub85c \ub123\uc2b5\ub2c8\ub2e4. \uc5ec\ub7ec \uacf3\uc744 \ub204\ub974\uba74 \ubaa8\ub450 \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38\uc744 \ucc3e\uc544 \ubaa9\ub85d\uc5d0 \ub123\uace0(\uac00\uae4c\uc6b4 \ucc28\ub840\ub85c), \u2018\ucd08\uae30\ud654\u2019\ub85c \uc9c0\uc6c1\ub2c8\ub2e4. \uace0\uc18d\ub3c4\ub85c\u00b7\ud070\uae38 \uacc1\uc744 \ub204\ub974\uba74 \uadf8 \uae38\uc744 \ud0d1\ub2c8\ub2e4.');
     if (!t.follow && !t.stops.length) notes.push('\uc548\ub0b4 \uc911 \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \uace0\ub978 \uacbd\ub85c\ub85c \ub418\ub3cc\uc544\uac00\uac8c \ub2e4\uc2dc \ucc3e\uc2b5\ub2c8\ub2e4(2.5 km \ub118\uac8c \ubc97\uc5b4\ub0ac\uac70\ub098 \ub418\ub3cc\uc544\uac00\ub294 \ub370 \ud6e8\uc52c \uc624\ub798 \uac78\ub9ac\uba74 \uc0c8 \uacbd\ub85c).');
     if (walk) notes.push(`\uac77\ub294 \uc2dc\uac04\uc740 \uc2dc\uc18d ${WALK_KMH}km\ub85c \uacc4\uc0b0\ud588\uc2b5\ub2c8\ub2e4. \ubcf4\ub3c4\u00b7\ud6a1\ub2e8\ubcf4\ub3c4 \uc790\ub8cc\uac00 \uc5c6\ub294 \uacf3\uc740 \ucc28\ub3c4 \uc606\uc73c\ub85c \uc548\ub0b4\ud560 \uc218 \uc788\uc73c\ub2c8 \uc2e4\uc81c \uae38\uc744 \ubcf4\uba70 \uac78\uc73c\uc138\uc694.`);
     else if (ef.n || nRoads) notes.push(`\ub3c4\ucc29 \uc2dc\uac04\uc740 \ub0b4 \uc8fc\ud589 \uae30\ub85d\uc73c\ub85c \ubcf4\uc815\ud588\uc2b5\ub2c8\ub2e4${ef.n ? `(\uc804\uccb4 \u00d7${ef.k.toFixed(2)}, ${ef.n}\ud68c${ef.band ? ', ' + BAND_KO[ef.band] : ''})` : ''}${nRoads ? ` \u00b7 \ub3c4\ub85c\ubcc4 \ud559\uc2b5 ${nRoads}\uac74` : ''}.`);
@@ -5783,7 +5914,7 @@ function startFollow({ track, dest, name, mode = 'car', favId = null, tripId = n
   const d = cleanPlace({ name: dest.name || '\ub3c4\ucc29\uc9c0', addr: dest.addr || '', lat: dest.lat, lon: dest.lon });
   if (!d || !track || track.length < 2) return;
   S.tripView = null;
-  S.trip = { origin: null, stops: [], dest: d, mode, pref: 'fast', routes: [], sel: 0, loading: false, err: '', warn: '',
+  S.trip = { origin: null, stops: [], dest: d, mode, pref: 'fast', routes: [], sel: 0, loading: false, err: '', warn: '', pass: [],
     follow: { track, name, favId, tripId, from } };
   S.pick = null; S.results = null;
   go('preview');
@@ -6108,11 +6239,13 @@ function bindUI() {
   // \uc9c0\ub3c4 \uae38\uac8c \ub204\ub974\uae30 / \uc624\ub978\ucabd \ud074\ub9ad \u2192 \uadf8 \uc704\uce58 \uc7a5\uc18c \uce74\ub4dc
   MV.onLongPress = async ll => {
     if (S.screen === 'guide') return;
-    // \ucc28\ub7c9 \uacbd\ub85c \ud654\uba74: \uae38\uac8c \ub204\ub978 \uacf3\uc744 \uc9c0\ub098\ub294 \uae38\uc744 \ucc3e\uc744\uc9c0, \uc608\uc804\ucc98\ub7fc \uadf8\uacf3 \uc7a5\uc18c \uce74\ub4dc\ub97c \ubcfc\uc9c0
+    // \ucc28\ub7c9 \uacbd\ub85c \ud654\uba74: \uae38\uac8c \ub204\ub978 \uacf3\uc744 \uc9c0\ub098\ub294 \uacf3\uc73c\ub85c \ub123\uc744\uc9c0, \uc608\uc804\ucc98\ub7fc \uadf8\uacf3 \uc7a5\uc18c \uce74\ub4dc\ub97c \ubcfc\uc9c0.
+    // \uc774\ubbf8 \ub123\uc740 \uacf3\uc774 \uc788\uc73c\uba74 \ubb3b\uc9c0 \uc54a\uace0 \ud558\ub098 \ub354 \ub123\ub294\ub2e4(\uadf8\uacf3\ub4e4\uc744 \ubaa8\ub450 \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38)
     const t = S.trip;
-    if (S.screen === 'preview' && canVia(t)) {
-      const a = await ask('\uae38\uac8c \ub204\ub978 \uacf3\uc744 \uc9c0\ub098\uac00\ub294 \uae38\uc744 \ucc3e\uc744\uae4c\uc694? (\uc608: \uadf8 \uace0\uc18d\ub3c4\ub85c\ub97c \ud0c0\ub294 \uae38)', { ok: '\uc9c0\ub098\ub294 \uae38 \ucc3e\uae30', alt: '\uc7a5\uc18c \ubcf4\uae30' });
-      if (a === true) { viaRoute(t, ll); return; }
+    if (S.screen === 'preview' && canPass(t)) {
+      if (t.pass && t.pass.length) { addPass(t, ll); return; }
+      const a = await ask('\uae38\uac8c \ub204\ub978 \uacf3\uc744 \uc9c0\ub098\uac00\ub294 \uae38\uc744 \ucc3e\uc744\uae4c\uc694? \uc5ec\ub7ec \uacf3\uc744 \ub204\ub974\uba74 \uadf8\uacf3\ub4e4\uc744 \ubaa8\ub450 \uc9c0\ub098\ub294 \ucd5c\ub2e8\uac70\ub9ac \uae38\uc744 \ucc3e\uc2b5\ub2c8\ub2e4. (\uc608: \uadf8 \uace0\uc18d\ub3c4\ub85c\ub97c \ud0c0\ub294 \uae38)', { ok: '\uc9c0\ub098\ub294 \uacf3 \ub123\uae30', alt: '\uc7a5\uc18c \ubcf4\uae30' });
+      if (a === true) { if (S.trip === t && canPass(t)) addPass(t, ll); return; }
       if (a !== 'alt') return;
     }
     const p0 = { name: '\uc120\ud0dd\ud55c \uc704\uce58', addr: '\uc8fc\uc18c\ub97c \ucc3e\ub294 \uc911\u2026', lat: ll.lat, lon: ll.lng, cat: '' };

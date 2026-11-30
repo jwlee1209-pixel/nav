@@ -205,7 +205,7 @@ function startFollow({ track, dest, name, mode = 'car', favId = null, tripId = n
   const d = cleanPlace({ name: dest.name || '도착지', addr: dest.addr || '', lat: dest.lat, lon: dest.lon });
   if (!d || !track || track.length < 2) return;
   S.tripView = null;
-  S.trip = { origin: null, stops: [], dest: d, mode, pref: 'fast', routes: [], sel: 0, loading: false, err: '', warn: '',
+  S.trip = { origin: null, stops: [], dest: d, mode, pref: 'fast', routes: [], sel: 0, loading: false, err: '', warn: '', pass: [],
     follow: { track, name, favId, tripId, from } };
   S.pick = null; S.results = null;
   go('preview');

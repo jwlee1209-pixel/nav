@@ -194,6 +194,36 @@ function throughPoints(track, max = FOLLOW_MAX) {
   return pts.map(x => { const a = pointAt(track, cum, x.d); return { lon: a.p[0], lat: a.p[1], h: a.brg, d: x.d }; });
 }
 
+// ── 지나는 곳(v3.7, 지도를 길게 눌러 넣은 곳들) 차례 ──
+// 출발 → 넣은 곳을 한 번씩 → 도착의 직선거리 합이 가장 짧은 차례(Held–Karp: 10곳이면 1만 번 남짓 견줌).
+// 넣은 차례가 아니라 가까운 차례로 지나야 모두 지나는 길이 가장 짧다. 같으면 앞의 차례
+function passOrder(start, pts, end) {
+  const n = pts.length;
+  if (n < 2) return pts.map((_, i) => i);
+  const P = pts.map(p => [+p.lon, +p.lat]);
+  const d0 = P.map(p => hav([+start.lon, +start.lat], p)), d1 = P.map(p => hav(p, [+end.lon, +end.lat]));
+  const dd = P.map(a => P.map(b => hav(a, b)));
+  const N = 1 << n;
+  const dp = new Float64Array(N * n).fill(Infinity), from = new Int8Array(N * n).fill(-1);
+  for (let j = 0; j < n; j++) dp[(1 << j) * n + j] = d0[j];
+  for (let m = 1; m < N; m++) {
+    for (let j = 0; j < n; j++) {
+      const c = dp[m * n + j];
+      if (!(m & (1 << j)) || c === Infinity) continue;
+      for (let k = 0; k < n; k++) {
+        if (m & (1 << k)) continue;
+        const m2 = m | (1 << k), v = c + dd[j][k];
+        if (v < dp[m2 * n + k]) { dp[m2 * n + k] = v; from[m2 * n + k] = j; }
+      }
+    }
+  }
+  let best = Infinity, last = 0;
+  for (let j = 0; j < n; j++) { const v = dp[(N - 1) * n + j] + d1[j]; if (v < best) { best = v; last = j; } }
+  const order = [];
+  for (let m = N - 1, j = last; j >= 0;) { order.push(j); const pj = from[m * n + j]; m &= ~(1 << j); j = pj; }
+  return order.reverse();
+}
+
 // 지점: 출발(지금 위치) → 지나는 점들 → 도착
 async function alongRequest(start, vias, dest, mode, heading, signal, withHeading = true) {
   const walk = mode === 'walk';

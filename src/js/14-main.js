@@ -60,11 +60,13 @@ function bindUI() {
   // 지도 길게 누르기 / 오른쪽 클릭 → 그 위치 장소 카드
   MV.onLongPress = async ll => {
     if (S.screen === 'guide') return;
-    // 차량 경로 화면: 길게 누른 곳을 지나는 길을 찾을지, 예전처럼 그곳 장소 카드를 볼지
+    // 차량 경로 화면: 길게 누른 곳을 지나는 곳으로 넣을지, 예전처럼 그곳 장소 카드를 볼지.
+    // 이미 넣은 곳이 있으면 묻지 않고 하나 더 넣는다(그곳들을 모두 지나는 최단거리 길)
     const t = S.trip;
-    if (S.screen === 'preview' && canVia(t)) {
-      const a = await ask('길게 누른 곳을 지나가는 길을 찾을까요? (예: 그 고속도로를 타는 길)', { ok: '지나는 길 찾기', alt: '장소 보기' });
-      if (a === true) { viaRoute(t, ll); return; }
+    if (S.screen === 'preview' && canPass(t)) {
+      if (t.pass && t.pass.length) { addPass(t, ll); return; }
+      const a = await ask('길게 누른 곳을 지나가는 길을 찾을까요? 여러 곳을 누르면 그곳들을 모두 지나는 최단거리 길을 찾습니다. (예: 그 고속도로를 타는 길)', { ok: '지나는 곳 넣기', alt: '장소 보기' });
+      if (a === true) { if (S.trip === t && canPass(t)) addPass(t, ll); return; }
       if (a !== 'alt') return;
     }
     const p0 = { name: '선택한 위치', addr: '주소를 찾는 중…', lat: ll.lat, lon: ll.lng, cat: '' };

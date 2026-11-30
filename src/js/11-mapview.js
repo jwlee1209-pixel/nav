@@ -1,7 +1,7 @@
 // ───────────────────────── 지도 화면 ─────────────────────────
 const MV = {
   map: null, theme: 'day', loaded: false,
-  marks: { dest: null, origin: null, stops: [], place: null },
+  marks: { dest: null, origin: null, stops: [], pass: [], place: null },
   veh: null, vehEl: null, vehPos: null, vehHdg: 0,
   follow: false, guideCam: false, headingUp: true, tilt: true,
   anim: null, zoomNow: 16.5, pad: { top: 0, bottom: 0, left: 0, right: 0 },
@@ -174,13 +174,16 @@ const MV = {
 
   pin(kind, lonlat, label) {
     const el = h('div', { class: 'pin pin--' + kind, 'aria-hidden': 'true' }, label ? h('span', { text: label }) : null);
-    return new maplibregl.Marker({ element: el, anchor: kind === 'origin' || kind === 'stop' || kind === 'via' ? 'center' : 'bottom' }).setLngLat(lonlat).addTo(this.map);
+    return new maplibregl.Marker({ element: el, anchor: kind === 'origin' || kind === 'stop' || kind === 'via' || kind === 'pass' ? 'center' : 'bottom' }).setLngLat(lonlat).addTo(this.map);
   },
-  setTripMarks(origin, stops, dest) {
+  // pass: 지도를 길게 눌러 넣은 ‘지나는 곳’ — 지나는 차례 번호(찾는 중인 곳은 번호 없이 흐린 고리)
+  setTripMarks(origin, stops, dest, pass = []) {
     const m = this.marks;
-    if (m.origin) m.origin.remove(); if (m.dest) m.dest.remove(); m.stops.forEach(x => x.remove());
+    if (m.origin) m.origin.remove(); if (m.dest) m.dest.remove(); m.stops.forEach(x => x.remove()); (m.pass || []).forEach(x => x.remove());
     m.origin = origin ? this.pin('origin', [origin.lon, origin.lat]) : null;
     m.stops = (stops || []).map((s, i) => this.pin('stop', [s.lon, s.lat], String(i + 1)));
+    let k = 0;
+    m.pass = (pass || []).map(p => this.pin(p.wait ? 'via' : 'pass', [p.lon, p.lat], p.wait ? '' : String(++k)));
     m.dest = dest ? this.pin('dest', [dest.lon, dest.lat]) : null;
   },
   setPlaceMark(p) {
