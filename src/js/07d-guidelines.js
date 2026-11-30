@@ -154,9 +154,16 @@ function attachGuideLines(steps) {
     let rows = [];
     const named = grp.map(t => t.exitName).find(Boolean);
     if (named) rows = rowsOf(glFac(named), /분기점|JCT?$/i.test(named.replace(/\s/g, '')) ? 'J' : cat);
+    const fB = rB && idx.get(rB);
+    const pair = rB ? [...facs.keys()].filter(f => facs.get(f).J.length && fB && fB.has(f) && fB.get(f).J.length) : [];
+    if (!rows.length && pair.length === 1) rows = facs.get(pair[0]).J;
+    // 나들목·분기점 자리(한국도로공사 위치 자료): 첫 갈래에서 가장 가까운 같은 노선의 나들목(I)·분기점(J)
+    if (!rows.length && typeof facNearestIc === 'function') {
+      const ic = facNearestIc(rA, s.loc, cat), e = ic && facs.get(ic.fac);
+      if (e) rows = e[cat];          // 구분까지 같아야(같은 이름의 나들목·분기점이 따로 있다: 청주 나들목 ≠ 청주 분기점)
+    }
     if (!rows.length && rB) {
-      const fB = idx.get(rB);
-      let cand = [...facs.keys()].filter(f => facs.get(f).J.length && fB && fB.has(f) && fB.get(f).J.length);
+      let cand = pair;
       if (cand.length !== 1) {
         // 두 노선 자료에 함께 나오는 분기점이 여럿이면 그 가운데, 없으면(rB 쪽 자료가 없는 분기점) rA 에만 나오는 분기점
         // 가운데 길바닥 글자가 이정표 방면과 맞는 곳이 하나뿐일 때. 다른 노선 자료에도 나오는 분기점은 그 노선과 만나는 곳이라 뺀다

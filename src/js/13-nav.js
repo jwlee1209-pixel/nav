@@ -143,6 +143,16 @@ async function startNav(sim) {
 function setNavCams(route) {
   const n = S.nav;
   if (!n) return;
+  // 휴게소·졸음쉼터·요금소(차량만). 카메라 자료가 늦게 와서 다시 불러도 같은 경로면 그대로(이미 말한 것을 또 말하지 않게)
+  if (n.facFor !== route) {
+    n.facFor = route;
+    n.facs = n.mode === 'walk' ? [] : (route.facs || (route.facs = facsForRoute(route)));
+    const said = n.facGuide ? n.facGuide.said : null;      // 다시 찾은 경로에서도 이미 알린 휴게소는 다시 말하지 않는다
+    n.facGuide = n.facs.length ? new FacGuide(n.facs, { speak: (txt, o) => navSay(txt, o), settings: () => store.settings }) : null;
+    if (n.facGuide && said) n.facGuide.said = said;
+    MV.setFacRoute(n.facs);
+    renderFac(null);
+  }
   if (n.mode === 'walk') { n.cams = []; n.camGuide = null; MV.setCams([]); return; }   // 단속 카메라는 차량만
   n.cams = route.cams || (CamDB.ready ? camsForRoute(route, { signal: store.settings.camSignal }) : []);
   n.camGuide = new CamGuide(n.cams, { speak: (txt, o) => navSay(txt, o), settings: () => store.settings });
@@ -168,6 +178,49 @@ function renderCam(cs) {
     $('#camDist').textContent = fmtDistStr(Math.max(0, cs.ahead.dist)) + ' 앞';
   }
   box.hidden = false;
+}
+
+// 다음 휴게소(아래 오른쪽 작은 칸): 휴게소가 40 km 안에 있거나, 졸음쉼터가 그보다 가까우면 그것도 한 줄
+function renderFac(fs) {
+  const box = $('#facbox'), app = $('#app');
+  const rest = fs && fs.rest && fs.rest.dist < 40000 ? fs.rest : null;
+  const sleep = fs && fs.sleep && fs.sleep.dist < 15000 && (!rest || fs.sleep.dist < rest.dist) ? fs.sleep : null;
+  const top = rest || sleep;
+  if (!top) { if (!box.hidden) { box.hidden = true; app.classList.remove('facon'); } return; }
+  const key = top.f.id + ':' + Math.round(top.dist / 100) + ':' + (rest && sleep ? sleep.f.id + Math.round(sleep.dist / 100) : '');
+  if (box.dataset.k === key && !box.hidden) return;
+  box.dataset.k = key;
+  const line = (x, main) => h('span', { class: main ? 'facbox__main' : 'facbox__sub' },
+    h('b', { text: x.f.label }), h('span', { class: 'num', text: fmtDistStr(Math.max(0, x.dist)) }));
+  box.replaceChildren(h('span', { class: 'facbox__ic facbox__ic--' + top.f.k, svg: ic(top.f.k === 'rest' ? 'cup' : 'zz', 20) }),
+    h('span', { class: 'facbox__txt' }, line(top, true), rest && sleep ? line(sleep, false) : null));
+  box.setAttribute('aria-label', `다음 ${top.f.label} ${fmtDistStr(Math.max(0, top.dist))} 앞 — 눌러서 앞으로 지날 휴게소 보기`);
+  if (box.hidden) { box.hidden = false; app.classList.add('facon'); }
+}
+// 앞으로 지날 휴게소·졸음쉼터 목록(거리·도착 예상 시각·편의시설)
+function openFacList() {
+  const n = S.nav;
+  if (!n || !n.facGuide || !n.lastSt) return;
+  const st = n.lastSt, d = st.d, list = n.facGuide.ahead(d, 8);
+  if (!list.length) return;
+  const v = st.rem > 0 && st.remDur > 0 ? st.rem / st.remDur : 25;        // 남은 길의 평균 속도로 어림
+  const box = $('#dialog');
+  const close = () => { box.hidden = true; box.replaceChildren(); };
+  box.replaceChildren(h('div', { class: 'dialog__box faclist', role: 'dialog', 'aria-modal': 'true', 'aria-label': '앞으로 지날 휴게소' },
+    h('h3', { text: '앞으로 지날 휴게소·졸음쉼터' }),
+    h('ul', null, ...list.map(f => {
+      const dist = f.at - d, eta = Date.now() + dist / v * 1000;
+      const extra = f.k === 'rest' ? facFlags(f) : [f.toilet ? '화장실' : '', f.park ? `주차 ${f.park}면` : ''].filter(Boolean);
+      return h('li', { class: 'faclist__row' },
+        h('span', { class: 'facbox__ic facbox__ic--' + f.k, svg: ic(f.k === 'rest' ? 'cup' : 'zz', 18) }),
+        h('span', { class: 'faclist__txt' },
+          h('b', { text: f.label + (f.toward && f.toward !== '양방향' ? ` (${f.toward} 방향)` : '') }),
+          h('span', { text: [`${fmtDistStr(dist)} · ${fmtClock(eta)} 도착`, ...extra].join(' · ') })));
+    })),
+    h('p', { class: 'muted faclist__src', text: `한국도로공사 자료(휴게소 ${FAC_DATA.date.rest} · 졸음쉼터 ${FAC_DATA.date.sleep} 기준)` }),
+    h('div', { class: 'dialog__btns' }, h('button', { class: 'btn btn--primary', type: 'button', text: '닫기', onclick: close }))));
+  box.hidden = false;
+  box.onclick = e => { if (e.target === box) close(); };
 }
 
 // 안내 음성. 빠른 모의 주행(×10 이상)에서는 밀린 말을 버리고 새 말부터 — 말이 화면보다 한참 늦게 나오지 않게
@@ -230,6 +283,10 @@ function showNav(n, st, fix) {
     const cs = n.camGuide.update(st.d, st.speed, (fix && fix.t) || Date.now(), !!st.est);
     renderCam(cs);
     if (n.camGuide.k !== n.camK) { n.camK = n.camGuide.k; MV.setCams(n.cams.slice(n.camGuide.k)); }
+  }
+  if (n.facGuide) {
+    renderFac(n.facGuide.update(st.d, st.speed));
+    if (n.facGuide.k !== n.facK) { n.facK = n.facGuide.k; MV.setFacRoute(n.facs.slice(n.facGuide.k)); }
   }
   const kmh = st.speed * 3.6;
   let z = kmh < 20 ? 17.3 : kmh < 50 ? 17.3 - (kmh - 20) / 30 * 0.7 : kmh < 90 ? 16.6 - (kmh - 50) / 40 * 0.9 : 15.5;
@@ -388,6 +445,7 @@ function finishNav(arrived) {
   }
   S.nav = null; S.trip = null;
   $('#cambox').hidden = true; $('#speed').classList.remove('over');
+  renderFac(null);
   delete $('#app').dataset.mode; MV.pitch3d = 52;
   exitFull();
   MV.stopGuideCam();
@@ -472,6 +530,10 @@ function openSettings() {
       row('신호 단속 카메라도 안내', '끄면 과속·구간단속 카메라만 안내합니다(다음 경로부터)', sw(st.camSignal, v => setS('camSignal', v), '신호 단속 카메라 안내')),
       row('제한속도 초과 경고', '카메라 앞·구간단속 중 제한속도를 넘으면 속도 표시가 빨개지고 음성으로 알립니다', sw(st.overWarn, v => setS('overWarn', v), '제한속도 초과 경고')),
       row('카메라 자료', CamDB.ready ? `${CamDB.n.toLocaleString('ko-KR')}대 · ${CamDB.date || ''} 기준 · 반년마다 갱신되는 공공 자료라 새로 생긴 카메라와 이동식 단속은 빠질 수 있습니다` : CamDB.err ? (isLocalFile() ? '파일로 열면 카메라 자료를 쓸 수 없습니다. 앱 주소로 여세요.' : '카메라 자료를 불러오지 못했습니다. 인터넷 연결을 확인하세요.') : '불러오는 중…', h('span'))),
+    h('section', { class: 'group' }, h('h2', { text: '휴게소·요금소' }),
+      row('휴게소·졸음쉼터 안내', '고속도로에서 휴게소는 2km, 졸음쉼터는 1km 앞에서 알려 줍니다. 안내 화면 오른쪽 아래에 다음 휴게소가 나옵니다', sw(st.restVoice, v => setS('restVoice', v), '휴게소·졸음쉼터 안내')),
+      row('요금소 안내', '나들목 요금소 앞에서 알려 줍니다. 하이패스: ‘하이패스는 파란색 유도선을 따라 가세요’ · 일반 차로: 파란색(하이패스) 차로를 피하도록', seg([['hipass', '하이패스'], ['cash', '일반 차로'], ['off', '끄기']], st.tollGuide, k => setS('tollGuide', k), '요금소 안내')),
+      row('자료', `휴게소 ${FAC_DATA.rest.length}곳(${FAC_DATA.date.rest}) · 졸음쉼터 ${FAC_DATA.sleep.length}곳(${FAC_DATA.date.sleep}) · 요금소 차로 유도선 ${new Set(GL_DATA.toll.map(x => x[0] + x[1])).size}곳(${GL_DATA.date}) — 한국도로공사 공공 자료라 새로 생긴 곳은 빠질 수 있습니다`, h('span'))),
     h('section', { class: 'group' }, h('h2', { text: '화면' }),
       row('지도 밝기', '자동: 해가 지면 야간 지도로 바꿉니다', seg([['auto', '자동'], ['day', '주간'], ['night', '야간']], st.theme, k => { setS('theme', k); applyTheme(); }, '지도 밝기')),
       row('안내 중 지도 방향', null, seg([['1', '진행 방향 위'], ['0', '북쪽 위']], st.headingUp ? '1' : '0', k => { setS('headingUp', k === '1'); MV.headingUp = k === '1'; }, '지도 방향')),
@@ -502,6 +564,7 @@ function openSettings() {
       h('p', null, '검색: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' · Nominatim — ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim 이용 정책' }), '(자동완성 금지, 초당 1회 이하, 결과 저장 후 재사용)을 지키도록 검색 버튼을 눌렀을 때만 요청하고 결과를 이 기기에 7일간 보관합니다.'),
       h('p', null, '주소·건물 검색(인증키를 넣은 경우): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '브이월드(국토교통부 공간정보 오픈플랫폼)' }), ' 검색·지오코더 API'),
       h('p', null, '단속 카메라: 경찰청·지방자치단체 「전국무인교통단속카메라표준데이터」(', h('a', { href: 'https://www.data.go.kr/data/15028200/standard.do', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ')'),
+      h('p', null, '노면 색깔 유도선·휴게소·졸음쉼터·나들목 위치: 한국도로공사 「노면색깔유도선 현황」·「전국휴게소정보표준데이터」·「전국졸음쉼터표준데이터」(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ') · 「고속도로 출입시설 위치정보」(', h('a', { href: 'https://data.ex.co.kr', target: '_blank', rel: 'noopener', text: '고속도로 공공데이터 포털' }), ')'),
       h('p', null, '실시간 교통 정보와 이동식 단속 정보는 없습니다. 안내는 참고용이며 실제 도로 표지와 교통 법규를 따르세요. 운전 중에는 화면을 조작하지 마세요.')),
   ]);
 }

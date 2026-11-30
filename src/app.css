@@ -215,6 +215,28 @@ svg { display: block; flex: none; }
 .speed.over span { color: rgba(255,255,255,.85); }
 @keyframes overblink { 50% { background: #8E1B1B; } }
 #app:not([data-screen="guide"]) .cambox { display: none; }
+/* 다음 휴게소(오른쪽 아래): 누르면 앞으로 지날 휴게소 목록. 보이면 ‘현위치로’ 단추는 그 위로 */
+.facbox { position: absolute; z-index: 6; right: var(--sr); bottom: calc(var(--gbar-h, 0px) + var(--sb) + 14px); display: flex; align-items: center; gap: 8px; max-width: min(58vw, 260px); padding: 6px 12px 6px 6px; border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); text-align: left; }
+.facbox[hidden] { display: none; }
+.facbox__ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff; background: #0B7A55; }
+.facbox__ic--sleep { background: #4F55C4; }
+.facbox__txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.facbox__main, .facbox__sub { display: flex; gap: 6px; align-items: baseline; min-width: 0; white-space: nowrap; }
+.facbox__main b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.facbox__main .num { font-size: 14px; font-weight: 800; color: var(--accent); }
+.facbox__sub { font-size: 12.5px; color: var(--text-2); }
+.facbox__sub b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.facbox__sub .num { font-weight: 700; }
+#app.facon .recenter { bottom: calc(var(--gbar-h, 0px) + var(--sb) + 72px); }
+#app:not([data-screen="guide"]) .facbox { display: none; }
+.faclist h3 { margin: 0 0 10px; font-size: 17px; }
+.faclist ul { list-style: none; margin: 0 0 8px; padding: 0; max-height: 52vh; overflow-y: auto; }
+.faclist__row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.faclist__row:last-child { border-bottom: 0; }
+.faclist__txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.faclist__txt b { font-size: 15px; }
+.faclist__txt span { font-size: 13px; color: var(--text-2); }
+.dialog__box .faclist__src { font-size: 12.5px; font-weight: 500; margin: 0 0 12px; color: var(--text-3); }
 
 /* 안내 중: 아래 막대 */
 .gbar { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; background: var(--surface); box-shadow: 0 -6px 24px rgba(0, 0, 0, .18); border-radius: 20px 20px 0 0; padding: 12px var(--sr) calc(12px + var(--sb)) var(--sl); display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
@@ -318,6 +340,8 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
   .speed { left: calc(16px + var(--col) + 16px); bottom: 16px; }
   .cambox { left: calc(16px + var(--col) + 92px); bottom: 20px; }
   .recenter { bottom: 16px; }
+  .facbox { bottom: 16px; }
+  #app.facon .recenter { bottom: 74px; }
   .fabs { bottom: 24px; }
   .maplibregl-ctrl-bottom-left { left: calc(var(--col) + 40px); bottom: 0; }
   #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { bottom: 0; left: calc(var(--col) + 100px); }
@@ -353,6 +377,9 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
   .caption { top: calc(var(--st) + 8px); left: calc(var(--sl) + var(--lcol) + (100% - var(--lcol) - var(--sl)) / 2); max-width: calc(100% - var(--lcol) - 80px); font-size: 13px; }
   .banner, [data-screen="guide"] .banner { left: calc(var(--sl) + var(--lcol) + 12px); right: var(--sr); width: auto; top: calc(var(--st) + 52px); padding: 8px 12px; font-size: 13.5px; }
   .recenter { bottom: calc(10px + var(--sb)); }
+  .facbox { bottom: calc(10px + var(--sb)); max-width: min(34vw, 240px); padding: 4px 10px 4px 4px; }
+  .facbox__ic { width: 30px; height: 30px; }
+  #app.facon .recenter { bottom: calc(10px + var(--sb) + 56px); }
   #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { left: calc(var(--sl) + var(--lcol) + 6px); bottom: calc(72px + var(--sb)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

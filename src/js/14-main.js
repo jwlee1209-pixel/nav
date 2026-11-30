@@ -38,6 +38,7 @@ function bindUI() {
     } else { MV.follow = false; S.followHome = false; S.mapMoved = true; $('#btnLocate').setAttribute('aria-pressed', 'false'); }
   };
   $('#btnRecenter').onclick = () => { MV.follow = true; MV.padDirty = true; $('#btnRecenter').hidden = true; };
+  $('#facbox').onclick = openFacList;
   $('#gOverview').onclick = () => {
     const n = S.nav; if (!n) return;
     MV.follow = false; $('#btnRecenter').hidden = false;

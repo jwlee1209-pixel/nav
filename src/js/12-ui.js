@@ -30,6 +30,8 @@ const IC = {
   addhome: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 8.5v6M9 11.5h6"/>',
   route: '<circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="5.5" r="2.2"/><path d="M8.3 18.5H15a3.2 3.2 0 0 0 0-6.4H9a3.2 3.2 0 0 1 0-6.4h6.7"/>',
   chevdown: '<path d="m6 9.5 6 6 6-6"/>',
+  cup: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3.5c-.8 1 .8 2 0 3M12.5 3.5c-.8 1 .8 2 0 3"/>',
+  zz: '<path d="M4 9.5h6l-6 7h6"/><path d="M13.5 4.5h6l-6 7h6"/>',
 };
 const ic = (n, size = 22, fill = false) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -707,6 +709,7 @@ function applyRank(t) {
 function drawRoutes(t) {
   MV.setRoutes(t.routes, t.sel);
   MV.setCams(t.mode === 'walk' ? [] : t.routes[t.sel].cams);
+  MV.setFacRoute(t.mode === 'walk' ? [] : t.routes[t.sel].facs);
 }
 
 // 지도를 길게 눌러 그곳을 지나는 길을 찾을 수 있는가: 차량·경유지 없음·기록한 길 따라가기 아님·경로가 나온 뒤
@@ -860,8 +863,9 @@ function previewSheet() {
   return out;
 }
 
-// 경로마다 그 위에 있는 단속 카메라를 붙여 둔다(카메라 자료를 아직 못 받았으면 건너뜀)
+// 경로마다 그 위에 있는 단속 카메라(자료를 아직 못 받았으면 건너뜀)와 휴게소·졸음쉼터·요금소를 붙여 둔다
 function attachCams(routes) {
+  for (const r of routes) if (!r.facs) r.facs = facsForRoute(r);
   if (!CamDB.ready) return;
   for (const r of routes) if (!r.cams) r.cams = camsForRoute(r, { signal: store.settings.camSignal });
 }
@@ -871,7 +875,7 @@ function selectRoute(i) {
   const t = S.trip;
   if (!t || !t.routes[i]) return;
   t.sel = i; t.userSel = true;
-  if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i); MV.setCams(t.routes[i].cams); }
+  if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i); MV.setCams(t.routes[i].cams); MV.setFacRoute(t.routes[i].facs); }
   else drawRoutes(t);
   $$('.rcard').forEach((b, k) => { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); b.setAttribute('aria-checked', k === i ? 'true' : 'false'); });
 }

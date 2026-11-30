@@ -15,7 +15,12 @@ ALIAS = {
     '청주영덕': '당진영덕', '당진대전': '당진영덕', '당진청주': '당진영덕',
     '대구포항': '새만금포항', '익산장수': '새만금포항', '익산포항': '새만금포항',
     '부산포항': '동해', '구리포천': '세종포천', '대전통영': '통영대전', '88올림픽': '광주대구',
+    # 휴게소·졸음쉼터·나들목 위치 자료(tools/facilities.py)의 예전·구간 노선명
+    '청주상주': '당진영덕', '부산울산': '동해', '울산포항': '동해', '포항영덕': '동해', '밀양울산': '함양울산',
+    '광주광역시대구': '광주대구', '대전라남도부순환': '대전남부순환',
 }
+# 괄호 안이 실제 노선인 이름(괄호를 지우기 전에 바꾼다)
+PRE = {'중부선(대전통영)': '통영대전'}
 ROUTES = set()
 
 
@@ -30,8 +35,10 @@ def read(path):
 
 
 def road(name):
-    s = re.sub(r'\s|\(.*?\)', '', name or '')
-    s = s.replace('고속도로', '').replace('고속국도', '')
+    s = re.sub(r'\s', '', name or '')
+    s = PRE.get(s, s)
+    s = re.sub(r'\(.*?\)', '', s)
+    s = s.replace('고속도로', '').replace('고속국도', '').replace('선의지선', '지선').replace('선지선', '지선')
     if not s.endswith('지선'):
         s = re.sub(r'선$', '', s)
     return ALIAS.get(s, s)
@@ -63,6 +70,16 @@ def color(c):
     if '주황' in c:
         return '주황'
     return ''
+
+
+def colors(c):
+    """한 칸에 여러 색(요금소 차로: ‘청색, 주황색’)을 적은 것까지 모두: ‘파랑·주황’"""
+    out = []
+    for w in re.split(r'[,/()\s]+', c or ''):
+        k = color(w)
+        if k and k not in out:
+            out.append(k)
+    return '·'.join(out)
 
 
 def cat(s):
@@ -162,10 +179,20 @@ def main(cur_path, rep_path, date):
         return next(iter(got)) if len(got) == 1 else ('', '')
 
     rows, seen, skip = [], set(), 0
+    toll, tseen = [], set()
     for r in cur:
         c = cat(r['비고'])
         d = direction(r['방향'])
         form = (r['분기형태'] or '').strip()
+        # 요금소(영업소) 차로 유도선: 하이패스 청색·4.5톤 이상 화물차 주황 … — 들어갈 때(in)·나갈 때(out)·모름('')
+        if '영업소' in (r['비고'] or '') or '영업소' in form:
+            io_ = 'in' if '진입' in d else 'out' if ('진출' in d or '출구' in d) else ''
+            t = [road(r['노선명']), fac(r['시설물 명칭']), io_, colors(r['좌']), colors(r['우'])]
+            if (t[3] or t[4]) and json.dumps(t, ensure_ascii=False) not in tseen:
+                tseen.add(json.dumps(t, ensure_ascii=False))
+                toll.append(t)
+            skip += 1
+            continue
         cl, cr = color(r['좌']), color(r['우'])
         if not c or TOLL_DIR.match(d) or TOLL_FORM.search(form) or not (cl or cr):
             skip += 1
@@ -185,17 +212,19 @@ def main(cur_path, rep_path, date):
             seen.add(key)
             rows.append(row)
     rows.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
-    data = {'date': date, 'src': '한국도로공사 노면색깔유도선 현황·재도색 현황(노면문자)', 'alias': ALIAS, 'rows': rows}
+    toll.sort(key=lambda x: (x[0], x[1], x[2]))
+    data = {'date': date, 'src': '한국도로공사 노면색깔유도선 현황·재도색 현황(노면문자)', 'alias': ALIAS, 'rows': rows, 'toll': toll}
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'js', '07c-gldata.js')
     with open(out, 'w', encoding='utf-8') as f:
         f.write('// ───────────────────────── 노면 색깔 유도선 자료(만든 파일 — 손으로 고치지 않는다) ─────────────────────────\n')
         f.write('// tools/guidelines.py 가 한국도로공사 「노면색깔유도선 현황」·「재도색 현황」(공공데이터포털)에서 만든다.\n')
         f.write('// rows: [노선, 시설물, 구분(J 분기점·I 나들목), 방향, 왼쪽 색, 오른쪽 색, 왼쪽 글자, 오른쪽 글자]\n')
         f.write('//  — 노선·시설물은 줄인 이름(glRoad·glFac), 방향은 ‘,’로, 길바닥 글자는 낱말을 ‘/’로 잇는다\n')
+        f.write('// toll: [노선, 영업소, in 들어갈 때·out 나갈 때·\'\' 모름, 왼쪽 색들, 오른쪽 색들] — 요금소 차로 유도선(색은 ‘·’로)\n')
         f.write('const GL_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
     with_text = sum(1 for x in rows if x[6] or x[7])
     print(f'{len(rows)}줄(글자 있는 줄 {with_text}), 뺀 줄 {skip}, 노선 {len(set(x[0] for x in rows))}, '
-          f'갈림길 {len(set((x[0], x[1], x[2]) for x in rows))} → {os.path.normpath(out)}')
+          f'갈림길 {len(set((x[0], x[1], x[2]) for x in rows))}, 요금소 {len(set((x[0], x[1]) for x in toll))}곳({len(toll)}줄) → {os.path.normpath(out)}')
 
 
 if __name__ == '__main__':

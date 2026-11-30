@@ -6,7 +6,7 @@
 const assert = require('assert');
 const load = require('./load');
 const F = require('./fixtures');
-const X = load(['00-util', '01-geo', '02-store', '05-route', '06-phrase', '07c-gldata', '07d-guidelines']);
+const X = load(['00-util', '01-geo', '02-store', '05-route', '06-phrase', '07c-gldata', '07d-guidelines', '07e-facdata', '07f-facilities']);
 let fails = 0, n = 0;
 const t = (name, fn) => { try { fn(); n++; console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '\n       ', e.message); } };
 
@@ -19,7 +19,9 @@ const forkL = (extra = {}) => ({ m: 400, type: 24, names: [], hw: true, ...extra
 const forkR = (extra = {}) => ({ m: 400, type: 23, names: [], hw: true, ...extra });
 const merge = (name, m = 5000) => ({ m, type: 25, names: KO(name), hw: true });
 const local = (name, m = 1500) => ({ m, type: 10, names: [name], hw: false, kmh: 50 });
-const route = segs => X.normValhalla(F.xtrip(segs), 0);
+// 이름으로 찾는 시험은 둘레에 실제 나들목이 없는 바다 위 가짜 선으로(나들목 위치로 찾는 것은 아래 따로)
+const SEA = [124.8, 35.5];
+const route = (segs, at = SEA) => X.normValhalla(F.xtrip(segs, at), 0);
 const gls = r => r.steps.filter(s => s.gl).map(s => `${s.kind}:${s.gl.color}`).join(' ');
 const glOf = r => (r.steps.find(s => s.gl) || {}).gl || null;
 
@@ -130,6 +132,34 @@ t('자료에 없는 갈림길·노선, 일반 도로는 붙이지 않음', () =>
   assert.strictEqual(gls(route([start('경부고속도로'), exitR({ exitName: '없는나들목', toward: ['어디'] }), local('가상로')])), '');
   assert.strictEqual(gls(route([start('가상고속도로'), exitR({ exitName: '신갈분기점', toward: ['인천'] }), merge('영동고속도로')])), '');
   assert.strictEqual(gls(route([local('세종대로'), { m: 800, type: 10, names: ['종로'], hw: false }, local('대학로')])), '');
+});
+
+console.log('나들목·분기점 위치(한국도로공사 자료)로 찾기');
+// 광주대구 남원 나들목(자료: 한 줄 분홍, 글자 ‘남원’): 나들목 자리 동북동 6.6 km 에서 서남서로 6 km 달려
+// 오른쪽 출구(나들목 자리 600 m 앞), 진출로는 나들목 자리를 지나 일반 도로로
+const NAMWON = [127.398382, 35.429944];
+const namwonSegs = (extra = {}) => [
+  { m: 6000, type: 1, names: KO('광주대구고속도로'), hw: true, brg: 250 },
+  { m: 600, type: 20, names: [], hw: true, brg: 250, ...extra },
+  { m: 1200, type: 10, names: ['춘향로'], hw: false, brg: 250, kmh: 50 },
+];
+const namwon = extra => route(namwonSegs(extra), X.offsetPt(NAMWON, 70, 6600));
+t('갈림길 이름 없이 나들목 자리로 남원 나들목 → 이정표 ‘남원’ 분홍', () => {
+  const r = namwon({ toward: ['남원'] });
+  assert.strictEqual(gls(r), 'exit:분홍');
+  assert.strictEqual(glOf(r).fac, '남원');
+});
+t('이정표가 없어도 한 줄만 칠한 나들목이면 분홍', () => {
+  const r = namwon();
+  assert.strictEqual(gls(r), 'exit:분홍');
+  assert.strictEqual(glOf(r).how, 'only');
+});
+t('같은 이름의 분기점 자료(남원 분기점: 녹색 순천·분홍 전주)를 나들목에 쓰지 않음', () => {
+  const r = namwon({ toward: ['순천'] });
+  assert.strictEqual(gls(r), '');      // 나들목 줄의 글자(남원)와 안 맞음 → 말하지 않음
+});
+t('나들목 자리에서 멀면(바다 위) 이름 없이는 모름', () => {
+  assert.strictEqual(gls(route(namwonSegs({ toward: ['남원'] }))), '');
 });
 
 console.log('음성');

@@ -22,6 +22,8 @@ const DEFAULT_SETTINGS = {
   camVoice: true,        // 단속 카메라 음성 안내
   camSignal: true,       // 신호 단속 카메라도 안내
   overWarn: true,        // 제한속도 초과 경고
+  restVoice: true,       // 휴게소·졸음쉼터 음성 안내(고속도로)
+  tollGuide: 'hipass',   // 요금소 안내: hipass 하이패스(파란색 유도선) · cash 일반 차로 · off 끄기
   fullscreen: true,      // 안내 중 전체 화면
   vworldKey: '',         // 브이월드(국토교통부) 인증키 — 아파트·건물 이름, 도로명 주소 검색
   mode: 'car',           // 기본 이동 방법: car 차량 · walk 도보

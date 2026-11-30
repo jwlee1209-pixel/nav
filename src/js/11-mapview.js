@@ -25,8 +25,8 @@ const MV = {
       compact: true,
       customAttribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 기여자</a>',
     }), 'bottom-left');
-    map.on('styleimagemissing', e => { if (e.id === 'nv-head') this.addHead(); });
-    map.on('load', () => { this.loaded = true; this.addHead(); this.foldAttrib(); });
+    map.on('styleimagemissing', e => { if (e.id === 'nv-head') this.addHead(); else if (/^fac-/.test(e.id)) this.addFacIcons(); });
+    map.on('load', () => { this.loaded = true; this.addHead(); this.addFacIcons(); this.foldAttrib(); if (facInit()) this.setFacs(FAC.all); });
     map.on('resize', () => this.foldAttrib());
     map.on('error', e => { if (this.onError) this.onError(e); });
     const moved = e => { if (e.originalEvent && this.onUserMove) this.onUserMove(e.type); };
@@ -79,6 +79,35 @@ const MV = {
     } catch (e) { /* 스타일 교체 중 */ }
   },
 
+  // 휴게소(초록 바탕 찻잔)·졸음쉼터(남색 바탕 Zz) 아이콘 — 낮·밤 같은 그림
+  addFacIcons() {
+    const map = this.map, S = 64;
+    const draw = (bg, path) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = S;
+      const g = c.getContext('2d');
+      const r = 15, m = 4, w = S - m * 2;
+      g.beginPath(); g.moveTo(m + r, m); g.arcTo(m + w, m, m + w, m + w, r); g.arcTo(m + w, m + w, m, m + w, r); g.arcTo(m, m + w, m, m, r); g.arcTo(m, m, m + w, m, r); g.closePath();
+      g.fillStyle = bg; g.fill(); g.lineWidth = 4; g.strokeStyle = '#FFFFFF'; g.stroke();
+      g.save(); g.translate(S / 2 - 12 * 1.55, S / 2 - 12 * 1.55); g.scale(1.55, 1.55);
+      g.lineWidth = 2.3; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#FFFFFF';
+      for (const d of path.match(/d="([^"]+)"/g).map(x => x.slice(3, -1))) g.stroke(new Path2D(d));
+      g.restore();
+      return g.getImageData(0, 0, S, S);
+    };
+    try {
+      for (const [id, bg, p] of [['fac-rest', '#0B7A55', IC.cup], ['fac-sleep', '#4F55C4', IC.zz]]) {
+        const img = draw(bg, p);
+        if (map.hasImage(id)) map.updateImage(id, img); else map.addImage(id, img, { pixelRatio: 2 });
+      }
+    } catch (e) { /* 스타일 교체 중 · Path2D 없음 */ }
+  },
+  facFeats(list) {
+    return { type: 'FeatureCollection', features: (list || []).filter(f => f.k === 'rest' || f.k === 'sleep').map(f => ({ type: 'Feature', properties: { k: f.k, label: f.label }, geometry: { type: 'Point', coordinates: [f.lon, f.lat] } })) };
+  },
+  setFacs(list) { this.setData('facs', this.facFeats(list)); },
+  setFacRoute(list) { this.setData('facr', this.facFeats(list)); },
+
   setTheme(theme) {
     if (theme === this.theme) return;
     this.theme = theme;
@@ -111,7 +140,7 @@ const MV = {
   setRemaining(coords) {
     this.setData('routes', { type: 'FeatureCollection', features: coords && coords.length > 1 ? [{ type: 'Feature', properties: { idx: 0, sel: true }, geometry: { type: 'LineString', coordinates: coords } }] : [] });
   },
-  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); },
+  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); },
 
   // 다음 회전 지점의 흰 화살표
   setTurn(route, step) {

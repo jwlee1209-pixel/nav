@@ -14,6 +14,7 @@ const PAL = {
     route: '#2A62F4', routeCase: '#1636A0', alt: '#9FB0CF', altCase: '#71839F', arrow: '#FFFFFF',
     acc: 'rgba(42,98,244,0.12)', ptHome: '#0B5CAD', ptWork: '#0E7A4C', ptFav: '#D9822B', ptHalo: '#FFFFFF',
     camFill: '#FFFFFF', camSpd: '#D32F2F', camSig: '#E07B00', camSec: '#7A56D6', camText: '#141A22',
+    facRest: '#0B7A55', facSleep: '#4F55C4',
   },
   night: {
     bg: '#0F151C', resid: '#121921', park: '#12231B', wood: '#10201A', grass: '#131F1A', sand: '#1B1A16',
@@ -25,6 +26,7 @@ const PAL = {
     route: '#4D8BFF', routeCase: '#0C2A6E', alt: '#3B4A63', altCase: '#1E2737', arrow: '#FFFFFF',
     acc: 'rgba(77,139,255,0.16)', ptHome: '#4F9BEB', ptWork: '#3DBB86', ptFav: '#F0A04B', ptHalo: '#0A0F14',
     camFill: '#E9EEF3', camSpd: '#FF5A5A', camSig: '#FF9F2E', camSec: '#A98BFF', camText: '#0E141B',
+    facRest: '#4CD3A0', facSleep: '#A3A8FF',
   },
 };
 
@@ -94,6 +96,15 @@ function mapLayers(P) {
       'circle-stroke-color': ['match', ['get', 't'], 1, P.camSig, 5, P.camSec, 6, P.camSec, P.camSpd], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 16, 3.2] } },
     { id: 'cams-num', type: 'symbol', source: 'cams', minzoom: 13, layout: { 'text-field': ['case', ['>', ['get', 'lim'], 0], ['to-string', ['get', 'lim']], '신호'], 'text-font': ['Noto Sans Bold'],
       'text-size': ['interpolate', ['linear'], ['zoom'], 13, 8.5, 16, 11.5], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': P.camText } },
+    // 휴게소·졸음쉼터: 경로 위의 것은 넓게 볼 때도(facr, 확대 11 아래), 모든 곳은 가까이 볼 때(facs)
+    { id: 'facr-sleep', type: 'symbol', source: 'facr', minzoom: 9, maxzoom: 11, filter: ['==', ['get', 'k'], 'sleep'], layout: facIcon('fac-sleep', 9, 0.42, 11, 0.55, true) },
+    { id: 'facr-rest', type: 'symbol', source: 'facr', maxzoom: 11, filter: ['==', ['get', 'k'], 'rest'], layout: { ...facIcon('fac-rest', 5, 0.45, 11, 0.7, true),
+      'text-field': ['step', ['zoom'], '', 8, ['get', 'label']], 'text-font': ['Noto Sans Bold'], 'text-size': 11.5, 'text-offset': [0, 1.25], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 8 },
+      paint: { 'text-color': P.facRest, 'text-halo-color': P.halo, 'text-halo-width': 1.8 } },
+    { id: 'facs-sleep', type: 'symbol', source: 'facs', minzoom: 12, filter: ['==', ['get', 'k'], 'sleep'], layout: { ...facIcon('fac-sleep', 12, 0.5, 16, 0.8), ...facText(14) },
+      paint: { 'text-color': P.facSleep, 'text-halo-color': P.halo, 'text-halo-width': 1.8 } },
+    { id: 'facs-rest', type: 'symbol', source: 'facs', minzoom: 11, filter: ['==', ['get', 'k'], 'rest'], layout: { ...facIcon('fac-rest', 11, 0.6, 16, 0.9), ...facText(12.5) },
+      paint: { 'text-color': P.facRest, 'text-halo-color': P.halo, 'text-halo-width': 1.8 } },
     // 글자
     { id: 'water-label', type: 'symbol', source: 'omt', 'source-layer': 'water_name', layout: { 'text-field': KO_NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-max-width': 8 }, paint: text(12, P.waterLabel) },
     { id: 'road-label', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 12,
@@ -122,6 +133,16 @@ function mapLayers(P) {
   ];
 }
 
+// 휴게소·졸음쉼터 아이콘(MV.addFacIcons 가 그린 그림) 크기: 확대 z0 에서 s0, z1 에서 s1
+function facIcon(img, z0, s0, z1, s1, over = false) {
+  return { 'icon-image': img, 'icon-size': ['interpolate', ['linear'], ['zoom'], z0, s0, z1, s1], 'icon-allow-overlap': over, 'icon-padding': 1 };
+}
+// 아이콘 아래 이름(확대 z 부터, 자리가 없으면 이름만 빼고 아이콘은 그린다)
+function facText(z) {
+  return { 'text-field': ['step', ['zoom'], '', z, ['get', 'label']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 17, 13],
+    'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-max-width': 8, 'text-optional': true, 'text-padding': 2 };
+}
+
 function buildStyle(theme) {
   const P = PAL[theme] || PAL.day;
   const empty = { type: 'FeatureCollection', features: [] };
@@ -136,6 +157,8 @@ function buildStyle(theme) {
       pts: { type: 'geojson', data: empty },
       hits: { type: 'geojson', data: empty },
       cams: { type: 'geojson', data: empty },
+      facs: { type: 'geojson', data: empty },
+      facr: { type: 'geojson', data: empty },
     },
     layers: mapLayers(P),
   };
