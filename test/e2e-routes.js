@@ -10,6 +10,7 @@
 //     되돌아가는 데 훨씬 오래 걸리면(놓친 출구 등) 새 경로와 견주어 새 경로
 //  ⑨ 길게 누른 곳은 손가락 오차(축척 따라 24px) 안의 가장 큰 길에 붙임: 고속도로 곁 옆길을 눌러도 고속도로,
 //     크게 확대해 누르면 그 작은 길
+//  ⑩ 모의 주행 ×10·×20: 위치를 더 자주(한 번에 가상 2초), GPS 튐으로 보지 않음, 밀린 음성은 버리고 새 안내부터
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const mock = require('./mocknet');
@@ -60,7 +61,8 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   const tracks = { t1: enc(T.row6.coords), t2: enc(T.row6.coords) };
   await context.addInitScript(([s, tr]) => {
     window.__said = [];
-    if (window.speechSynthesis) { speechSynthesis.speak = u => window.__said.push(u.text); speechSynthesis.cancel = () => {}; }
+    window.__cancels = 0;
+    if (window.speechSynthesis) { speechSynthesis.speak = u => window.__said.push(u.text); speechSynthesis.cancel = () => { window.__cancels++; }; }
     try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gilnavi.v1', JSON.stringify(s)); localStorage.setItem('gilnavi.tracks.v1', JSON.stringify(tr)); sessionStorage.setItem('seeded', '1'); } } catch (e) { /* 무시 */ }
   }, [seed, tracks]);
   const page = await context.newPage();
@@ -354,6 +356,42 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   L9 = await listOf();
   ok(cls === 'trunk,primary' && q9[0].locations[1].search_cutoff === 40 && /^고가옆길을 지나는 길을 넣었습니다$/.test(r.toast) && keysOf(L9).endsWith('side(고가옆길)'), `크게 확대해 누르면(확대 17, 40 m 안) 그 작은 길: 요청 ${cls}, ${keysOf(L9)}`);
   await page.screenshot({ path: path.join(OUT, 'routes-5-side.png') });
+
+  console.log('⑩ 모의 주행 ×10·×20');
+  await page.click('.go .btn:not(.btn--primary)');
+  await page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.sim && window.__navi.S.nav.simObj);
+  const sb = await page.$$eval('#simbar .seg button', a => a.map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' '));
+  ok(sb === '×1* ×2 ×4 ×10 ×20', '모의 주행 속도: ' + sb);
+  const fits = await ev(() => { const b = document.getElementById('simbar'), r = b.getBoundingClientRect(); return [...b.children].every(c => { const q = c.getBoundingClientRect(); return q.right <= r.right + 1 && q.left >= r.left - 1; }) && b.scrollWidth <= b.clientWidth + 1; });
+  ok(fits, '다섯 단추가 한 줄에 들어감(휴대폰 폭 390px)');
+  await page.screenshot({ path: path.join(OUT, 'routes-6-sim.png') });
+  const fitsAt = async (w, h) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(400);
+    return ev(() => { const b = document.getElementById('simbar'), r = b.getBoundingClientRect(); const kids = [...b.children].filter(c => getComputedStyle(c).display !== 'none');
+      return { ok: kids.every(c => { const q = c.getBoundingClientRect(); return q.right <= r.right + 1 && q.left >= r.left - 1 && q.height <= 44; }) && b.scrollWidth <= b.clientWidth + 1, h: Math.round(r.height) }; });
+  };
+  const f360 = await fitsAt(360, 780);
+  await page.screenshot({ path: path.join(OUT, 'routes-6-sim-360.png') });
+  const fLand = await fitsAt(780, 340);
+  await page.screenshot({ path: path.join(OUT, 'routes-6-sim-land.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  ok(f360.ok && fLand.ok, `좁은 휴대폰(360px)·가로 화면(780×340)에서도 한 줄(높이 ${f360.h}·${fLand.h}px)`);
+  const s0 = await ev(() => ({ d: window.__navi.S.nav.simObj.d, c: window.__cancels, k: window.__said.length }));
+  await page.click('#simbar .seg button:text-is("×20")');
+  const t0 = Date.now();
+  await page.waitForTimeout(1500);
+  const s1 = await ev(() => { const n = window.__navi.S.nav, o = n.simObj; return { d: o.d, f: o.factor, iv: o.interval, on: n.lastSt.on, est: !!n.lastSt.est, ended: o.ended, c: window.__cancels, k: window.__said.length, pr: document.querySelector('#simbar .seg button[aria-pressed="true"]').textContent }; });
+  const secs = (Date.now() - t0) / 1000;
+  ok(s1.f === 20 && s1.iv === 100 && s1.pr === '×20', `×20: 0.1초마다 위치(가상 2초씩)`);
+  ok(s1.ended || (s1.d - s0.d) / secs > 150, `빠르게 감: ${Math.round(s1.d - s0.d)} m / ${secs.toFixed(1)}초`);
+  ok(s1.ended || (s1.on && !s1.est), '빨리 가도 GPS 튐으로 보지 않고 경로 위로');
+  await page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.simObj.ended, null, { timeout: 20000 }).catch(() => {});
+  const s2 = await ev(() => ({ c: window.__cancels, k: window.__said.length }));
+  ok(s2.k > s0.k && s2.c - s0.c >= s2.k - s0.k, `×10 이상: 말할 때마다 밀린 말을 버림(안내 ${s2.k - s0.k}번, 끊기 ${s2.c - s0.c}번)`);
+  await ev(() => window.__navi.finishNav(false));
+  await page.waitForFunction(() => window.__navi.S.screen === 'home');
 
   ok(!errors.length, '오류 없음' + (errors.length ? ': ' + errors.join(' / ') : ''));
   await browser.close();

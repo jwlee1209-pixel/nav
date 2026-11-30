@@ -145,7 +145,7 @@ function setNavCams(route) {
   if (!n) return;
   if (n.mode === 'walk') { n.cams = []; n.camGuide = null; MV.setCams([]); return; }   // 단속 카메라는 차량만
   n.cams = route.cams || (CamDB.ready ? camsForRoute(route, { signal: store.settings.camSignal }) : []);
-  n.camGuide = new CamGuide(n.cams, { speak: (txt, o) => Voice.say(txt, o), settings: () => store.settings });
+  n.camGuide = new CamGuide(n.cams, { speak: (txt, o) => navSay(txt, o), settings: () => store.settings });
   n.camK = -1;
   MV.setCams(n.cams);
 }
@@ -170,10 +170,15 @@ function renderCam(cs) {
   box.hidden = false;
 }
 
+// 안내 음성. 빠른 모의 주행(×10 이상)에서는 밀린 말을 버리고 새 말부터 — 말이 화면보다 한참 늦게 나오지 않게
+function navSay(txt, o = {}) {
+  const n = S.nav;
+  Voice.say(txt, n && n.sim && n.simObj && n.simObj.factor >= 10 ? { ...o, urgent: true } : o);
+}
 function makeGuide(route, rerouted) {
   const p = route.p || (route.p = personalize(route));
   return new Guide(route, {
-    speak: (txt, o) => Voice.say(txt, o),
+    speak: (txt, o) => navSay(txt, o),
     event: (n, d) => navEvent(n, d),
     settings: () => store.settings,
     corr: S.nav ? S.nav.corr : 1,
@@ -214,10 +219,11 @@ function showNav(n, st, fix) {
   n.lastSt = st;
   // 추정 위치는 경로 위에 흐린 차로(믿을 수 없는 GPS 위치로 지도가 튀지 않게)
   MV.moveVeh(st.p, st.heading, { dur: dt * 1.05, arrow: true, stale: st.est || (!st.on && !st.rerouting) });
-  // 지나온 길은 지우고 남은 길만
-  if (st.on || !n.remDrawn) {
+  // 지나온 길은 지우고 남은 길만(1초에 3번까지 — 빠른 모의 주행에서 긴 경로를 너무 자주 다시 그리지 않게)
+  const now = Date.now();
+  if (!n.remDrawn || (st.on && now - (n.remT || 0) >= 300)) {
     MV.setRemaining(sliceLine(n.route.coords, n.route.cum, st.d, n.route.cum[n.route.cum.length - 1]));
-    n.remDrawn = true;
+    n.remDrawn = true; n.remT = now;
   }
   MV.setTurn(n.route, st.nextDist < 700 ? st.next : null);
   if (n.camGuide) {
@@ -394,7 +400,7 @@ function setSimBar() {
   if (!n || !n.sim) { box.hidden = true; box.replaceChildren(); return; }
   box.hidden = false;
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': '모의 주행 속도' },
-    ...(n.mode === 'walk' ? [1, 4, 8] : [1, 2, 4]).map(f => h('button', { type: 'button', 'aria-pressed': (n.simObj ? n.simObj.factor : (window.__simFactor || 1)) === f ? 'true' : 'false', text: '×' + f,
+    ...(n.mode === 'walk' ? [1, 4, 8] : [1, 2, 4, 10, 20]).map(f => h('button', { type: 'button', 'aria-pressed': (n.simObj ? n.simObj.factor : (window.__simFactor || 1)) === f ? 'true' : 'false', text: '×' + f,
       onclick: e => { n.simObj && n.simObj.setFactor(f); $$('button', seg).forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false')); } })));
   const pause = h('button', { class: 'gbtn', type: 'button', 'aria-label': '일시 정지', svg: ic('pause', 22),
     onclick: e => { const p = n.simObj && n.simObj.togglePause(); e.currentTarget.innerHTML = ic(p ? 'play' : 'pause', 22, p); } });

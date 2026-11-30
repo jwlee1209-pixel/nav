@@ -222,8 +222,11 @@ svg { display: block; flex: none; }
 .gbtn[aria-pressed="true"] { color: var(--accent); }
 .gbtn--end { background: var(--danger); color: #fff; width: auto; padding: 0 16px; font-weight: 800; white-space: nowrap; }
 .simbar { order: -1; flex: 1 1 100%; display: flex; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.simbar .seg { flex: 1; flex-wrap: nowrap; }
-.simbar .seg button { min-height: 34px; padding: 0 9px; }
+.simbar .seg { flex: 1; flex-wrap: nowrap; min-width: 0; }
+.simbar .seg button { min-height: 34px; padding: 0 9px; min-width: 0; }
+.simbar .tag { flex: none; white-space: nowrap; }
+/* 좁은 휴대폰(360px 등): 속도 단추 다섯 개(×1~×20)가 한 줄에 들어가게 */
+@media (max-width: 380px) { .simbar { gap: 6px; } .simbar .seg button { padding: 0 4px; font-size: 13.5px; } }
 .simbar .gbtn { width: 40px; height: 40px; border-radius: 12px; }
 .recenter { position: absolute; z-index: 6; right: var(--sr); bottom: calc(var(--gbar-h, 0px) + var(--sb) + 14px); }
 
@@ -333,7 +336,8 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
   .gbtn svg { width: 20px; height: 20px; }
   .gbtn--end { padding: 0 11px; font-size: 14px; }
   .simbar { padding-bottom: 6px; }
-  .simbar .seg button { min-height: 30px; }
+  .simbar .seg button { min-height: 30px; padding: 0 5px; }
+  .simbar .tag { display: none; }        /* 가로 화면의 좁은 칸: ‘모의 주행’ 글씨는 빼고 속도 단추만 */
   .speed { left: calc(var(--sl) + var(--lcol) + 12px); bottom: calc(10px + var(--sb)); width: 54px; height: 54px; }
   .speed b { font-size: 19px; }
   .cambox { left: calc(var(--sl) + var(--lcol) + 74px); bottom: calc(10px + var(--sb)); padding: 4px 12px 4px 4px; max-width: calc(100% - var(--lcol) - 160px); }

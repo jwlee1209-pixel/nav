@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v3.1">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v3.2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -251,8 +251,11 @@ svg { display: block; flex: none; }
 .gbtn[aria-pressed="true"] { color: var(--accent); }
 .gbtn--end { background: var(--danger); color: #fff; width: auto; padding: 0 16px; font-weight: 800; white-space: nowrap; }
 .simbar { order: -1; flex: 1 1 100%; display: flex; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.simbar .seg { flex: 1; flex-wrap: nowrap; }
-.simbar .seg button { min-height: 34px; padding: 0 9px; }
+.simbar .seg { flex: 1; flex-wrap: nowrap; min-width: 0; }
+.simbar .seg button { min-height: 34px; padding: 0 9px; min-width: 0; }
+.simbar .tag { flex: none; white-space: nowrap; }
+/* \c881 \c740  \d734 \b300 \d3f0 (360px \b4f1 ): \c18d \b3c4  \b2e8 \cd94  \b2e4 \c12f  \ac1c (\d7 1~\d7 20)\ac00  \d55c  \c904 \c5d0  \b4e4 \c5b4 \ac00 \ac8c  */
+@media (max-width: 380px) { .simbar { gap: 6px; } .simbar .seg button { padding: 0 4px; font-size: 13.5px; } }
 .simbar .gbtn { width: 40px; height: 40px; border-radius: 12px; }
 .recenter { position: absolute; z-index: 6; right: var(--sr); bottom: calc(var(--gbar-h, 0px) + var(--sb) + 14px); }
 
@@ -362,7 +365,8 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
   .gbtn svg { width: 20px; height: 20px; }
   .gbtn--end { padding: 0 11px; font-size: 14px; }
   .simbar { padding-bottom: 6px; }
-  .simbar .seg button { min-height: 30px; }
+  .simbar .seg button { min-height: 30px; padding: 0 5px; }
+  .simbar .tag { display: none; }        /* \ac00 \b85c  \d654 \ba74 \c758  \c881 \c740  \ce78 : \2018 \baa8 \c758  \c8fc \d589 \2019  \ae00 \c528 \b294  \be7c \ace0  \c18d \b3c4  \b2e8 \cd94 \b9cc  */
   .speed { left: calc(var(--sl) + var(--lcol) + 12px); bottom: calc(10px + var(--sb)); width: 54px; height: 54px; }
   .speed b { font-size: 19px; }
   .cambox { left: calc(var(--sl) + var(--lcol) + 74px); bottom: calc(10px + var(--sb)); padding: 4px 12px 4px 4px; max-width: calc(100% - var(--lcol) - 160px); }
@@ -556,7 +560,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.2';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -2926,19 +2930,24 @@ const Voice = {
 // ===== 09-sim.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \ubaa8\uc758 \uc8fc\ud589 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 // \uc2e4\uc81c GPS \ub300\uc2e0 \uacbd\ub85c\ub97c \ub530\ub77c \uc6c0\uc9c1\uc774\ub294 \uac00\uc0c1 \uc704\uce58\ub97c \ub9cc\ub4e0\ub2e4(PC\uc5d0\uc11c \uc548\ub0b4\u00b7\uc74c\uc131 \ubbf8\ub9ac \ub4e3\uae30\uc6a9).
+// \uc704\uce58\ub97c \ubcf4\ub0b4\ub294 \uac04\uaca9: \ud55c \ubc88\uc5d0 \uac00\uc0c1\uc73c\ub85c 2\ucd08 \ub118\uac8c \uac00\uc9c0 \uc54a\uac8c \u2014 \u00d74 \uae4c\uc9c0\ub294 0.5\ucd08\ub9c8\ub2e4, \ub354 \ube60\ub974\uba74 \uadf8\ub9cc\ud07c \uc790\uc8fc
+// (\u00d710 0.2\ucd08, \u00d720 0.1\ucd08, \uac00\uc7a5 \uc9e7\uac8c 0.08\ucd08). \ud55c \ubc88\uc5d0 \uba40\ub9ac \uac00\uba74 \uc548\ub0b4 \uc5d4\uc9c4\uc774 GPS \uac00 \ud284 \uac83\uc73c\ub85c \ubcf4\uace0 \ud68c\uc804 \uc548\ub0b4\ub3c4 \uac74\ub108\ub6f4\ub2e4
+const simTick = f => clamp(Math.round(2000 / f), 80, 500);
 class Sim {
-  constructor(route, { factor = 1, onFix, interval = 500 } = {}) {
-    this.r = route; this.onFix = onFix; this.factor = factor; this.interval = interval;
+  constructor(route, { factor = 1, onFix, interval = 0 } = {}) {
+    this.r = route; this.onFix = onFix; this.factor = factor; this.fixed = interval;
     this.d = 0; this.v = 0; this.timer = 0; this.paused = false; this.ended = false;
     this.total = route.cum[route.cum.length - 1];
   }
+  get interval() { return this.fixed || simTick(this.factor); }
   start() {
     this.last = performance.now();
     this.emit();
-    this.timer = setInterval(() => this.tick(), this.interval);
+    this.arm();
   }
+  arm() { clearInterval(this.timer); this.timer = setInterval(() => this.tick(), this.interval); }
   stop() { clearInterval(this.timer); this.timer = 0; }
-  setFactor(f) { this.factor = f; }
+  setFactor(f) { this.factor = f; if (this.timer) this.arm(); }
   togglePause() { this.paused = !this.paused; this.last = performance.now(); return this.paused; }
 
   targetSpeed() {
@@ -4396,7 +4405,7 @@ function setNavCams(route) {
   if (!n) return;
   if (n.mode === 'walk') { n.cams = []; n.camGuide = null; MV.setCams([]); return; }   // \ub2e8\uc18d \uce74\uba54\ub77c\ub294 \ucc28\ub7c9\ub9cc
   n.cams = route.cams || (CamDB.ready ? camsForRoute(route, { signal: store.settings.camSignal }) : []);
-  n.camGuide = new CamGuide(n.cams, { speak: (txt, o) => Voice.say(txt, o), settings: () => store.settings });
+  n.camGuide = new CamGuide(n.cams, { speak: (txt, o) => navSay(txt, o), settings: () => store.settings });
   n.camK = -1;
   MV.setCams(n.cams);
 }
@@ -4421,10 +4430,15 @@ function renderCam(cs) {
   box.hidden = false;
 }
 
+// \uc548\ub0b4 \uc74c\uc131. \ube60\ub978 \ubaa8\uc758 \uc8fc\ud589(\u00d710 \uc774\uc0c1)\uc5d0\uc11c\ub294 \ubc00\ub9b0 \ub9d0\uc744 \ubc84\ub9ac\uace0 \uc0c8 \ub9d0\ubd80\ud130 \u2014 \ub9d0\uc774 \ud654\uba74\ubcf4\ub2e4 \ud55c\ucc38 \ub2a6\uac8c \ub098\uc624\uc9c0 \uc54a\uac8c
+function navSay(txt, o = {}) {
+  const n = S.nav;
+  Voice.say(txt, n && n.sim && n.simObj && n.simObj.factor >= 10 ? { ...o, urgent: true } : o);
+}
 function makeGuide(route, rerouted) {
   const p = route.p || (route.p = personalize(route));
   return new Guide(route, {
-    speak: (txt, o) => Voice.say(txt, o),
+    speak: (txt, o) => navSay(txt, o),
     event: (n, d) => navEvent(n, d),
     settings: () => store.settings,
     corr: S.nav ? S.nav.corr : 1,
@@ -4465,10 +4479,11 @@ function showNav(n, st, fix) {
   n.lastSt = st;
   // \ucd94\uc815 \uc704\uce58\ub294 \uacbd\ub85c \uc704\uc5d0 \ud750\ub9b0 \ucc28\ub85c(\ubbff\uc744 \uc218 \uc5c6\ub294 GPS \uc704\uce58\ub85c \uc9c0\ub3c4\uac00 \ud280\uc9c0 \uc54a\uac8c)
   MV.moveVeh(st.p, st.heading, { dur: dt * 1.05, arrow: true, stale: st.est || (!st.on && !st.rerouting) });
-  // \uc9c0\ub098\uc628 \uae38\uc740 \uc9c0\uc6b0\uace0 \ub0a8\uc740 \uae38\ub9cc
-  if (st.on || !n.remDrawn) {
+  // \uc9c0\ub098\uc628 \uae38\uc740 \uc9c0\uc6b0\uace0 \ub0a8\uc740 \uae38\ub9cc(1\ucd08\uc5d0 3\ubc88\uae4c\uc9c0 \u2014 \ube60\ub978 \ubaa8\uc758 \uc8fc\ud589\uc5d0\uc11c \uae34 \uacbd\ub85c\ub97c \ub108\ubb34 \uc790\uc8fc \ub2e4\uc2dc \uadf8\ub9ac\uc9c0 \uc54a\uac8c)
+  const now = Date.now();
+  if (!n.remDrawn || (st.on && now - (n.remT || 0) >= 300)) {
     MV.setRemaining(sliceLine(n.route.coords, n.route.cum, st.d, n.route.cum[n.route.cum.length - 1]));
-    n.remDrawn = true;
+    n.remDrawn = true; n.remT = now;
   }
   MV.setTurn(n.route, st.nextDist < 700 ? st.next : null);
   if (n.camGuide) {
@@ -4645,7 +4660,7 @@ function setSimBar() {
   if (!n || !n.sim) { box.hidden = true; box.replaceChildren(); return; }
   box.hidden = false;
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': '\ubaa8\uc758 \uc8fc\ud589 \uc18d\ub3c4' },
-    ...(n.mode === 'walk' ? [1, 4, 8] : [1, 2, 4]).map(f => h('button', { type: 'button', 'aria-pressed': (n.simObj ? n.simObj.factor : (window.__simFactor || 1)) === f ? 'true' : 'false', text: '\u00d7' + f,
+    ...(n.mode === 'walk' ? [1, 4, 8] : [1, 2, 4, 10, 20]).map(f => h('button', { type: 'button', 'aria-pressed': (n.simObj ? n.simObj.factor : (window.__simFactor || 1)) === f ? 'true' : 'false', text: '\u00d7' + f,
       onclick: e => { n.simObj && n.simObj.setFactor(f); $$('button', seg).forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false')); } })));
   const pause = h('button', { class: 'gbtn', type: 'button', 'aria-label': '\uc77c\uc2dc \uc815\uc9c0', svg: ic('pause', 22),
     onclick: e => { const p = n.simObj && n.simObj.togglePause(); e.currentTarget.innerHTML = ic(p ? 'play' : 'pause', 22, p); } });

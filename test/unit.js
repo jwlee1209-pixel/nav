@@ -84,6 +84,12 @@ t('잠시 후 안내 5회(회전 4 + 목적지) + 도착', () => {
 });
 t('도착 이벤트, 이탈 없음', () => { assert(run.events.includes('arrive')); assert(!run.events.includes('offroute')); });
 
+t('모의 주행 ×10·×20: 위치를 더 자주 보내 한 번에 가상으로 2초까지', () => {
+  const iv = f => new X.Sim(rv, { factor: f }).interval;
+  assert.deepStrictEqual([1, 2, 4, 8, 10, 20, 30].map(iv), [500, 500, 500, 250, 200, 100, 80]);
+  assert.strictEqual(new X.Sim(rv, { factor: 20, interval: 500 }).interval, 500, '간격을 정해 주면 그대로');
+});
+
 const off = drive(rv, { offAt: 700 });
 t('경로 이탈 감지', () => { assert(off.events.includes('offroute')); assert(off.said.includes('경로를 벗어나 다시 탐색합니다')); });
 

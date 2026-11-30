@@ -1,18 +1,23 @@
 // ───────────────────────── 모의 주행 ─────────────────────────
 // 실제 GPS 대신 경로를 따라 움직이는 가상 위치를 만든다(PC에서 안내·음성 미리 듣기용).
+// 위치를 보내는 간격: 한 번에 가상으로 2초 넘게 가지 않게 — ×4 까지는 0.5초마다, 더 빠르면 그만큼 자주
+// (×10 0.2초, ×20 0.1초, 가장 짧게 0.08초). 한 번에 멀리 가면 안내 엔진이 GPS 가 튄 것으로 보고 회전 안내도 건너뛴다
+const simTick = f => clamp(Math.round(2000 / f), 80, 500);
 class Sim {
-  constructor(route, { factor = 1, onFix, interval = 500 } = {}) {
-    this.r = route; this.onFix = onFix; this.factor = factor; this.interval = interval;
+  constructor(route, { factor = 1, onFix, interval = 0 } = {}) {
+    this.r = route; this.onFix = onFix; this.factor = factor; this.fixed = interval;
     this.d = 0; this.v = 0; this.timer = 0; this.paused = false; this.ended = false;
     this.total = route.cum[route.cum.length - 1];
   }
+  get interval() { return this.fixed || simTick(this.factor); }
   start() {
     this.last = performance.now();
     this.emit();
-    this.timer = setInterval(() => this.tick(), this.interval);
+    this.arm();
   }
+  arm() { clearInterval(this.timer); this.timer = setInterval(() => this.tick(), this.interval); }
   stop() { clearInterval(this.timer); this.timer = 0; }
-  setFactor(f) { this.factor = f; }
+  setFactor(f) { this.factor = f; if (this.timer) this.arm(); }
   togglePause() { this.paused = !this.paused; this.last = performance.now(); return this.paused; }
 
   targetSpeed() {
