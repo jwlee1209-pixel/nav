@@ -720,11 +720,11 @@ function drawRoutes(t) {
   MV.setFacRoute(t.mode === 'walk' ? [] : t.routes[t.sel].facs);
 }
 
-// ── 지나는 곳(v3.7): 지도를 길게 누른 곳들을 모두 지나는 최단거리 길 ──
+// ── 지나는 곳(v3.7, v3.8 에서 누른 차례·최적 길로): 지도를 길게 누른 곳들을 누른 차례대로 모두 지나는 길 ──
 // 쓸 수 있을 때: 차량·경유지 없음·기록한 길 따라가기 아님·경로가 나온 뒤
 //  · 길게 누를 때마다 지나는 곳이 하나씩 늘고, 그곳들을 모두 지나는 길 하나를 찾아 목록 끝에 넣고 고른다(앞서 찾은 것은 바꾼다)
-//  · 차례: 넣은 차례가 아니라 출발 → 도착 직선거리 합이 가장 짧은 차례(passOrder). 지도와 아래 칸에 그 번호
-//  · 비용: 최단거리(경로 옵션이 무료도로·고속도로 회피면 그것은 지키며 거리로만 — use_distance 1)
+//  · 차례: 누른 차례 그대로(①②③ — 지도와 아래 칸의 번호)
+//  · 비용: 지금 고른 경로 옵션 그대로(추천이면 최적 길 = 시간이 가장 짧은 길, 최단거리·무료도로·고속도로 회피는 그 조건)
 //  · 곳마다 손가락 오차(지금 축척에서 24px, 40 m ~ 1.5 km) 안에서 가장 큰 길 — 고속도로·자동차전용도로, 없으면 큰길(primary 이상),
 //    그것도 없으면 가장 가까운 길 — 의 다음 곳(마지막 곳은 도착지) 쪽(±90°) 차로를 지난다. 진출입로에는 붙이지 않는다.
 //    찾은 단계는 기억해 두고, 새로 넣은 곳만 큰길부터 한 단계씩 내려 본다
@@ -734,6 +734,8 @@ function canPass(t) {
   return !!(t && (t.mode || 'car') === 'car' && !t.stops.length && !t.follow && t.pool && t.routes.length && !t.loading);
 }
 const passName = p => p.name || '고른 곳';
+// 지나는 길을 부르는 말: 경로 옵션대로(추천이면 ‘최적 길’)
+const passWord = t => `${{ fast: '최적', short: '최단거리', free: '무료도로', nohwy: '고속도로를 피하는' }[t.pref] || '최적'} 길`;
 function passMarks(t) { MV.setTripMarks(t.origin, t.stops, t.dest, t.pass || []); }
 // 지나는 길은 하나만: 앞서 찾은 것은 목록에서 빼고, 있던 길에 붙인 표시는 떼기만
 function dropPassRoute(t) {
@@ -754,14 +756,13 @@ async function passRoute(t) {
   const ctl = t.passCtl = new AbortController();
   if (S.routeCtl) S.routeCtl.signal.addEventListener('abort', () => ctl.abort(), { once: true });   // 경로를 다시 찾거나 안내를 시작하면 그만
   const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
-  const seq = passOrder(pts[0], t.pass, t.dest).map(i => t.pass[i]);
+  const seq = t.pass.slice();          // 누른 차례 그대로
   const n = seq.length, fresh = seq.some(p => p.lvl == null);
-  t.pass = seq; t.passBusy = true; t.passErr = '';
+  t.passBusy = true; t.passErr = '';
   passMarks(t);
   if (S.screen === 'preview') renderSheet(true);
-  toast(n > 1 ? `${n}곳을 모두 지나는 최단거리 길을 찾는 중…` : '그곳을 지나는 최단거리 길을 찾는 중…', 2500);
+  toast(n > 1 ? `${n}곳을 차례대로 지나는 ${passWord(t)}을 찾는 중…` : `그곳을 지나는 ${passWord(t)}을 찾는 중…`, 2500);
   const heading = !t.origin && S.me && Date.now() - S.me.t < 10000 && S.me.speed > 2 && S.me.heading != null ? S.me.heading : null;
-  const pref = t.pref === 'free' || t.pref === 'nohwy' ? t.pref : 'short';
   const LV = [{ min_road_class: 'trunk', exclude_ramp: true }, { min_road_class: 'primary', exclude_ramp: true }];
   const loc = (p, i, lvl) => {
     const nx = seq[i + 1] || t.dest;
@@ -769,14 +770,14 @@ async function passRoute(t) {
     return lvl < 2 ? { ...o, filter: LV[lvl], cutoff: p.reach } : o;
   };
   // 새로 넣은 곳은 큰길부터 한 단계씩(앞서 넣은 곳은 찾아 둔 단계로). 그래도 없으면 모두 가장 가까운 길로
-  // (차례가 바뀌면 앞서 찾은 단계가 안 맞을 수도 있다)
+  // (곳이 늘면 앞서 마지막이던 곳의 갈 방향이 도착지 쪽에서 새 곳 쪽으로 바뀌어 찾아 둔 단계가 안 맞을 수도 있다)
   const tries = (fresh ? [0, 1, 2] : [null]).map(l => seq.map(p => (p.lvl == null ? l : p.lvl)));
   if (seq.some(p => p.lvl != null && p.lvl < 2)) tries.push(seq.map(() => 2));
   try {
     let res = null, lv = null;
     for (const L of tries) {
       try {
-        res = await findRoutes([pts[0], ...seq.map((p, i) => loc(p, i, L[i])), t.dest], { pref, costing: pref === 'short' ? null : { use_distance: 1 }, heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, mode: 'car' });
+        res = await findRoutes([pts[0], ...seq.map((p, i) => loc(p, i, L[i])), t.dest], { pref: t.pref, heading, engine: 'valhalla', noFallback: true, signal: ctl.signal, mode: 'car' });
         lv = L; break;
       } catch (e) { if (!alive()) return; if (!e.noPath) throw e; }   // 그 둘레에 그런 길이 없음 → 한 단계 작은 길로
     }
@@ -807,8 +808,8 @@ async function passRoute(t) {
       // 목록에서도 그 길과 바로 아래 ‘지나는 곳’ 칸이 보이게
       for (const el of [document.querySelector('.rcard[aria-pressed="true"]'), document.querySelector('.pass')]) if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
     }
-    const what = n > 1 ? `${n}곳을 모두` : josa(passName(seq[0]), '을/를');
-    toast(shown ? `${what} 지나는 최단거리 길은 목록에 있던 길입니다` : `${what} 지나는 최단거리 길을 넣었습니다`, 3200);
+    const what = n > 1 ? `${n}곳을 차례대로` : josa(passName(seq[0]), '을/를');
+    toast(shown ? `${what} 지나는 ${passWord(t)}은 목록에 있던 길입니다` : `${what} 지나는 ${passWord(t)}을 넣었습니다`, 3200);
   } catch (e) {
     if (!alive()) return;
     t.passBusy = false;
@@ -848,8 +849,8 @@ function removePass(t, p) {
 function passPanel(t) {
   const n = t.pass.length;
   let k = 0;
-  const what = t.passBusy ? (n > 1 ? '모두 지나는 최단거리 길을 찾는 중…' : '지나는 최단거리 길을 찾는 중…')
-    : t.passErr || (n > 1 ? '모두 지나는 최단거리 길 · 가까운 차례로' : '그곳을 지나는 최단거리 길');
+  const what = t.passBusy ? (n > 1 ? `누른 차례대로 지나는 ${passWord(t)}을 찾는 중…` : `지나는 ${passWord(t)}을 찾는 중…`)
+    : t.passErr || (n > 1 ? `누른 차례대로 모두 지나는 ${passWord(t)}` : `그곳을 지나는 ${passWord(t)}`);
   return h('div', { class: 'pass', role: 'group', 'aria-label': '지나는 곳' },
     h('div', { class: 'pass__head' },
       h('b', { text: `지나는 곳 ${n}곳` }),
@@ -931,7 +932,7 @@ function previewSheet() {
     const fr = t.follow && t.routes.find(x => x.follow);
     if (fr) notes.push(`기록한 길 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 기록한 길까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 기록한 길로 되돌아가게 다시 찾습니다.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '기록한 길과 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 기록한 길입니다.' }));
-    if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 모두 지나는 최단거리 길을 찾아 목록에 넣고(가까운 차례로), ‘초기화’로 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다.');
+    if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 누른 차례대로 모두 지나는 길을 지금 경로 옵션으로(추천이면 최적 길) 찾아 목록에 넣고, ‘초기화’로 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다.');
     if (!t.follow && !t.stops.length) notes.push('안내 중 길을 벗어나면 고른 경로로 되돌아가게 다시 찾습니다(2.5 km 넘게 벗어났거나 되돌아가는 데 훨씬 오래 걸리면 새 경로).');
     if (walk) notes.push(`걷는 시간은 시속 ${WALK_KMH}km로 계산했습니다. 보도·횡단보도 자료가 없는 곳은 차도 옆으로 안내할 수 있으니 실제 길을 보며 걸으세요.`);
     else if (ef.n || nRoads) notes.push(`도착 시간은 내 주행 기록으로 보정했습니다${ef.n ? `(전체 ×${ef.k.toFixed(2)}, ${ef.n}회${ef.band ? ', ' + BAND_KO[ef.band] : ''})` : ''}${nRoads ? ` · 도로별 학습 ${nRoads}건` : ''}.`);
