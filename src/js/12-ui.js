@@ -105,6 +105,7 @@ window.addEventListener('popstate', () => {
 
 // 떠 있는 요소 높이를 CSS 변수로(버튼·지도 여백 계산용)
 function measure() {
+  if (S.screen === 'guide') fitTime();   // 남은 시간 글자 크기를 먼저 맞추고 높이를 잰다
   const app = $('#app'), sheet = $('#sheet');
   const sh = getComputedStyle(sheet).display === 'none' || innerWidth >= 760 ? 0 : sheet.offsetHeight;
   app.style.setProperty('--sheet-h', sh + 'px');

@@ -49,7 +49,17 @@ function applyTheme() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = mode === 'night' ? '#0F151C' : '#0B5CAD';
   if (MV.map) MV.setTheme(mode);
+  applyGuideText();   // 설정을 불러오거나 초기화할 때도 함께
   return mode;
+}
+
+// ── 안내 글자 크기(보통·크게·아주 크게): 크기는 CSS(--gs) 가 정하고, 바뀌면 안내 칸 높이·지도 여백을 다시 잰다 ──
+const GUIDE_TEXT = ['m', 'l', 'xl'];
+function applyGuideText() {
+  const g = GUIDE_TEXT.includes(store.settings.guideText) ? store.settings.guideText : DEFAULT_SETTINGS.guideText, root = document.documentElement;
+  if (root.dataset.gtext === g) return;
+  root.dataset.gtext = g;
+  if (S.nav) { measure(); MV.pad = guidePad(); MV.padDirty = true; }
 }
 
 // ── 화면 꺼짐 방지 ──
@@ -251,7 +261,7 @@ function guidePad() {
     const r = $('#mpanel').getBoundingClientRect();
     return { top: Math.round(H * 0.36), bottom: 12, left: Math.round((r.right || 300) + 12), right: 12 };
   }
-  if (W >= 760) return { top: Math.round(H * 0.42), bottom: 40, left: 420 + 16, right: 20 };
+  if (W >= 760) return { top: Math.round(H * 0.42), bottom: 40, left: Math.round(($('#mpanel').getBoundingClientRect().right || 416) + 20), right: 20 };   // 왼쪽 열(글자 크기에 따라 넓이가 다름) 오른쪽
   const gb = $('#gbar').offsetHeight || 90;
   return { top: Math.round(H * 0.42), bottom: gb + 10, left: 0, right: 0 };
 }
@@ -320,7 +330,8 @@ function renderGuide(st) {
     nh.replaceChildren(h('span', { text: '그 다음' }), h('span', { svg: iconFor(st.after, 24) }), h('span', { text: st.after.kind === 'arrive' ? '목적지' : t2.title }), h('span', { class: 'num', style: 'opacity:.75;font-weight:600', text: fmtDistStr(st.afterGap) }));
     nh.hidden = false;
   } else nh.hidden = true;
-  $('#gTime').textContent = fmtDur(st.remDur);
+  const tt = fmtDur(st.remDur);
+  if ($('#gTime').textContent !== tt) { $('#gTime').textContent = tt; fitTime(); }
   $('#gEta').textContent = fmtClock(st.eta);
   $('#gDist').textContent = fmtDistStr(st.rem);
   $('#spd').textContent = st.est && st.frozen ? '–' : String(Math.round(st.speed * 3.6));   // 회전 앞에서 기다리는 중에는 속도를 모른다
@@ -330,6 +341,15 @@ function renderGuide(st) {
   else banner(null);
   $('#btnRecenter').hidden = MV.follow;
   if ($('#mpanel').offsetHeight + 'px' !== $('#app').style.getPropertyValue('--mp-h')) measure();
+}
+
+// 남은 시간이 아래 막대 윗줄에 안 들어가면(‘1시간 23분’ + 큰 글자 + 좁은 화면) 그 글자만 알맞게 줄인다
+function fitTime() {
+  const t = $('#gTime'), box = t.parentElement;
+  t.style.fontSize = '';
+  if (!box.offsetWidth) return;
+  const over = box.scrollWidth - box.clientWidth;
+  if (over > 0 && t.offsetWidth > over) t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) * (t.offsetWidth - over - 2) / t.offsetWidth).toFixed(1) + 'px';
 }
 
 function navEvent(name, data) {
@@ -535,6 +555,7 @@ function openSettings() {
       row('요금소 안내', '나들목 요금소 앞에서 알려 줍니다. 하이패스: ‘하이패스는 파란색 유도선을 따라 가세요’ · 일반 차로: 파란색(하이패스) 차로를 피하도록', seg([['hipass', '하이패스'], ['cash', '일반 차로'], ['off', '끄기']], st.tollGuide, k => setS('tollGuide', k), '요금소 안내')),
       row('자료', `휴게소 ${FAC_DATA.rest.length}곳(${FAC_DATA.date.rest}) · 졸음쉼터 ${FAC_DATA.sleep.length}곳(${FAC_DATA.date.sleep}) · 요금소 차로 유도선 ${new Set(GL_DATA.toll.map(x => x[0] + x[1])).size}곳(${GL_DATA.date}) — 한국도로공사 공공 자료라 새로 생긴 곳은 빠질 수 있습니다`, h('span'))),
     h('section', { class: 'group' }, h('h2', { text: '화면' }),
+      row('안내 글자 크기', '길 안내 화면의 남은 거리·길 이름·남은 시간·속도 글자 크기', seg([['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], GUIDE_TEXT.includes(st.guideText) ? st.guideText : DEFAULT_SETTINGS.guideText, k => { setS('guideText', k); applyGuideText(); }, '안내 글자 크기')),
       row('지도 밝기', '자동: 해가 지면 야간 지도로 바꿉니다', seg([['auto', '자동'], ['day', '주간'], ['night', '야간']], st.theme, k => { setS('theme', k); applyTheme(); }, '지도 밝기')),
       row('안내 중 지도 방향', null, seg([['1', '진행 방향 위'], ['0', '북쪽 위']], st.headingUp ? '1' : '0', k => { setS('headingUp', k === '1'); MV.headingUp = k === '1'; }, '지도 방향')),
       row('안내 중 3D 시점', '지도를 기울여 앞쪽 길을 멀리 보여 줍니다', sw(st.tilt, v => { setS('tilt', v); MV.tilt = v; }, '3D 시점')),
