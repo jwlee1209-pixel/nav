@@ -76,6 +76,8 @@ const PLACES = [
   { name: '렛츠런파크 영천', lon: 128.8905, lat: 35.9879, state: '경상북도', city: '영천시', district: '청통면', osm_value: 'racetrack', en: { name: 'Lets Run Park: Yeongcheon', state: 'North Gyeongsang', city: 'Yeongcheon', district: 'Cheongtong-myeon' } },
   // OSM 에 이름이 짧게만 있는 아파트(시험용 가상 좌표)
   { name: '누리타운', lon: 126.9900, lat: 37.5600, street: '가온로3가길', district: '가상구', city: '서울', osm_value: 'apartments', en: { name: 'Nuri Town', street: 'Gaon-ro 3ga-gil', district: 'Gasang-gu', city: 'Seoul' } },
+  // OSM 에 붙여 쓴 이름으로만 있는 시장(띄어 써서 찾으면 Photon 이 못 찾음)
+  { name: '가온포구종합어시장', lon: 126.9952, lat: 37.5548, street: '가온포구로', housenumber: '12', district: '가상구', city: '서울', osm_value: 'marketplace', en: { name: 'Gaon Port Fish Market', street: 'Gaonpogu-ro', district: 'Gasang-gu', city: 'Seoul' } },
 ];
 // 가짜 브이월드(국토교통부) — 시험용 인증키 TESTKEY, 가상 좌표
 const VW_ITEMS = [

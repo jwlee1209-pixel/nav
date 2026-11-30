@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v3.4">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v3.5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -594,7 +594,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '3.4';
+const APP_VERSION = '3.5';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -1403,6 +1403,8 @@ async function nominatimSearch(q, near, signal) {
 // \ubd99\uc5ec \uc4f4 \uc544\ud30c\ud2b8\u00b7\uac74\ubb3c \uc774\ub984\uc774\ub098 \ubc88\uc9c0\uae4c\uc9c0 \uc4f4 \uc8fc\uc18c\uac00 \uc9c0\ub3c4 \uc790\ub8cc(OSM)\uc5d0 \uadf8\ub300\ub85c \uc5c6\uc744 \ub54c \ucc28\ub840\ub85c \uc904\uc5ec \ub2e4\uc2dc \ucc3e\ub294\ub2e4
 //  '\uac00\uc628\ub204\ub9ac\ud0c0\uc6b42\ucc28\uc544\ud30c\ud2b8' \u2192 '\uac00\uc628\ub204\ub9ac\ud0c0\uc6b42\ucc28' \u2192 '\uac00\uc628\ub204\ub9ac\ud0c0\uc6b4 2\ucc28' \u2192 '\ub204\ub9ac\ud0c0\uc6b4 2\ucc28' \u2192 '\ub204\ub9ac\ud0c0\uc6b4'(\uadfc\ucc98\uc5d0\uc11c\ub9cc)
 //  '\uc11c\uc6b8 \uac00\uc0c1\uad6c \uac00\uc628\ub85c3\uac00\uae38 7' \u2192 '\uc11c\uc6b8 \uac00\uc0c1\uad6c \uac00\uc628\ub85c3\uac00\uae38'(\uac74\ubb3c \ubc88\ud638 \uc5c6\uc774 \uae38 \uc704\uce58)
+//  '\uac00\uc628\ud3ec\uad6c \uc885\ud569\uc5b4\uc2dc\uc7a5' \u2192 '\uac00\uc628\ud3ec\uad6c\uc885\ud569\uc5b4\uc2dc\uc7a5'(\uc9c0\ub3c4 \uc790\ub8cc\uc5d0\ub294 \ubd99\uc5ec \uc4f4 \ud55c\uae00 \uc774\ub984\uc774 \ub9ce\uace0, \uac80\uc0c9 \uc11c\ubc84\ub294 \ub744\uc5b4 \uc4f4 \ub0b1\ub9d0\uc744 \ub530\ub85c \ub9de\ucd98\ub2e4)
+//   \u2192 '\uac00\uc628\ud3ec\uad6c'(\uccab \ub0b1\ub9d0, \uadfc\ucc98\uc5d0\uc11c\ub9cc)
 function queryVariants(q) {
   const out = [];
   const add = (s, kind) => { s = String(s).replace(/\s+/g, ' ').trim(); if (s.length >= 2 && !out.some(o => o.q === s)) out.push({ q: s, kind }); };
@@ -1417,11 +1419,14 @@ function queryVariants(q) {
   const spaced = noApt.replace(/([\uac00-\ud7a3])(\d)/g, '$1 $2');
   add(spaced, 'name');
   const words = spaced.split(' ');
+  const hangulWords = words.length > 1 && words.every(w => /^[\uac00-\ud7a3]+$/.test(w));
+  if (hangulWords) add(words.join(''), 'joined');
   if (/^[\uac00-\ud7a3]{5,}$/.test(words[0])) {                  // \uc55e\uc758 \ub3d9\ub124 \uc774\ub984(\ub450 \uae00\uc790)\uc744 \ub5c0\ub2e4: \uac00\uc628\ub204\ub9ac\ud0c0\uc6b4 \u2192 \ub204\ub9ac\ud0c0\uc6b4(\uadfc\ucc98\uc5d0\uc11c\ub9cc)
     const rest = [words[0].slice(2), ...words.slice(1)];
     add(rest.join(' '), 'short');
     if (rest.length > 1) add(rest[0], 'core');
   }
+  if (hangulWords && words[0].length >= 2) add(words[0], 'core');
   return out;
 }
 const LOCAL_KINDS = new Set(['short', 'core']);   // \uc774\ub984\uc744 \uc904\uc5ec \ud754\ud574\uc9c4 \uac80\uc0c9\uc5b4: \uadfc\ucc98 \uacb0\uacfc\ub9cc \uc4f4\ub2e4
@@ -1437,7 +1442,7 @@ async function searchOnce(v, near, signal, errs) {
     catch (e) { if (signal && signal.aborted) throw e; errs.vw = errs.vw || vwErrText(e); }
   }
   try { osm = await photonSearch(v.q, near, signal); } catch (e) { if (signal && signal.aborted) throw e; errs.list.add('Photon'); }
-  if (addressy || (v.kind === 'same' && vw.length + osm.length < 3)) {
+  if (addressy || ((v.kind === 'same' || v.kind === 'joined') && vw.length + osm.length < 3)) {
     try {
       const more = await nominatimSearch(v.q, near, signal);
       osm = addressy ? [...more, ...osm] : [...osm, ...more];

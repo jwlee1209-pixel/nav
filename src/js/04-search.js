@@ -110,6 +110,8 @@ async function nominatimSearch(q, near, signal) {
 // 붙여 쓴 아파트·건물 이름이나 번지까지 쓴 주소가 지도 자료(OSM)에 그대로 없을 때 차례로 줄여 다시 찾는다
 //  '가온누리타운2차아파트' → '가온누리타운2차' → '가온누리타운 2차' → '누리타운 2차' → '누리타운'(근처에서만)
 //  '서울 가상구 가온로3가길 7' → '서울 가상구 가온로3가길'(건물 번호 없이 길 위치)
+//  '가온포구 종합어시장' → '가온포구종합어시장'(지도 자료에는 붙여 쓴 한글 이름이 많고, 검색 서버는 띄어 쓴 낱말을 따로 맞춘다)
+//   → '가온포구'(첫 낱말, 근처에서만)
 function queryVariants(q) {
   const out = [];
   const add = (s, kind) => { s = String(s).replace(/\s+/g, ' ').trim(); if (s.length >= 2 && !out.some(o => o.q === s)) out.push({ q: s, kind }); };
@@ -124,11 +126,14 @@ function queryVariants(q) {
   const spaced = noApt.replace(/([가-힣])(\d)/g, '$1 $2');
   add(spaced, 'name');
   const words = spaced.split(' ');
+  const hangulWords = words.length > 1 && words.every(w => /^[가-힣]+$/.test(w));
+  if (hangulWords) add(words.join(''), 'joined');
   if (/^[가-힣]{5,}$/.test(words[0])) {                  // 앞의 동네 이름(두 글자)을 뗀다: 가온누리타운 → 누리타운(근처에서만)
     const rest = [words[0].slice(2), ...words.slice(1)];
     add(rest.join(' '), 'short');
     if (rest.length > 1) add(rest[0], 'core');
   }
+  if (hangulWords && words[0].length >= 2) add(words[0], 'core');
   return out;
 }
 const LOCAL_KINDS = new Set(['short', 'core']);   // 이름을 줄여 흔해진 검색어: 근처 결과만 쓴다
@@ -144,7 +149,7 @@ async function searchOnce(v, near, signal, errs) {
     catch (e) { if (signal && signal.aborted) throw e; errs.vw = errs.vw || vwErrText(e); }
   }
   try { osm = await photonSearch(v.q, near, signal); } catch (e) { if (signal && signal.aborted) throw e; errs.list.add('Photon'); }
-  if (addressy || (v.kind === 'same' && vw.length + osm.length < 3)) {
+  if (addressy || ((v.kind === 'same' || v.kind === 'joined') && vw.length + osm.length < 3)) {
     try {
       const more = await nominatimSearch(v.q, near, signal);
       osm = addressy ? [...more, ...osm] : [...osm, ...more];

@@ -51,6 +51,10 @@ const t = (name, fn) => { try { fn(); console.log('  ok  ', name); } catch (e) {
   t('인증키 안내 문구(검색 아래 출처에 브이월드 없음)', () => assert(!r.foot.includes('브이월드'), r.foot));
   r = await search('서울 가상구 가온로3가길 7');
   t('번지가 없으면 길 위치로', () => { assert(r.items[0] && r.items[0].startsWith('가온로3가길'), r.items[0]); assert(r.note.includes('건물 번호가 지도 자료(OpenStreetMap)에 없어'), r.note); });
+  const p0 = log.length;
+  r = await search('가온포구 종합어시장', 's-1b-osm-joined.png');
+  t('띄어 쓴 이름은 붙여 써서 다시 찾음(OSM 에는 붙여 쓴 이름)', () => { assert(r.items[0] && r.items[0].startsWith('가온포구종합어시장'), r.items[0]); assert(r.note.includes('‘가온포구종합어시장’으로 찾은 결과입니다'), r.note); assert(!r.note.includes('근처만'), r.note); });
+  t('Photon 에 띄어 쓴 것 → 붙여 쓴 것 차례로', () => { const ph = log.slice(p0).filter(x => x.startsWith('photon ')).map(x => new URL(x.slice(7)).searchParams.get('q')); assert.deepStrictEqual(ph.slice(0, 2), ['가온포구 종합어시장', '가온포구종합어시장'], ph.join(' / ')); });
   r = await search('없는장소이름');
   t('못 찾으면 브이월드 인증키 안내', () => { assert.strictEqual(r.items.length, 0); });
 
