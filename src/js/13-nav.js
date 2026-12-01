@@ -26,6 +26,7 @@ function onPos(pos) {
   if (first && S.screen === 'home') { S.followHome = true; MV.follow = true; MV.map.easeTo({ center: [fix.lon, fix.lat], zoom: Math.max(MV.map.getZoom(), 15), duration: 900 }); }
   $('#btnLocate').setAttribute('aria-pressed', MV.follow && !MV.guideCam ? 'true' : 'false');
   if (S.trip && !S.trip.origin && tripEmpty(S.trip) && S.screen === 'preview') computeRoutes();
+  if (S.subway) refreshSub();     // 지하철 노선도: 가까운 역·거리를 내 위치에 맞춰
 }
 function onPosErr(err) {
   if (err.code === 1) S.gps = isLocalFile() ? 'localfile' : 'denied';

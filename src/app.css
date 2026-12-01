@@ -86,7 +86,7 @@ svg { display: block; flex: none; }
 .chip--add { color: var(--text-2); }
 
 /* ── 떠 있는 버튼 ── */
-.fabs { position: absolute; right: var(--sr); bottom: calc(var(--sheet-h, 0px) + var(--sb) + 14px); display: flex; flex-direction: column; gap: 10px; z-index: 4; transition: bottom .25s; }
+.fabs { position: absolute; right: var(--sr); bottom: calc(var(--sheet-h, 0px) + var(--sb) + 14px); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; z-index: 4; transition: bottom .25s; }
 .fab { width: 52px; height: 52px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); display: grid; place-items: center; color: var(--text); }
 .fab[aria-pressed="true"] { color: var(--accent); }
 .fab--wide { width: auto; padding: 0 16px; font-weight: 700; gap: 8px; display: inline-flex; align-items: center; }
@@ -354,6 +354,7 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 #app:not([data-screen="home"]):not([data-screen="search"]):not([data-screen="place"]) .top,
 #app:not([data-screen="home"]) .chips { display: none; }
 #app:not([data-screen="preview"]) .plan { display: none; }
+#app:not([data-screen="subway"]) .subbar, #app:not([data-screen="home"]) #btnSubway { display: none; }
 #app:not([data-screen="guide"]) .mpanel, #app:not([data-screen="guide"]) .gbar, #app:not([data-screen="guide"]) .speed, #app:not([data-screen="guide"]) .nexthint, #app:not([data-screen="guide"]) .recenter, #app:not([data-screen="guide"]) .caption { display: none; }
 #app[data-screen="guide"] .sheet, #app[data-screen="guide"] .fabs { display: none; }
 #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { bottom: calc(var(--gbar-h, 80px) + var(--sb) + 22px + var(--spd)); }
@@ -362,7 +363,7 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 /* ── 넓은 화면(PC): 왼쪽 열 ── */
 @media (min-width: 760px) {
   :root { --col: 400px; --gcol: calc(400px + (var(--gs) - 1) * 200px); }   /* 안내 화면 열: 글자를 키우면 조금 넓게 */
-  .top, .plan { right: auto; width: var(--col); left: 16px; }
+  .top, .plan, .subbar { right: auto; width: var(--col); left: 16px; }
   .chips { left: 0; right: auto; width: calc(var(--col) + 32px); flex-wrap: wrap; overflow: visible; padding-left: 16px; }
   .sheet { left: 16px; right: auto; width: var(--col); bottom: 16px; border-radius: 20px; max-height: calc(100% - 180px); }
   .sheet[data-size="peek"] { max-height: min(46%, 420px); }
@@ -518,3 +519,22 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .keyline { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0; }
 .keyline .note { flex: 1; }
 .keyline .btn { flex: none; }
+
+/* ── 지하철 노선도(v4.0) ── */
+.subbar { position: absolute; top: calc(var(--st) + 10px); left: var(--sl); right: var(--sr); z-index: 5; padding: 6px 8px; }
+.subbar__t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.subbar__t b { font-size: 16px; font-weight: 800; }
+.subbar__t small { font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fab--sub { height: 44px; padding: 0 14px; border-radius: 14px; font-size: 14.5px; }
+/* 노선 배지: 노선 색 동그라미(두 글자 이상은 둥근 띠) */
+.lbadges { display: inline-flex; flex-wrap: wrap; gap: 3px; flex: none; max-width: 92px; }
+.lbadge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--c); font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.lbadge:not(.lbadge--wide) { padding: 0; }
+.subitem .lbadges { width: 76px; justify-content: flex-start; }
+.subitem__d { display: grid; justify-items: end; gap: 1px; white-space: nowrap; }
+.subitem__d b { font-size: 14px; font-weight: 800; }
+.subitem__d small { font-size: 12px; color: var(--text-2); }
+.place__lines { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+.place__lines .lbadges { max-width: none; }
+.subhead { flex-wrap: wrap; gap: 4px 8px; }
+.subhead__b { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12.5px; }

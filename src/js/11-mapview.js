@@ -31,12 +31,21 @@ const MV = {
     map.on('error', e => { if (this.onError) this.onError(e); });
     const moved = e => { if (e.originalEvent && this.onUserMove) this.onUserMove(e.type); };
     ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart'].forEach(t => map.on(t, moved));
-    map.on('moveend', () => { const c = map.getCenter(); store.view = { c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2) }; saveStore(); });
+    map.on('moveend', () => { const c = map.getCenter(); store.view = { c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2) }; saveStore(); if (this.onMoveEnd) this.onMoveEnd(); });
     map.on('click', e => {
-      const f = map.queryRenderedFeatures(e.point, { layers: ['hits-dot', 'alt', 'alt-case', 'pts-dot', 'pts-label'].filter(l => map.getLayer(l)) });
-      if (!f.length) return;
+      const f = map.queryRenderedFeatures(e.point, { layers: ['hits-dot', 'alt', 'alt-case', 'pts-dot', 'pts-label', ...(this.subOn ? ['sub-st', 'sub-name'] : [])].filter(l => map.getLayer(l)) });
+      if (!f.length) {
+        // 지하철역은 동그라미가 작아 손가락 둘레(14px)까지
+        if (this.subOn && this.onSubClick) {
+          const b = [[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]];
+          const g = map.queryRenderedFeatures(b, { layers: ['sub-st'] });
+          if (g.length) this.onSubClick(+g[0].properties.i);
+        }
+        return;
+      }
       const top = f[0];
-      if (top.layer.id === 'hits-dot' && this.onHitClick) this.onHitClick(+top.properties.i);
+      if ((top.layer.id === 'sub-st' || top.layer.id === 'sub-name') && this.onSubClick) this.onSubClick(+top.properties.i);
+      else if (top.layer.id === 'hits-dot' && this.onHitClick) this.onHitClick(+top.properties.i);
       else if ((top.layer.id === 'alt' || top.layer.id === 'alt-case') && this.onRouteClick) this.onRouteClick(top.properties.idx);
       else if (top.layer.id.startsWith('pts') && this.onPtClick) this.onPtClick(top.properties);
     });
@@ -141,6 +150,23 @@ const MV = {
     this.setData('routes', { type: 'FeatureCollection', features: coords && coords.length > 1 ? [{ type: 'Feature', properties: { idx: 0, sel: true }, geometry: { type: 'LineString', coordinates: coords } }] : [] });
   },
   clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); },
+
+  // 지하철 노선도(v4.0): 켜면 노선·역 층을 보이고(자료는 처음 켤 때 한 번 만든다), 끄면 숨긴다
+  setSubway(on) {
+    this.subOn = !!on;
+    const apply = () => {
+      if (on && !this._subGeo) { this._subGeo = subwayGeo(); this.setData('subway', this._subGeo); }
+      for (const id of SUB_LAYERS) if (this.map.getLayer(id)) this.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+      if (!on) this.setData('subnear', { type: 'FeatureCollection', features: [] });
+    };
+    if (this.loaded) apply(); else this.whenLoaded(apply);
+  },
+  // 가까운 역: 고리와 ‘350m · 5분’, from(내 위치)이 있으면 가장 가까운 역까지 점선
+  setSubNear(list, from) {
+    const feats = (list || []).map(x => { const s = subSt(x.i); return { type: 'Feature', properties: { label: `${fmtDistStr(x.d)} · ${subWalkMin(x.d)}분` }, geometry: { type: 'Point', coordinates: [s[1], s[2]] } }; });
+    if (from && list && list.length) { const s = subSt(list[0].i); feats.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[from.lon, from.lat], [s[1], s[2]]] } }); }
+    this.setData('subnear', { type: 'FeatureCollection', features: feats });
+  },
 
   // 대중교통 길(v3.9): 걷는 곳은 점선, 탄 곳은 노선 색, 정류장·역(탈 곳·내릴 곳은 크게, 이름). from 번째 구간부터
   // (안내 중에는 지난 구간을 지운다). 지하철 출구와 역 사이처럼 구간 끝이 떨어진 곳은 걷는 점선으로 잇는다

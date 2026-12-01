@@ -82,6 +82,9 @@ function go(screen) {
   S.screen = screen;
   S.sheetScr = null;          // 화면을 옮기면(같은 화면을 다시 열어도) 목록은 기본 크기로
   $('#app').dataset.screen = screen;
+  // 지하철 노선도는 노선도 화면과 거기서 연 장소 카드에서만(다른 화면으로 가면 끈다)
+  if (S.subway && screen !== 'subway' && screen !== 'place') { S.subway = false; MV.setSubway(false); }
+  if (screen === 'subway') renderSubbar();
   if (screen !== 'place' && screen !== 'search') { MV.setPlaceMark(null); MV.setHits(null); }
   if (prev === 'trip' && screen !== 'trip') { S.tripView = null; if (screen !== 'preview') { MV.clearRoutes(); MV.setTripMarks(null, [], null); } }
   if (screen === 'home') { S.pick = null; $('#q').value = ''; $('#q').placeholder = '어디로 갈까요?'; $('#q').blur(); }
@@ -95,7 +98,8 @@ function go(screen) {
 function back() {
   if (!$('#overlay').hidden) { closeOverlay(); return; }
   if (S.screen === 'guide') { $('#gEnd').click(); return; }
-  if (S.screen === 'place') { if (S.results) go('search'); else if (S.pick && S.trip) go('preview'); else go('home'); return; }
+  if (S.screen === 'place') { if (S.results) go('search'); else if (S.pick && S.trip) go('preview'); else if (S.subway) { go('subway'); refreshSub(true); } else go('home'); return; }
+  if (S.screen === 'subway') { closeSubway(); return; }
   if (S.screen === 'search') { if (S.pick && S.trip && S.pick !== 'home' && S.pick !== 'work') { S.pick = null; go('preview'); } else go('home'); return; }
   if (S.screen === 'preview') { cancelTrip(); return; }
   if (S.screen === 'trip') { S.homeTab = 'trips'; go('home'); return; }
@@ -196,7 +200,7 @@ function setSheetSize(size) {
   if (size === 'min') $('#sheetBody').scrollTop = 0;
   requestAnimationFrame(measure); setTimeout(measure, 300);
 }
-const SHEET_DEFAULT = { home: 'peek', search: 'full', place: 'peek', preview: 'peek', trip: 'peek' };
+const SHEET_DEFAULT = { home: 'peek', search: 'full', place: 'peek', preview: 'peek', trip: 'peek', subway: 'peek' };
 
 // keep: 같은 화면을 새 내용으로 다시 그릴 때(경로가 하나씩 더 나올 때) 스크롤 위치를 그대로
 function renderSheet(keep = false) {
@@ -211,6 +215,7 @@ function renderSheet(keep = false) {
   else if (scr === 'place') put(placeSheet());
   else if (scr === 'preview') put(previewSheet());
   else if (scr === 'trip') put(tripSheet());
+  else if (scr === 'subway') put(subwaySheet());
   body.scrollTop = keep === true ? top : 0;
 }
 
@@ -398,9 +403,11 @@ function placeSheet() {
   const meta = [p.cat, p.addr].filter(Boolean).join(' · ');
   const saved = savedAt(p);
   const memo = p.memo || (saved && saved.place.memo) || '';
+  const stn = p.sub != null && SUBWAY_DATA.st[p.sub] ? p.sub : null;     // 지하철역(노선도에서 연 곳)
   const out = [
     h('div', { class: 'place__name', text: p.label ? `${p.label} · ${p.name}` : p.name }),
-    h('div', { class: 'place__meta' }, meta || '주소 정보 없음', d != null ? h('span', { class: 'num', text: ` · 여기서 ${fmtDistStr(d)}` }) : null),
+    stn != null ? h('div', { class: 'place__lines' }, lineBadges(stn), h('span', { text: subLinesText(stn) })) : null,
+    h('div', { class: 'place__meta' }, stn != null ? '지하철역' : (meta || '주소 정보 없음'), d != null ? h('span', { class: 'num', text: ` · 여기서 ${fmtDistStr(d)}${stn != null ? ` · 걸어서 약 ${subWalkMin(d)}분` : ''}` }) : null),
     memo ? h('div', { class: 'place__memo', text: memo }) : null,
   ];
   const acts = h('div', { class: 'place__acts' });
@@ -413,6 +420,8 @@ function placeSheet() {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { S.trip.stops.push(p); S.trip.follow = null; S.pick = null; S.results = null; go('preview'); computeRoutes(); } }, h('span', { svg: ic('plus', 20) }), '경유지로 추가'));
   } else {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { if (S.trip && pk === 'dest') { S.trip.dest = p; S.trip.follow = null; S.pick = null; S.results = null; go('preview'); computeRoutes(); } else startTrip(p); } }, h('span', { svg: ic('nav', 20, true) }), '여기로 길 안내'));
+    // 지하철역: 걸어서 가는 길을 바로(3km 안일 때)
+    if (stn != null && !S.trip && d != null && d <= SUB_NEAR_M) acts.append(h('button', { class: 'btn', type: 'button', id: 'btnWalkSt', onclick: () => startTrip(p, { mode: 'walk' }) }, h('span', { svg: ic('walk', 20) }), '걸어서'));
     if (S.trip && S.trip.stops.length < 3 && pk !== 'dest') acts.append(h('button', { class: 'btn', type: 'button', onclick: () => { S.trip.stops.push(p); S.trip.follow = null; S.results = null; go('preview'); computeRoutes(); } }, '경유지로'));
   }
   const fav = isFav(p);
@@ -449,9 +458,9 @@ function refreshPts() {
 }
 
 // ── 경로 미리보기 ──
-function startTrip(dest) {
+function startTrip(dest, opt = {}) {
   if (S.nav) return;
-  const mode = ['walk', 'transit'].includes(store.settings.mode) ? store.settings.mode : 'car';
+  const mode = ['car', 'walk', 'transit'].includes(opt.mode) ? opt.mode : ['walk', 'transit'].includes(store.settings.mode) ? store.settings.mode : 'car';
   S.trip = { origin: null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: modePref(mode), routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
   S.pick = null; S.results = null;
   go('preview');

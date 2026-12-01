@@ -16,6 +16,7 @@ const PAL = {
     camFill: '#FFFFFF', camSpd: '#D32F2F', camSig: '#E07B00', camSec: '#7A56D6', camText: '#141A22',
     facRest: '#0B7A55', facSleep: '#4F55C4',
     trWalk: '#4A5568', trCase: '#FFFFFF', trText: '#141A22',
+    subCase: '#FFFFFF', subSt: '#FFFFFF', subX: '#1E2530', subText: '#141A22', subNear: '#2A62F4',
   },
   night: {
     bg: '#0F151C', resid: '#121921', park: '#12231B', wood: '#10201A', grass: '#131F1A', sand: '#1B1A16',
@@ -29,6 +30,7 @@ const PAL = {
     camFill: '#E9EEF3', camSpd: '#FF5A5A', camSig: '#FF9F2E', camSec: '#A98BFF', camText: '#0E141B',
     facRest: '#4CD3A0', facSleep: '#A3A8FF',
     trWalk: '#B8C4D2', trCase: '#0A0F14', trText: '#E4EAF0',
+    subCase: '#0A0F14', subSt: '#E9EEF3', subX: '#0A0F14', subText: '#E4EAF0', subNear: '#4D8BFF',
   },
 };
 
@@ -83,6 +85,13 @@ function mapLayers(P) {
       layout: { 'symbol-placement': 'line', 'symbol-spacing': 140, 'text-field': ['case', ['==', ['get', 'oneway'], -1], '‹', '›'], 'text-font': ['Noto Sans Bold'], 'text-size': 15, 'text-keep-upright': false, 'text-rotation-alignment': 'map', 'text-allow-overlap': true },
       paint: { 'text-color': P.oneway } },
     { id: 'boundary', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['<=', ['coalesce', ['get', 'admin_level'], 99], 4], ['!=', ['coalesce', ['get', 'maritime'], 0], 1]], paint: { 'line-color': P.boundary, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 12, 1.4], 'line-dasharray': [3, 2] } },
+    // 지하철 노선도(v4.0, 켰을 때만): 같은 구간을 지나는 노선은 o(−0.5·0.5 …)만큼 나란히 벌린다
+    { id: 'sub-case', type: 'line', source: 'subway', filter: ['==', ['get', 'k'], 'line'], layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': P.subCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 13, 6.5, 17, 11], 'line-offset': SUB_OFF } },
+    { id: 'sub-line', type: 'line', source: 'subway', filter: ['==', ['get', 'k'], 'line'], layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2, 13, 4, 17, 7], 'line-offset': SUB_OFF } },
+    { id: 'subnear-line', type: 'line', source: 'subnear', filter: ['==', ['geometry-type'], 'LineString'], layout: { visibility: 'none', 'line-cap': 'round' },
+      paint: { 'line-color': P.subNear, 'line-width': 3, 'line-dasharray': [0.2, 1.8] } },
     // 경로(대안 → 선택 → 다음 회전 화살표)
     { id: 'alt-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.altCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 6, 14, 11, 18, 20] } },
     { id: 'alt', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.alt, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 7, 18, 14] } },
@@ -133,6 +142,21 @@ function mapLayers(P) {
     { id: 'place-city', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, filter: ['==', ['get', 'class'], 'city'],
       layout: { 'text-field': KO_NAME, 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 4, ['case', ['<=', ['coalesce', ['get', 'rank'], 9], 2], 13, 11], 10, ['case', ['<=', ['coalesce', ['get', 'rank'], 9], 2], 20, 16]] },
       paint: text(15, P.placeLabel, 2) },
+    // 지하철역: 환승역은 크고 테두리가 진하다. 이름은 환승역 확대 11, 모든 역 13부터. 가까운 역은 고리와 거리
+    { id: 'sub-st', type: 'circle', source: 'subway', filter: ['==', ['get', 'k'], 'st'], layout: { visibility: 'none' },
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['case', ['>', ['get', 'n'], 1], 3, 1.6], 13, ['case', ['>', ['get', 'n'], 1], 6, 3.6], 17, ['case', ['>', ['get', 'n'], 1], 10, 6.5]],
+        'circle-color': P.subSt, 'circle-stroke-color': ['case', ['>', ['get', 'n'], 1], P.subX, ['get', 'c']], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 14, 2, 17, 3] } },
+    { id: 'subnear-ring', type: 'circle', source: 'subnear', filter: ['==', ['geometry-type'], 'Point'], layout: { visibility: 'none' },
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 9, 16, 15], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': P.subNear, 'circle-stroke-width': 3 } },
+    { id: 'sub-name', type: 'symbol', source: 'subway', minzoom: 11, filter: ['==', ['get', 'k'], 'st'],
+      layout: { visibility: 'none', 'text-field': ['step', ['zoom'], ['case', ['>', ['get', 'n'], 1], ['get', 'name'], ''], 13, ['get', 'name']], 'text-font': ['Noto Sans Bold'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 16, 14], 'text-offset': [0, 0.85], 'text-anchor': 'top', 'text-max-width': 7, 'text-padding': 2,
+        'symbol-sort-key': ['-', 9, ['get', 'n']] },
+      paint: text(13, P.subText, 1.8) },
+    { id: 'subnear-label', type: 'symbol', source: 'subnear', filter: ['==', ['geometry-type'], 'Point'],
+      layout: { visibility: 'none', 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-offset': [0, -1.25], 'text-anchor': 'bottom',
+        'text-allow-overlap': true, 'text-ignore-placement': true },
+      paint: { 'text-color': P.subNear, 'text-halo-color': P.halo, 'text-halo-width': 2 } },
     // 내 장소(집·회사·즐겨찾기)
     { id: 'pts-dot', type: 'circle', source: 'pts', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 15, 7], 'circle-color': ['match', ['get', 'kind'], 'home', P.ptHome, 'work', P.ptWork, P.ptFav], 'circle-stroke-color': P.ptHalo, 'circle-stroke-width': 2 } },
     { id: 'pts-label', type: 'symbol', source: 'pts', minzoom: 11, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 8 },
@@ -153,6 +177,9 @@ function facText(z) {
     'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-max-width': 8, 'text-optional': true, 'text-padding': 2 };
 }
 
+// 지하철 노선을 나란히: o × 선 굵기(확대에 따라)
+const SUB_OFF = ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'o'], 2], 13, ['*', ['get', 'o'], 4], 17, ['*', ['get', 'o'], 7]];
+const SUB_LAYERS = ['sub-case', 'sub-line', 'subnear-line', 'sub-st', 'subnear-ring', 'sub-name', 'subnear-label'];
 function buildStyle(theme) {
   const P = PAL[theme] || PAL.day;
   const empty = { type: 'FeatureCollection', features: [] };
@@ -170,6 +197,8 @@ function buildStyle(theme) {
       facs: { type: 'geojson', data: empty },
       facr: { type: 'geojson', data: empty },
       transit: { type: 'geojson', data: empty },
+      subway: { type: 'geojson', data: empty },
+      subnear: { type: 'geojson', data: empty },
     },
     layers: mapLayers(P),
   };

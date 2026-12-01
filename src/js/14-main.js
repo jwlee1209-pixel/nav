@@ -5,6 +5,8 @@ function bindUI() {
   $('#btnSettings').innerHTML = ic('gear', 24);
   $('#btnLocate').innerHTML = ic('locate', 24);
   $('#btnNorth').innerHTML = ic('north', 22, true);
+  $('#btnSubway').replaceChildren(h('span', { svg: ic('subway', 20) }), '지하철');
+  $('#btnSubway').onclick = openSubway;
   $('#btnRecenter').replaceChildren(h('span', { svg: ic('nav', 20, true) }), '현위치로');
   $('#gOverview').innerHTML = ic('overview', 24);
   $('#grip').onclick = () => { const z = $('#sheet').dataset.size; setSheetSize(z === 'peek' ? 'full' : 'peek'); };   // 접기·크게 → 보통, 보통 → 크게
@@ -78,6 +80,8 @@ function bindUI() {
     } catch (e) { /* 이름 없이 둔다 */ }
   };
   MV.onRouteClick = idx => { if (S.screen === 'preview' && S.trip) selectRoute(+idx); };
+  MV.onSubClick = i => { if (S.subway && (S.screen === 'subway' || S.screen === 'place')) openStation(i); };
+  MV.onMoveEnd = () => { if (S.subway && S.screen === 'subway') refreshSub(); };
   MV.onHitClick = i => { if (S.results && S.results.items[i]) openPlace(S.results.items[i]); };
   MV.onPtClick = pr => { if (S.screen === 'guide') return; openPlace({ name: pr.pname, label: pr.kind === 'home' ? '집' : pr.kind === 'work' ? '회사' : '', addr: pr.addr, lat: +pr.lat, lon: +pr.lon }); };
   let mapErrShown = false;
@@ -132,7 +136,7 @@ function boot() {
       toast('저장된 장소 이름·주소를 한글로 바꿨습니다');
     }).catch(() => { /* 다음에 다시 */ });
   }, 4000);
-  window.__navi = { S, store, MV, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV };
+  window.__navi = { S, store, MV, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
