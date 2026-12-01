@@ -586,3 +586,30 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .taxicard__dot--k { background: #FFC43D; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .2); }
 .taxicard__dot--u { background: #111; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .5); }
 .taxicard__route { margin: 10px 2px 0; font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 기차·고속버스·시외버스(v4.5): 먼 길 칸(곁의 역·터미널 두 줄, 예매 단추), 장소 카드의 예매 줄 */
+.iccard { margin: 4px 0 12px; padding: 14px 14px 12px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface); }
+.iccard__head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.iccard__head h3 { margin: 0; font-size: 16px; }
+.iccard__head span { margin-left: auto; font-size: 12.5px; color: var(--text-3); }
+.iccard__sub { margin: 4px 0 10px; font-size: 13px; color: var(--text-2); }
+.iccard__key { margin: 0 0 10px; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ichubs { margin: 0 0 10px; }
+.ichubs__t { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+.ichubs__t b { font-size: 14px; }
+.ichubs__t small { font-size: 12px; color: var(--text-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ichubs__msg { margin: 2px 0 6px; font-size: 13px; color: var(--text-3); }
+.ichubs__list { display: flex; flex-wrap: wrap; gap: 6px; }
+.ichub { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px; padding: 4px 10px 4px 4px; border-radius: 10px; background: var(--surface-2); font-size: 13.5px; }
+.ichub__ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff; }
+.ichub__ic--rail { background: #2E6BD8; }
+.ichub__ic--bus { background: #1E9E63; }
+.ichub__n { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ichub__d { font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
+.loading--sm { padding: 6px 2px; font-size: 13px; }
+.bookrow { margin: 12px 0 2px; }
+.bookrow--wide { margin: 0 0 12px; }
+.bookrow__t { display: block; font-size: 13px; font-weight: 700; color: var(--text-2); margin: 0 2px 6px; }
+.bookrow__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.bookbtn { flex: 1 1 0; min-width: 92px; min-height: 48px; padding: 6px 10px; flex-direction: column; gap: 1px; text-decoration: none; line-height: 1.2; }
+.bookbtn b { font-size: 14px; }
+.bookbtn small { font-size: 11.5px; color: var(--text-3); font-weight: 600; }

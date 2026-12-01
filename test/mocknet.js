@@ -203,7 +203,11 @@ async function install(context, opt = {}) {
   await context.route(/api\.odsay\.com\/v1\/api\/(pointSearch|subwayTimeTable|searchSubwaySchedule)/, r => {
     const u = new URL(r.request().url()), q = k => u.searchParams.get(k), api = u.pathname.split('/').pop();
     log.push(`odsay-${api} ` + (api === 'pointSearch' ? `${q('x')},${q('y')} r=${q('radius')} c=${q('stationClass')}` : `id=${q('stationID')} exp=${q('showExpressTime')}`));
+    // 기차역·터미널(v4.5, stationClass 3:4:6): 가상의 역·터미널. opt.odsayBigRadius === false 면 20km 반경을 거절(-8) → 8km 로 다시
+    const hubs = api === 'pointSearch' && /3/.test(q('stationClass') || '');
     const body = q('apiKey') !== (opt.odsayKey || 'TEST/key+=') ? { error: [{ code: '500', message: '[ApiKeyAuthFailed] ApiKey authentication failed.' }] }
+      : hubs && opt.odsayBigRadius === false && +q('radius') > 10000 ? { error: [{ code: '-8', message: '필수 입력값 형식 및 범위 오류' }] }
+      : hubs ? F.odsayHubs(+q('x'), +q('y'))
       : api === 'pointSearch' ? F.odsayPoint()
       : api === 'subwayTimeTable' && opt.odsayOldTt === false ? { error: [{ code: '-8', message: '필수 입력값 형식 및 범위 오류' }] }
       : F.odsayTimetable(+q('stationID'), api === 'searchSubwaySchedule');

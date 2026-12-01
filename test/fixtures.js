@@ -249,4 +249,20 @@ function odsayTimetable(id, newFmt = false) {
     [newFmt ? 'WeekList' : 'OrdList']: day(T.ord), SatList: day(T.sat), SunList: day(T.sun) } };
 }
 
-module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS, odsayPoint, odsayTimetable };
+// ODsay 반경 검색(v4.5): 기차역(3)·고속버스터미널(4)·시외버스터미널(6) — 가상의 ‘가온’ 역·터미널을 (x, y) 둘레에 놓는다
+// 기차역 셋(가장 먼 하나는 버려야), 고속 둘, 시외 하나(같은 것 두 번), 지하철역 하나(버려야)
+function odsayHubs(x, y) {
+  const S = (cls, id, name, dx, dy) => ({ stationClass: cls, stationID: id, stationName: name, x: +(x + dx).toFixed(6), y: +(y + dy).toFixed(6) });
+  return { result: { count: 8, station: [
+    S(3, 3300101, '가온', 0.010, 0.005),
+    S(3, 3300102, '가온남', -0.030, -0.020),
+    S(3, 3300103, '가온북', 0.080, 0.060),
+    S(4, 4000101, '가온고속버스터미널', 0.020, -0.010),
+    S(4, 4000102, '가온센트럴터미널', -0.050, 0.020),
+    S(6, 4100101, '가온시외버스터미널', 0.021, -0.011),
+    S(6, 4100101, '가온시외버스터미널', 0.021, -0.011),
+    S(2, 222, '가온시청', 0.001, 0.001),
+  ] } };
+}
+
+module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs };

@@ -102,6 +102,7 @@ function back() {
   if (S.screen === 'guide') { $('#gEnd').click(); return; }
   if (S.screen === 'place') {
     if (S.placeBack && S.subway) { const pb = S.placeBack; S.placeBack = null; openPlace(pb, { keepView: true }); return; }      // 역 카드 → 그 역을 고른 장소 카드
+    if (S.place && S.place.backTrip && S.trip) { go('preview'); fitTrip(S.trip); return; }      // 경로 화면에서 연 역·터미널 카드 → 그 경로 화면
     if (S.results) go('search'); else if (S.pick && S.trip) go('preview'); else if (S.subway) { go('subway'); refreshSub(true); } else go('home');
     return;
   }
@@ -442,6 +443,8 @@ function placeSheet() {
     onclick: e => { const on = toggleFav(p); e.currentTarget.replaceChildren(h('span', { svg: ic('star', 20, on) }), on ? '저장됨' : '저장'); toast(on ? '즐겨찾기에 넣었습니다' : '즐겨찾기에서 뺐습니다'); refreshPts(); } },
     h('span', { svg: ic('star', 20, fav) }), fav ? '저장됨' : '저장'));
   out.push(acts);
+  const bk = bookingKinds(p);                          // 기차역·버스터미널: 공식 예매 앱(v4.5)
+  if (bk.length) out.push(bookingBox(bk));
   if (stn != null) out.push(stationTimes(stn));      // 지하철역: 다음 열차(시간표)·실시간은 지도 앱으로(v4.2)
   else if (S.subway && !pk) out.push(placeStations(p));      // 노선도에서 연 장소: 그곳에서 가까운 역(v4.3)
   if (!pk) {
@@ -1161,6 +1164,8 @@ function transitSheet(t) {
         : h('button', { class: 'btn', type: 'button', onclick: computeRoutes, text: '다시 찾기' }),
       tr.err.kind === 'key' || tr.err.kind === 'net' ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: openTransitKey, text: '키 확인하기' }) : null));
   }
+  const far = intercityCard(t);        // 먼 길: 기차·고속버스·시외버스(곁의 역·터미널, 공식 예매 앱 — v4.5)
+  if (far) out.push(far);
   if (tr.list.length) {
     out.push(h('div', { class: 'routes', role: 'radiogroup', 'aria-label': '대중교통 경로 후보' }, ...tr.list.map((it, i) => transitCard(it, i, tr.sel))));
   }
