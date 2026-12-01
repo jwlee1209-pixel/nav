@@ -1066,17 +1066,21 @@ function legBar(it) {
   const w = l => Math.max(60, l.time), total = it.legs.reduce((a, l) => a + w(l), 0);
   return h('span', { class: 'tbar', 'aria-hidden': 'true' }, ...it.legs.map(l => {
     const min = Math.max(1, Math.round(l.time / 60)), share = w(l) / total;
+    if (l.kind === 'walk' && l.far) return h('span', { class: 'tbar__seg tbar__seg--walk tbar__seg--far', style: `flex:${w(l)} 1 0`, title: `이동 ${min}분` }, h('span', { text: '이동' }));
     if (l.kind === 'walk') return h('span', { class: 'tbar__seg tbar__seg--walk', style: `flex:${w(l)} 1 0`, title: `도보 ${min}분` }, share >= 0.12 ? h('span', { svg: ic('walk', 13) }) : null, h('span', { class: 'num', text: String(min) }));
     return h('span', { class: 'tbar__seg', style: `flex:${w(l)} 1 0;--c:${l.lines[0].color}`, title: `${rideName(l)} ${min}분` }, share >= 0.22 ? h('span', { svg: ic(isRail(l) ? 'subway' : 'bus', 13) }) : null, h('span', { text: l.lines[0].name }));
   }));
 }
 // 걸리는 순서를 말로(화면 낭독기·카드 아래 한 줄)
 function legText(it) {
-  return it.legs.map(l => (l.kind === 'walk' ? `도보 ${Math.max(1, Math.round(l.time / 60))}분` : `${rideName(l)}${l.kind === 'bus' ? ' 버스' : ''} ${l.n}${rideKo(l).unit}`)).join(', ');
+  return it.legs.map(l => (l.kind === 'walk' ? `${l.far ? '이동' : '도보'} ${Math.max(1, Math.round(l.time / 60))}분` : l.inter ? `${rideName(l)} ${fmtDur(l.time)}`
+    : `${rideName(l)}${l.kind === 'bus' ? ' 버스' : ''} ${l.n}${rideKo(l).unit}`)).join(', ');
 }
 function transitCard(it, i, sel) {
-  const first = it.legs.find(l => l.kind !== 'walk');
-  const board = `${stName(first, first.from)}${first.kind === 'bus' ? ' 정류장' : ''}에서 ${rideName(first)}${first.kind === 'bus' ? ' 버스' : first.way ? ` ${first.way} 방면` : ''}${first.interval ? ` · 배차 약 ${first.interval}분` : ''}`;
+  // 먼 길(v4.7)은 도시간 구간(‘가온역에서 KTX → 나래역’)을, 아니면 처음 탈 것을 적는다
+  const x = it.legs.find(l => l.inter), first = it.legs.find(l => l.kind !== 'walk');
+  const board = x ? `${stName(x, x.from)}에서 ${rideName(x)} → ${stName(x, x.to)}${x.interval ? ` · 배차 약 ${x.interval}분` : ''}`
+    : `${stName(first, first.from)}${first.kind === 'bus' ? ' 정류장' : ''}에서 ${rideName(first)}${first.kind === 'bus' ? ' 버스' : first.way ? ` ${first.way} 방면` : ''}${first.interval ? ` · 배차 약 ${first.interval}분` : ''}`;
   return h('button', { class: 'rcard rcard--tr', type: 'button', role: 'radio', 'aria-pressed': i === sel ? 'true' : 'false', 'aria-checked': i === sel ? 'true' : 'false',
     'aria-label': `${fmtDur(it.time)}, ${legText(it)}`, dataset: { id: it.id }, onclick: () => selectRoute(i) },
     h('span', { class: 'rcard__radio' }),
@@ -1085,7 +1089,8 @@ function transitCard(it, i, sel) {
     h('span', { class: 'rcard__info num' }, it.fare ? h('span', { text: it.fare.toLocaleString('ko-KR') + '원' }) : null,
       h('span', { text: (it.fare ? '· ' : '') + (it.xfer ? `환승 ${it.xfer}번` : '환승 없음') }), h('span', { text: `· 걷기 ${fmtDistStr(it.walkM)}` })),
     legBar(it),
-    h('span', { class: 'rcard__via', text: board }));
+    h('span', { class: 'rcard__via', text: board }),
+    it.far ? h('span', { class: 'rcard__via rcard__via--warn', text: '역·터미널까지 가는 대중교통 길은 찾지 못했습니다(‘이동’ — 지하철·버스나 택시로)' }) : null);
 }
 // 카카오맵·네이버 지도로 넘기기. 안드로이드는 intent(앱이 없으면 카카오맵은 웹, 네이버는 플레이 스토어),
 // 아이폰은 카카오맵 웹 주소(앱이 있으면 앱), 네이버 지도 앱 주소(없으면 앱 스토어). 컴퓨터는 카카오맵 웹만
@@ -1175,7 +1180,8 @@ function transitSheet(t) {
       h('button', { class: 'btn', type: 'button', onclick: () => startNav(true) }, h('span', { svg: ic('play', 18, true) }), '모의 이동'),
       h('button', { class: 'btn btn--primary', type: 'button', id: 'btnStart', onclick: () => startNav(false) }, h('span', { svg: ic('nav', 20, true) }), '안내 시작')));
   }
-  if (tr.done && !t.err && key) out.push(h('p', { class: 'note', text: '대중교통 길: ODsay. 요금은 교통카드 기준 어른 요금이고, 걸리는 시간에 기다리는 시간은 들어 있지 않습니다. 안내 중에는 탈 곳·내릴 곳을 알려 주고, 위치가 잡히지 않는 지하철 안에서는 걸린 시간으로 내릴 역을 짐작합니다.' }));
+  if (tr.done && !t.err && key) out.push(h('p', { class: 'note', text: '대중교통 길: ODsay. 요금은 교통카드 기준 어른 요금이고, 걸리는 시간에 기다리는 시간은 들어 있지 않습니다. 안내 중에는 탈 곳·내릴 곳을 알려 주고, 위치가 잡히지 않는 지하철 안에서는 걸린 시간으로 내릴 역을 짐작합니다.'
+    + (tr.list.some(it => it.inter) ? ' 먼 길은 역·터미널까지 가는 길과 내려서 가는 길을 따로 찾아 이었습니다. 열차·버스 출발 시각에 따라 더 걸릴 수 있습니다.' : '') }));
   if (tr.done && !t.err && !key) out.push(h('div', { class: 'keyline' },
     h('p', { class: 'note', style: 'margin:0', text: '설정 → 대중교통에 ODsay 키(무료 체험)를 넣으면 이 화면에서 바로 버스·지하철 길을 찾고, 안내 중에 탈 곳·내릴 곳을 알려 줍니다.' }),
     h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnTrKey', onclick: openTransitKey, text: 'ODsay 키 넣기' })));

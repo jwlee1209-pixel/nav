@@ -73,7 +73,7 @@ function renderTransit(n, v) {
   const l = v.leg, ride = l.kind !== 'walk';
   if (n.trK !== v.k) { n.trK = v.k; MV.setTransit(n.it, v.k); }      // 지난 구간은 지도에서 지운다
   // 위 칸: 아이콘(탄 곳은 노선 색 바탕)
-  const kind = v.arrived ? 'arrive' : ride ? (isRail(l) ? 'subway' : 'bus') : 'walk';
+  const kind = v.arrived ? 'arrive' : ride ? (isRail(l) ? 'subway' : 'bus') : l.far ? 'nav' : 'walk';      // ‘이동’(v4.7)은 걷는 그림 대신 화살표
   const color = ride && !v.arrived ? l.lines[0].color : '';
   const ico = $('#mpIcon');
   if (ico.dataset.k !== kind + color) {
@@ -85,15 +85,22 @@ function renderTransit(n, v) {
   if (v.arrived) { title = destName; sub = '도착했습니다'; }
   else if (!ride) {
     big = fmtDist(v.dist);
-    title = l.toRide ? `${walkTarget(l)}까지 걷기` : `${destName}까지 걷기`;
+    // 먼 길(v4.7)에서 역·터미널까지 이어 붙이지 못한 구간은 ‘이동’(걸어가라고 하지 않는다)
+    const go = l.far ? '이동' : '걷기';
+    title = l.toRide ? `${walkTarget(l)}까지 ${go}` : `${destName}까지 ${go}`;
     const nx = l.toRide;
-    sub = !nx ? (n.dest.addr || '') : nx.kind === 'bus' ? `${rideName(nx)} 버스${nx.interval ? ` · 배차 약 ${nx.interval}분` : ''}` : [rideName(nx), nx.way ? `${nx.way} 방면` : ''].filter(Boolean).join(' · ');
+    sub = !nx ? (n.dest.addr || '') : [nx.kind === 'bus' ? `${rideName(nx)} 버스` : rideName(nx), nx.way ? `${nx.way} 방면` : '', nx.interval && (nx.kind === 'bus' || nx.inter) ? `배차 약 ${nx.interval}분` : ''].filter(Boolean).join(' · ');
+    if (l.far) sub = ['지하철·버스나 택시로', sub].filter(Boolean).join(' · ');
   } else {
     const k = rideKo(l), stops = l.stops, nn = stops.length - 1;
-    big = { n: String(v.left), u: k.unit };
+    big = l.inter ? fmtDist(v.dist) : { n: String(v.left), u: k.unit };
     if (v.phase === 'wait') {
-      title = isRail(l) ? `${rideName(l)} 타기` : `${rideName(l)} 버스 타기`;
-      sub = [isRail(l) ? stName(l, l.from) : `${l.from.name} 정류장`, l.way ? `${l.way} 방면` : '', l.interval ? `배차 약 ${l.interval}분` : ''].filter(Boolean).join(' · ');
+      title = l.kind === 'bus' ? `${rideName(l)} 버스 타기` : `${rideName(l)} 타기`;
+      sub = [l.kind === 'bus' ? `${l.from.name} 정류장` : stName(l, l.from), l.way ? `${l.way} 방면` : '', l.interval ? `배차 약 ${l.interval}분` : ''].filter(Boolean).join(' · ');
+    } else if (l.inter) {
+      // 도시간(열차·고속버스): 중간 역을 모르므로 내릴 역까지 거리와 도착 예정 시각
+      title = `${stName(l, l.to)}에서 내리기`;
+      sub = `${rideName(l)} · ${fmtClock(Date.now() + v.legRem * 1000)} 도착 예정${v.est ? ' (예상)' : ''}`;
     } else {
       title = `${stName(l, l.to)}에서 내리기`;
       const nxt = stops[Math.min(nn, n.tg.p + 1)];
@@ -111,8 +118,8 @@ function renderTransit(n, v) {
     // 처음 타는 것은 ‘타기’, 그 뒤는 ‘갈아타기’
     const first = n.it.legs.find(x => x.kind !== 'walk');
     const rideWord = r => { const nm = rideName(r) + (r.kind === 'bus' ? ' 버스' : ''); return r === first ? `${nm} 타기` : `${josa(nm, '으로/로')} 갈아타기`; };
-    const what = nx.kind === 'walk' ? `걸어서 ${Math.max(1, Math.round(nx.time / 60))}분 · ${nx.toRide ? rideWord(nx.toRide) : '목적지'}` : rideWord(nx);
-    nh.replaceChildren(h('span', { text: '그 다음' }), h('span', { svg: ic(nx.kind === 'walk' ? 'walk' : isRail(nx) ? 'subway' : 'bus', 24) }), h('span', { text: what }));
+    const what = nx.kind === 'walk' ? `${nx.far ? '이동' : '걸어서'} ${Math.max(1, Math.round(nx.time / 60))}분 · ${nx.toRide ? rideWord(nx.toRide) : '목적지'}` : rideWord(nx);
+    nh.replaceChildren(h('span', { text: '그 다음' }), h('span', { svg: ic(nx.kind === 'walk' ? (nx.far ? 'nav' : 'walk') : isRail(nx) ? 'subway' : 'bus', 24) }), h('span', { text: what }));
     nh.hidden = false;
   } else nh.hidden = true;
   // 아래 막대
@@ -129,7 +136,7 @@ function renderTransit(n, v) {
   else if (v.off) banner('안내하는 길에서 벗어났습니다. 끝내고 다시 찾을 수 있습니다');
   else banner(null);
   // 지도: 걸을 때는 골목까지 크게, 버스는 동네, 지하철은 넓게
-  MV.zoomTarget = v.arrived ? 17.5 : !ride ? (v.dist < 60 ? 18.2 : 17.6) : v.phase === 'wait' ? 17 : isRail(l) ? 14.2 : 15.6;
+  MV.zoomTarget = v.arrived ? 17.5 : !ride ? (l.far ? 13.5 : v.dist < 60 ? 18.2 : 17.6) : v.phase === 'wait' ? 17 : l.inter ? 10.5 : isRail(l) ? 14.2 : 15.6;
   $('#btnRecenter').hidden = MV.follow;
   if ($('#mpanel').offsetHeight + 'px' !== $('#app').style.getPropertyValue('--mp-h')) measure();
   if (v.arrived && !n.arriveT) n.arriveT = setTimeout(() => finishNav(true), 3500);
@@ -148,7 +155,7 @@ function openTransitKey() {
   const inp = document.getElementById('odsayKey');
   if (inp) { inp.scrollIntoView({ block: 'center' }); try { inp.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }
 }
-function keyChanged() { _trCache.clear(); if (S.trip && S.trip.tr) S.trip.tr.stale = true; STT.i = null; }      // 역 카드의 열차 시간도 새 키로
+function keyChanged() { _trCache.clear(); _trCity.clear(); if (S.trip && S.trip.tr) S.trip.tr.stale = true; STT.i = null; }      // 역 카드의 열차 시간도 새 키로
 function transitGroup(st) {
   const msg = h('span', { class: 'muted', id: 'odsayMsg', style: 'font-size:12.5px;display:block', 'aria-live': 'polite', text: st.odsayKey ? '키가 저장되어 있습니다.' : '' });
   const inp = h('input', { class: 'field field--wide', type: 'text', id: 'odsayKey', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'ODsay 키 붙여넣기', value: st.odsayKey, 'aria-label': 'ODsay 대중교통 API 키',

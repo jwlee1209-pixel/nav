@@ -497,6 +497,9 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .tbar__seg > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .tbar__seg--walk { min-width: 22px; padding: 0 3px; background: var(--surface-3); color: var(--text-2); font-weight: 700; }
 .tbar__seg svg { flex: none; }
+/* 먼 길(v4.7): 역·터미널까지 이어 붙이지 못한 ‘이동’ 구간(끊은 테두리), 카드 아래 알림 줄 */
+.tbar__seg--far { min-width: 34px; background: transparent; border: 1.5px dashed var(--text-3); font-size: 11.5px; }
+.rcard__via--warn { color: var(--warn); white-space: normal; }
 /* 지도 앱으로 넘기기 */
 .handoff { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 10px 0 4px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
 .handoff--main { margin-top: 2px; border: 2px solid var(--line); background: var(--surface); }

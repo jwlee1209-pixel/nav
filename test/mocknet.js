@@ -194,8 +194,13 @@ async function install(context, opt = {}) {
     const u = new URL(r.request().url());
     const q = k => u.searchParams.get(k);
     log.push('odsay ' + ['SX', 'SY', 'EX', 'EY'].map(q).join(',') + ' key=' + q('apiKey'));
+    // 먼 길(v4.7, 40km 넘게): 도시간 길(열차·고속·시외버스 구간만). 그 역·터미널까지·에서 묻는 길은 도시내 길(‘찾지 못함’으로 정한 곳은 -99)
+    const [sx, sy, ex, ey] = ['SX', 'SY', 'EX', 'EY'].map(k => +q(k)), dd = G.hav([sx, sy], [ex, ey]), link = F.interStation(ex, ey) || F.interStation(sx, sy);
     const body = q('apiKey') !== (opt.odsayKey || 'TEST/key+=') ? { error: [{ code: '500', message: '[ApiKeyAuthFailed] ApiKey authentication failed.' }] }
-      : G.hav([+q('SX'), +q('SY')], [+q('EX'), +q('EY')]) < 700 ? { error: { code: '-98', msg: '출, 도착지가 700m이내입니다.' } }
+      : dd < 700 ? { error: { code: '-98', msg: '출, 도착지가 700m이내입니다.' } }
+      : link && link.fail ? { error: { code: '-99', msg: '검색결과가 없습니다.' } }
+      : link ? F.odsayCityPaths(sx, sy, ex, ey)
+      : dd > 40000 && opt.odsayInter !== false ? F.odsayInterPaths(sx, sy, ex, ey)
       : F.odsayPaths();
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   });

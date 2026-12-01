@@ -186,9 +186,9 @@ const MV = {
       const ends = l => (l.kind === 'walk' ? [l.from, l.to] : [l.stops[0], l.stops[l.stops.length - 1]]);
       legs.forEach((l, i) => {
         if (i > 0) { const a = ends(legs[i - 1])[1], b = ends(l)[0]; if (hav(ll(a), ll(b)) > 3) feats.push(lineF('walk', [ll(a), ll(b)])); }
-        if (l.kind === 'walk') { if (hav(ll(l.from), ll(l.to)) > 3) feats.push(lineF('walk', [ll(l.from), ll(l.to)])); return; }
+        if (l.kind === 'walk') { if (hav(ll(l.from), ll(l.to)) > 3) feats.push(lineF(l.far ? 'far' : 'walk', [ll(l.from), ll(l.to)])); return; }
         const c = l.lines[0].color;
-        feats.push(lineF('ride', l.stops.map(ll), c));
+        feats.push(lineF(l.inter ? 'inter' : 'ride', l.stops.map(ll), c));      // 도시간 구간(v4.7)은 끊은 선
         l.stops.forEach((q, j) => {
           const end = j === 0 || j === l.stops.length - 1;
           feats.push({ type: 'Feature', properties: { k: 'stop', c, end, name: end ? stName(l, q) : '' }, geometry: { type: 'Point', coordinates: ll(q) } });

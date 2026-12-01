@@ -207,6 +207,49 @@ function odsayPaths() {
   ] } };
 }
 
+// ── 먼 길(v4.7): ODsay 도시간 길(searchType 1 — 열차·고속·시외버스 구간만). 역·터미널은 출발지·도착지 곁의 가상의 곳 ──
+// ① KTX 가온역 → 나래남역(시간표 짝과 같은 번호) ② 고속버스 가온고속버스터미널 → 나래고속버스터미널(출발 쪽 도시내 길은 ‘찾지 못함’)
+// ③ SRT 가온남역 → 나래역 ④ 시외버스 가온시외버스터미널 → 나래시외버스터미널(도착지 450m 곁 — 걸어서)
+// 만든 역·터미널은 INTER 에 적어 두어 도시내 길 요청(그곳까지·그곳에서)을 알아본다(interStation)
+const INTER = new Map();
+const ik = (x, y) => `${(+x).toFixed(5)},${(+y).toFixed(5)}`;
+function odsayInterPaths(sx, sy, ex, ey) {
+  const S = (name, id, x, y, opt = {}) => { const q = { name, id, x: +x.toFixed(6), y: +y.toFixed(6) }; INTER.set(ik(q.x, q.y), { name, id, ...opt }); return q; };
+  const ka = S('가온', 3300101, sx + 0.010, sy + 0.005), kb = S('나래남', 3300602, ex - 0.030, ey - 0.020);
+  const ea = S('가온고속버스터미널', 4000101, sx + 0.024, sy - 0.012, { fail: true }), eb = S('나래고속버스터미널', 4000601, ex + 0.020, ey - 0.010);
+  const sa = S('가온남', 3300102, sx - 0.030, sy - 0.020), sb = S('나래', 3300601, ex + 0.010, ey + 0.005);
+  const ca = S('가온시외버스터미널', 4100101, sx + 0.021, sy - 0.011), cb = S('나래시외버스터미널', 4100601, ex + 0.004, ey + 0.002);
+  const leg = (tt, a, b, min, m, pay, extra = {}) => ({ trafficType: tt, distance: m, sectionTime: min, payment: pay, startName: a.name, startID: a.id, startX: a.x, startY: a.y,
+    endName: b.name, endID: b.id, endX: b.x, endY: b.y, startCityCode: 1000, endCityCode: 3000, ...extra });
+  const path = (pt, legs) => ({ pathType: pt, info: { totalTime: legs.reduce((v, l) => v + l.sectionTime, 0), totalPayment: legs.reduce((v, l) => v + l.payment, 0),
+    totalDistance: legs.reduce((v, l) => v + l.distance, 0), firstStartStation: legs[0].startName, lastEndStation: legs[legs.length - 1].endName, transitCount: legs.length }, subPath: legs });
+  return { result: { searchType: 1, outTrafficCheck: 1, count: 4, path: [
+    path(11, [leg(4, ka, kb, 60, 140000, 23700, { trainType: 1, intervalTime: 30, intervalCount: 34 })]),
+    path(12, [leg(5, ea, eb, 110, 142000, 11500, { intervalTime: 40 })]),
+    path(11, [leg(4, sa, sb, 65, 141000, 21600, { trainType: 8, intervalTime: 45 })]),
+    path(12, [leg(6, ca, cb, 130, 145000, 10200, { intervalTime: 60 })]),
+  ] } };
+}
+const interStation = (x, y) => INTER.get(ik(x, y)) || null;
+// 도시내 길(v4.7 — 역·터미널까지 이어 붙이기): 걸어서 → 버스(정류장 다섯) → 걸어서. 가온 쪽(북위 37도 위)은 더 빠른 1호선 길이 두 번째로
+function odsayCityPaths(sx, sy, ex, ey) {
+  const nm = Math.min(sy, ey) >= 37 ? '가온' : '나래';
+  const at = t => [sx + (ex - sx) * t, sy + (ey - sy) * t];
+  const D = G.hav([sx, sy], [ex, ey]);
+  const ride = (tt, n, names, min, extra) => {
+    const ss = Array.from({ length: n }, (_, i) => { const [x, y] = at(0.08 + 0.84 * i / (n - 1)); return { index: i, stationID: 7000 + i, stationName: nm + names[i], x: x.toFixed(6), y: y.toFixed(6) }; });
+    return { trafficType: tt, distance: Math.round(D * 0.84), sectionTime: min, stationCount: n - 1, startName: ss[0].stationName, startX: +ss[0].x, startY: +ss[0].y,
+      endName: ss[n - 1].stationName, endX: +ss[n - 1].x, endY: +ss[n - 1].y, passStopList: { stations: ss }, ...extra };
+  };
+  const walk = () => ({ trafficType: 3, distance: Math.round(D * 0.08), sectionTime: 3 });
+  const busMin = Math.max(3, Math.round(D * 0.84 / 250)), subMin = Math.max(2, Math.round(D * 0.84 / 500));
+  const paths = [{ pathType: 2, info: { totalTime: busMin + 6, payment: 1500, totalDistance: Math.round(D) },
+    subPath: [walk(), ride(2, 5, ['시장', '학교', '공원', '도서관', '우체국'], busMin, { lane: [{ busNo: nm === '가온' ? '7100' : '300', type: 11, busID: 9 }], intervalTime: 9 }), walk()] }];
+  if (nm === '가온') paths.push({ pathType: 1, info: { totalTime: subMin + 6, payment: 1400, totalDistance: Math.round(D) },
+    subPath: [walk(), ride(1, 4, ['중앙', '북문', '동문', '남문'], subMin, { lane: [{ name: '수도권 1호선', subwayCode: 1, subwayCityCode: 1000 }], way: nm + '남문', intervalTime: 5 }), walk()] });
+  return { result: { searchType: 0, path: paths } };
+}
+
 // ODsay 지하철 시간표(v4.2) 시험 자료 — 서울 시청역(1호선 132·2호선 201)의 가상 시간표
 // 반경 검색: 같은 이름·노선의 더 먼 역(999)·이름이 다른 역(을지로입구)·버스 정류장은 골라내야 한다
 function odsayPoint() {
@@ -297,4 +340,4 @@ function odsayBusTimes(a, b, cls) {
   return { result: { count: schedule.length, stationClass: cls, startStationID: a, endStationID: b, schedule } };
 }
 
-module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes };
+module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths };

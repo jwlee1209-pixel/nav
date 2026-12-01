@@ -4,6 +4,8 @@
 //  · 키 있음: 출발 쪽·도착 쪽 곁의 기차역·고속·시외버스터미널(가까운 차례), 누르면 장소 카드(기차 예매 줄), 뒤로 → 경로 화면
 //  · 시간표·요금(v4.6, 시계 고정): 기차(편 없는 짝은 넘겨 가온역 → 나래남역)·고속·시외버스의 남은 편 넷(출발·열차·등급·도착·
 //    걸리는 시간·요금), 오늘 남은 편 수, 줄을 누르면 그 예매(SRT 열차는 SRT), 막차 뒤엔 다음 날 첫 편, 토요일만 다니는 열차
+//  · 먼 길 대중교통 길(v4.7): ODsay 도시간 길에 역·터미널까지 도시내 길을 이어 붙임(1호선 → KTX → 300번 버스), 못 찾은 곳은 ‘이동’,
+//    지도(끊은 선), 안내 화면(걷기 → 1호선 → 걷기 → KTX 타기·내릴 역까지 km → 걷기 → 버스 …, ‘이동’ 구간 말)
 //  · 장소 카드의 예매 줄: 기차역(천안아산역)·버스터미널(동서울터미널), 아닌 곳은 없음
 //  · 안드로이드는 앱 실행 intent(코레일톡·SRT·티머니GO), 아이폰은 앱 스토어, 320px 에서 넘치지 않음
 const { chromium } = require('playwright');
@@ -34,6 +36,10 @@ async function newPage(browser, { width = 390, ua = null, key = '', time = WED }
     r.fulfill({ status: 200, headers: { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }, body: fs.readFileSync(fp) });
   });
   const log = await mock.install(context, {});
+  await context.addInitScript(() => {
+    window.__said = [];
+    if (window.speechSynthesis) { speechSynthesis.speak = u => window.__said.push(u.text); speechSynthesis.cancel = () => {}; }
+  });
   await context.addInitScript(k => {
     if (localStorage.getItem('__seeded')) return;
     localStorage.setItem('__seeded', '1');
@@ -156,8 +162,84 @@ const INTENT = pkg => `intent://#Intent;action=android.intent.action.MAIN;catego
     assert.deepStrictEqual(back, ['가온시 목적지', 10, 12]);
     assert.deepStrictEqual([k.log.filter(x => x.startsWith('odsay-pointSearch')).length, tl().length, bl().length], [2, 3, 2]);
   });
+  // 먼 길 대중교통 길(v4.7): 역·터미널까지 도시내 길을 이어 붙인 길
+  const TR1 = await k.page.$$eval('.rcard--tr', cs => cs.map(c => ({ time: c.querySelector('.rcard__time').textContent, info: c.querySelector('.rcard__info').textContent,
+    segs: [...c.querySelectorAll('.tbar__seg')].map(x => x.textContent), via: [...c.querySelectorAll('.rcard__via')].map(x => x.textContent) })));
+  t('먼 길: 도시간 길 넷(KTX·고속버스·SRT·시외버스)', () => assert.deepStrictEqual(TR1.map(x => x.segs.find(v => /KTX|SRT|버스$/.test(v))), ['KTX', '고속버스', 'SRT', '시외버스']));
+  t('KTX 길: 1호선으로 가온역 → KTX → 300번 버스(역까지 걸어가라고 하지 않음), 1시간 26분, 26,600원', () => {
+    assert.deepStrictEqual(TR1[0].segs, ['3', '1호선', '3', 'KTX', '3', '300', '3']);
+    assert.deepStrictEqual(TR1[0].via, ['가온역에서 KTX → 나래남역 · 배차 약 30분']);
+    assert.strictEqual(TR1[0].time, '1시간 26분');
+    assert(/^26,600원· 환승 2번· 걷기 \d+m$/.test(TR1[0].info), TR1[0].info);
+  });
+  t('고속버스 길: 출발 쪽 길을 못 찾은 구간은 ‘이동’과 알림 줄', () => {
+    assert.deepStrictEqual(TR1[1].segs, ['이동', '고속버스', '3', '300', '3']);
+    assert.deepStrictEqual(TR1[1].via, ['가온고속버스터미널에서 고속버스 → 나래고속버스터미널 · 배차 약 40분', '역·터미널까지 가는 대중교통 길은 찾지 못했습니다(‘이동’ — 지하철·버스나 택시로)']);
+  });
+  t('ODsay: 먼 길 한 번 + 역·터미널까지·에서 도시내 길 7번(도착지 700m 안 터미널은 안 물음)', () => assert.strictEqual(k.log.filter(x => x.startsWith('odsay ')).length, 8));
+  const trNote = await k.page.$$eval('.note', ns => ns.map(x => x.textContent).find(x => x.startsWith('대중교통 길: ODsay')) || '');
+  t('알림 글: 먼 길은 따로 찾아 이었고 출발 시각에 따라 더 걸릴 수 있음', () => assert(/먼 길은 역·터미널까지 가는 길과 내려서 가는 길을 따로 찾아 이었습니다/.test(trNote), trNote));
+  const mf = () => k.page.evaluate(() => window.__navi.MV.map.getSource('transit').serialize().data.features.map(f => f.properties.k + (f.properties.c ? ':' + f.properties.c : '')));
+  const M1 = await mf();
+  t('지도: KTX 는 끊은 선(노선 색), 1호선·버스는 노선 색 선', () => assert(M1.includes('inter:#1B5BB0') && M1.includes('ride:#0052A4') && M1.includes('ride:#3D5BAB') && !M1.includes('far'), M1.join(' ')));
+  await k.page.click('.rcard--tr >> nth=1');
+  const M2 = await mf();
+  t('지도: 고르면 그 길 — ‘이동’ 구간 끊은 선, 고속버스', () => assert(M2.includes('far') && M2.includes('inter:#7B4A26'), M2.join(' ')));
+  await k.page.evaluate(() => window.__navi.setSheetSize('full'));
+  await k.page.evaluate(() => document.querySelector('.rcard--tr').scrollIntoView({ block: 'start' }));
+  await k.page.waitForTimeout(250);
+  await k.page.screenshot({ path: path.join(OUT, 'intercity-3-routes.png') });
+  // 안내(실제 — 손으로 넘기기): 고속버스 길은 ‘이동’으로 시작
+  await k.page.evaluate(() => { window.__said.length = 0; });
+  await k.page.click('#btnStart');
+  await k.page.waitForFunction(() => window.__navi.S.screen === 'guide');
+  await k.page.waitForTimeout(300);
+  const panel = () => k.page.evaluate(() => ({ title: document.querySelector('#mpTitle').textContent, sub: document.querySelector('#mpSub').textContent, n: document.querySelector('#mpDist').textContent, u: document.querySelector('#mpUnit').textContent,
+    hint: document.querySelector('#nexthint').hidden ? '' : document.querySelector('#nexthint').innerText.replace(/\n+/g, ' '), btn: document.querySelector('#gNext').textContent }));
+  const E0 = await panel(), said0 = await k.page.evaluate(() => window.__said.slice());
+  t('‘이동’ 구간: 걸어가라고 하지 않음(제목·말)', () => {
+    assert.deepStrictEqual([E0.title, E0.sub, E0.u], ['가온고속버스터미널까지 이동', '지하철·버스나 택시로 · 고속버스 · 배차 약 40분', 'km']);
+    assert(said0.some(x => x.startsWith('가온고속버스터미널까지 2.5킬로미터 떨어져 있습니다. 지하철·버스나 택시로 가세요. 고속버스를 탑니다')), said0.join(' | '));
+  });
+  await k.page.screenshot({ path: path.join(OUT, 'intercity-4-far.png') });
+  await k.page.evaluate(() => window.__navi.finishNav(false));
+  await k.page.waitForTimeout(300);
   t('키 있음 오류 없음', () => assert.deepStrictEqual(k.errors, []));
   await k.context.close();
+
+  // 먼 길 안내(KTX 길, 손으로 넘기기): 걷기 → 1호선 → 걷기 → KTX → 걷기 → 300번 버스 → 걷기
+  const g = await newPage(browser, { key: 'TEST/key+=' });
+  await transitTo(g.page, FAR);
+  await g.page.waitForSelector('.rcard--tr');
+  await g.page.click('#btnStart');
+  await g.page.waitForFunction(() => window.__navi.S.screen === 'guide');
+  await g.page.waitForTimeout(300);
+  const gpanel = () => g.page.evaluate(() => ({ title: document.querySelector('#mpTitle').textContent, sub: document.querySelector('#mpSub').textContent, n: document.querySelector('#mpDist').textContent, u: document.querySelector('#mpUnit').textContent,
+    hint: document.querySelector('#nexthint').hidden ? '' : document.querySelector('#nexthint').innerText.replace(/\n+/g, ' '), btn: document.querySelector('#gNext').textContent }));
+  const steps = [];
+  let ktx = null;
+  for (let i = 0; i < 12; i++) {
+    const st = await gpanel();
+    steps.push(`${st.btn} → ${st.title}`);
+    if (st.title === 'KTX 타기') { ktx = { wait: st }; await g.page.screenshot({ path: path.join(OUT, 'intercity-5-ktx.png') }); }
+    if (st.title === '나래남역에서 내리기' && ktx) ktx.ride = st;
+    if (await g.page.evaluate(() => document.querySelector('#gNext').hidden)) break;
+    await g.page.click('#gNext');
+    await g.page.waitForTimeout(80);
+  }
+  t('안내: 1호선 → KTX → 300번 버스(역까지 걸어서 7km 같은 말 없음)', () => assert.deepStrictEqual(steps.slice(0, 10), [
+    '도착했어요 → 가온중앙역까지 걷기', '탔어요 → 1호선 타기', '내렸어요 → 가온남문역에서 내리기', '도착했어요 → 가온역까지 걷기', '탔어요 → KTX 타기', '내렸어요 → 나래남역에서 내리기',
+    '도착했어요 → 나래시장 정류장까지 걷기', '탔어요 → 300번 버스 타기', '내렸어요 → 나래우체국에서 내리기', '도착했어요 → 가온시 목적지까지 걷기']));
+  t('KTX 기다림: 가온역 · 배차 약 30분, 내릴 역까지 km', () => assert.deepStrictEqual([ktx.wait.sub, ktx.wait.u], ['가온역 · 배차 약 30분', 'km']));
+  t('KTX 타고 감: 내릴 역까지 km, 도착 예정 시각', () => { assert.strictEqual(ktx.ride.u, 'km'); assert(/^KTX · (오전|오후) \d{1,2}:\d{2} 도착 예정$/.test(ktx.ride.sub), ktx.ride.sub); });
+  const gs = await g.page.evaluate(() => window.__said.slice());
+  t('말: KTX 를 타세요(걸리는 시간)·내리세요', () => {
+    const all = gs.join(' / ');
+    for (const x of ['가온역까지', 'KTX를 탑니다', '가온역에서 KTX를 타세요. 나래남역까지 약 1시간 갑니다', '나래남역입니다. 내리세요']) assert(all.includes(x), x + ' / ' + all);
+    assert(!/7\.?\d*킬로미터 걸어가세요/.test(all), all);
+  });
+  t('먼 길 안내 오류 없음', () => assert.deepStrictEqual(g.errors, []));
+  await g.context.close();
 
   // 3. 안드로이드: 앱 실행 intent, 아이폰: 앱 스토어
   const n = await newPage(browser, { ua: ANDROID, key: 'TEST/key+=' });
