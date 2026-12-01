@@ -144,8 +144,31 @@ function valhallaAnswer(req, log) {
   return { trip: c[0].trip, alternates: alt.map(o => ({ trip: o.trip })) };
 }
 
+// 가짜 실시간 교통 타일(v4.8): 256×256 투명 PNG 에 초록·노랑·빨강 줄(국가교통정보센터 타일과 같은 꼴·색)
+const zlib = require('zlib');
+const crc32 = zlib.crc32 || (buf => { let c = ~0; for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; });
+function trafficPng() {
+  const W = 256, H = 256, row = W * 4 + 1, raw = Buffer.alloc(row * H);
+  const dot = (x, y, c) => { const o = y * row + 1 + x * 4; raw[o] = c[0]; raw[o + 1] = c[1]; raw[o + 2] = c[2]; raw[o + 3] = 255; };
+  const G = [53, 176, 0], Y = [252, 198, 0], R = [222, 0, 0];
+  for (let x = 0; x < W; x++) for (let k = 0; k < 4; k++) { dot(x, 60 + k, G); dot(x, 124 + k, Y); dot(x, 188 + k, R); }
+  for (let y = 0; y < H; y++) for (let k = 0; k < 4; k++) { dot(96 + k, y, G); dot(160 + k, y, R); }
+  const chunk = (type, data) => { const len = Buffer.alloc(4), crc = Buffer.alloc(4), td = Buffer.concat([Buffer.from(type), data]); len.writeUInt32BE(data.length); crc.writeUInt32BE(crc32(td) >>> 0); return Buffer.concat([len, td, crc]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+const TRAFFIC_PNG = trafficPng();
+
 async function install(context, opt = {}) {
   const log = opt.log || [];
+  // 실시간 교통 타일: 요청 주소는 log.traffic 에(경로·검색 기록과 섞지 않게), log.trafficMode.fail 이면 503
+  log.traffic = log.traffic || [];
+  log.trafficMode = log.trafficMode || { fail: false };
+  await context.route(/^https:\/\/its\.go\.kr:9443\/geoserver\//, r => {
+    log.traffic.push(r.request().url());
+    if (log.trafficMode.fail) return r.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: 'down' });
+    r.fulfill({ status: 200, headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*', 'cache-control': 'max-age=60, must-revalidate' }, body: TRAFFIC_PNG });
+  });
   await context.route(/tiles\.openfreemap\.org\/planet(\?|$)/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14, attribution: '' }) }));
   await context.route(/tiles\.openfreemap\.org\/planet\/test\/(\d+)\/(\d+)\/(\d+)\.pbf/, r => {
     const m = r.request().url().match(/(\d+)\/(\d+)\/(\d+)\.pbf/);
@@ -234,4 +257,4 @@ async function install(context, opt = {}) {
   return log;
 }
 
-module.exports = { install, tile, PLACES, valhallaAnswer };
+module.exports = { install, tile, PLACES, valhallaAnswer, trafficPng };

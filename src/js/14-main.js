@@ -90,6 +90,7 @@ function bindUI() {
   MV.onPtClick = pr => { if (S.screen === 'guide') return; openPlace({ name: pr.pname, label: pr.kind === 'home' ? '집' : pr.kind === 'work' ? '회사' : '', addr: pr.addr, lat: +pr.lat, lon: +pr.lon }); };
   let mapErrShown = false;
   MV.onError = e => {
+    if (e && /^traffic/.test(e.sourceId || '')) { Traffic.onErr(e); return; }   // 실시간 교통 타일은 따로(지도 타일 알림과 섞지 않게)
     const msg = String((e && e.error && (e.error.message || e.error.status)) || '');
     if (!mapErrShown && (e.sourceId === 'omt' || /openfreemap|Failed to fetch|NetworkError/i.test(msg))) { mapErrShown = true; toast('지도 타일을 불러오지 못했습니다. 인터넷 연결을 확인하세요.', 4000); }
   };
@@ -115,6 +116,7 @@ function boot() {
     return;
   }
   bindUI();
+  Traffic.init();
   MV.whenLoaded(refreshPts);
   go('home');
   initA2hs();
@@ -140,7 +142,7 @@ function boot() {
       toast('저장된 장소 이름·주소를 한글로 바꿨습니다');
     }).catch(() => { /* 다음에 다시 */ });
   }, 4000);
-  window.__navi = { S, store, MV, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV };
+  window.__navi = { S, store, MV, Traffic, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

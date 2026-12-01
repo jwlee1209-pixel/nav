@@ -554,6 +554,8 @@ function openSettings() {
       row('말하기 속도', null, rate),
       row('안내 빈도', '간단: 회전 직전 위주 · 자세히: 1km·500m·300m 모두', seg([['brief', '간단'], ['normal', '보통'], ['detail', '자세히']], st.verbosity, k => setS('verbosity', k), '안내 빈도')),
       row('들어 보기', null, h('button', { class: 'btn btn--sm', type: 'button', text: '300미터 앞 우회전', onclick: () => { Voice.unlock(); Voice.say('300미터 앞에서 우회전입니다', { force: true, urgent: true }); } }))),
+    h('section', { class: 'group' }, h('h2', { text: '실시간 교통' }),
+      row('도로에 교통 색깔', '초록 원활 · 노랑 서행 · 빨강 정체(양방향 길은 방향마다 한 줄씩 나란히). 국가교통정보센터가 민간 내비·공공기관 자료를 합친 교통 정보를 5분마다 새로 받습니다. 지도 오른쪽 ‘교통’ 단추로도 켜고 끕니다. 경로·도착 시간 계산에는 아직 쓰지 않습니다', sw(st.traffic, v => { setS('traffic', v); Traffic.apply(); }, '도로에 교통 색깔'))),
     h('section', { class: 'group' }, h('h2', { text: '단속 카메라' }),
       row('카메라 음성 안내', '고속도로 600m·일반도로 300m 앞에서 알려 줍니다', sw(st.camVoice, v => setS('camVoice', v), '카메라 음성 안내')),
       row('신호 단속 카메라도 안내', '끄면 과속·구간단속 카메라만 안내합니다(다음 경로부터)', sw(st.camSignal, v => setS('camSignal', v), '신호 단속 카메라 안내')),
@@ -594,9 +596,10 @@ function openSettings() {
       h('p', null, '검색: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' · Nominatim — ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim 이용 정책' }), '(자동완성 금지, 초당 1회 이하, 결과 저장 후 재사용)을 지키도록 검색 버튼을 눌렀을 때만 요청하고 결과를 이 기기에 7일간 보관합니다.'),
       h('p', null, '주소·건물 검색(인증키를 넣은 경우): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '브이월드(국토교통부 공간정보 오픈플랫폼)' }), ' 검색·지오코더 API'),
       h('p', null, '대중교통: 키를 넣은 경우 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' 대중교통 길찾기 API, 없으면 카카오맵·네이버 지도로 출발·도착만 넘깁니다(실시간 도착 정보는 그 앱에서).'),
+      h('p', null, '실시간 교통: ', h('a', { href: 'https://www.its.go.kr/opendata/', target: '_blank', rel: 'noopener', text: '국가교통정보센터(ITS)' }), ' 교통소통정보 지도 타일(5분 단위, 인증키 없이 공개)'),
       h('p', null, '단속 카메라: 경찰청·지방자치단체 「전국무인교통단속카메라표준데이터」(', h('a', { href: 'https://www.data.go.kr/data/15028200/standard.do', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ')'),
       h('p', null, '노면 색깔 유도선·휴게소·졸음쉼터·나들목 위치: 한국도로공사 「노면색깔유도선 현황」·「전국휴게소정보표준데이터」·「전국졸음쉼터표준데이터」(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ') · 「고속도로 출입시설 위치정보」(', h('a', { href: 'https://data.ex.co.kr', target: '_blank', rel: 'noopener', text: '고속도로 공공데이터 포털' }), ')'),
-      h('p', null, '실시간 교통 정보와 이동식 단속 정보는 없습니다. 안내는 참고용이며 실제 도로 표지와 교통 법규를 따르세요. 운전 중에는 화면을 조작하지 마세요.')),
+      h('p', null, '이동식 단속 정보는 없습니다. 실시간 교통 색깔은 참고용이며 경로·도착 시간 계산에는 아직 쓰지 않습니다. 안내는 참고용이며 실제 도로 표지와 교통 법규를 따르세요. 운전 중에는 화면을 조작하지 마세요.')),
   ]);
 }
 

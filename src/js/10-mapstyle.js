@@ -2,6 +2,18 @@
 // 타일 스키마: OpenMapTiles. 주간·야간 팔레트를 같은 레이어 구조에 입힌다.
 const OFM_TILES = 'https://tiles.openfreemap.org/planet';
 const OFM_GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+// 실시간 교통(v4.8): 국가교통정보센터(ITS) 교통소통정보 WMTS 타일(인증키 없음). 민간 내비·공공기관 자료를 표준노드링크로 합친
+// 5분 단위 자료 — 초록 원활·노랑 서행·빨강 정체, 양방향 길은 방향마다 한 줄씩 나란히. t 는 5분 칸(새 자료를 받게)
+//  · 확대 7~15: 안내서의 EPSG:3857 격자, 확대마다 알맞게 줄인 층 N_LEVEL_z
+//  · 지도 확대 15 부터(안내 중): 가장 자세한 층 N_LEVEL_15 를 EPSG:900913 격자(같은 투영, 확대 19까지)로 — 15 타일을 늘리면
+//    선이 굵게 뭉개지므로. 512px 로 두 배 늘려 그려 선이 너무 가늘지 않게(운전 중에 보이게)
+const TRAFFIC_TILES = 'https://its.go.kr:9443/geoserver/gwc/service/wmts/rest/ntic:N_LEVEL_{z}/ntic:REALTIME/EPSG:3857/EPSG:3857:{z}/{y}/{x}?format=image/png8';
+const TRAFFIC_TILES_HI = 'https://its.go.kr:9443/geoserver/gwc/service/wmts/rest/ntic:N_LEVEL_15/ntic:REALTIME/EPSG:900913/EPSG:900913:{z}/{y}/{x}?format=image/png8';
+const TRAFFIC_LAYERS = ['traffic', 'traffic-hi'];
+const TRAFFIC_ATTR = '<a href="https://www.its.go.kr/opendata/" target="_blank" rel="noopener">실시간 교통 © 국가교통정보센터</a>';
+const trafficBucket = () => Math.floor(Date.now() / 300000);
+const trafficTiles = (b, hi) => [(hi ? TRAFFIC_TILES_HI : TRAFFIC_TILES) + '&t=' + b];
+let trafficB = 0;            // 지금 타일 주소의 5분 칸
 
 const PAL = {
   day: {
@@ -17,6 +29,7 @@ const PAL = {
     facRest: '#0B7A55', facSleep: '#4F55C4',
     trWalk: '#4A5568', trCase: '#FFFFFF', trText: '#141A22',
     subCase: '#FFFFFF', subSt: '#FFFFFF', subX: '#1E2530', subText: '#141A22', subNear: '#2A62F4',
+    trafficOp: 0.92,
   },
   night: {
     bg: '#0F151C', resid: '#121921', park: '#12231B', wood: '#10201A', grass: '#131F1A', sand: '#1B1A16',
@@ -31,6 +44,7 @@ const PAL = {
     facRest: '#4CD3A0', facSleep: '#A3A8FF',
     trWalk: '#B8C4D2', trCase: '#0A0F14', trText: '#E4EAF0',
     subCase: '#0A0F14', subSt: '#E9EEF3', subX: '#0A0F14', subText: '#E4EAF0', subNear: '#4D8BFF',
+    trafficOp: 0.82,
   },
 };
 
@@ -97,6 +111,9 @@ function mapLayers(P) {
     { id: 'alt', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.alt, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 7, 18, 14] } },
     { id: 'route-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.routeCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 7, 14, 13, 18, 26] } },
     { id: 'route', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.route, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 14, 9, 18, 19] } },
+    // 실시간 교통(v4.8, 켰을 때만): 경로선 위에 — 내 길이 막히는지 보이게. 지도 확대 15 부터는 자세한 타일로 바꾼다
+    { id: 'traffic', type: 'raster', source: 'traffic', minzoom: 6, maxzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
+    { id: 'traffic-hi', type: 'raster', source: 'traffic-hi', minzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
     // 대중교통(v3.9): 걷는 곳은 점선, 탄 곳은 노선 색(테두리 흰색), 탈 곳·내릴 곳 동그라미와 이름
     { id: 'tr-walk', type: 'line', source: 'transit', filter: ['==', ['get', 'k'], 'walk'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.trWalk, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 16, 5, 18, 7], 'line-dasharray': [0.1, 1.8] } },
     // 먼 길(v4.7): 역·터미널까지 이어 붙이지 못한 ‘이동’ 구간은 굵은 끊은 선, 도시간 구간(열차·고속버스)은 노선 색 끊은 선(곧은 선 — 실제 선로가 아니다)
@@ -208,6 +225,8 @@ function buildStyle(theme) {
       transit: { type: 'geojson', data: empty },
       subway: { type: 'geojson', data: empty },
       subnear: { type: 'geojson', data: empty },
+      traffic: { type: 'raster', tiles: trafficTiles(trafficB = trafficBucket()), tileSize: 256, minzoom: 7, maxzoom: 15, attribution: TRAFFIC_ATTR },
+      'traffic-hi': { type: 'raster', tiles: trafficTiles(trafficB, true), tileSize: 512, minzoom: 15, maxzoom: 19, attribution: TRAFFIC_ATTR },
     },
     layers: mapLayers(P),
   };

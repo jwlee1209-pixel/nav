@@ -160,6 +160,7 @@ const MV = {
       if (on && !this._subGeo) { this._subGeo = subwayGeo(); this.setData('subway', this._subGeo); }
       for (const id of SUB_LAYERS) if (this.map.getLayer(id)) this.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
       if (!on) this.setData('subnear', { type: 'FeatureCollection', features: [] });
+      Traffic.apply();          // 노선도에서는 실시간 교통을 숨긴다
     };
     if (!on) this.setSubPin(null);
     if (this.loaded) apply(); else this.whenLoaded(apply);

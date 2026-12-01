@@ -357,6 +357,7 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 #app:not([data-screen="home"]) .chips { display: none; }
 #app:not([data-screen="preview"]) .plan { display: none; }
 #app:not([data-screen="subway"]) .subbar, #app:not([data-screen="home"]) #btnSubway { display: none; }
+#app:not([data-screen="home"]):not([data-screen="place"]):not([data-screen="preview"]):not([data-screen="trip"]) #btnTraffic { display: none; }
 #app:not([data-screen="guide"]) .mpanel, #app:not([data-screen="guide"]) .gbar, #app:not([data-screen="guide"]) .speed, #app:not([data-screen="guide"]) .nexthint, #app:not([data-screen="guide"]) .recenter, #app:not([data-screen="guide"]) .caption { display: none; }
 #app[data-screen="guide"] .sheet, #app[data-screen="guide"] .fabs { display: none; }
 #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { bottom: calc(var(--gbar-h, 80px) + var(--sb) + 22px + var(--spd)); }
