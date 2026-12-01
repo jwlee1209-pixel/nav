@@ -164,7 +164,47 @@ async function install(context, opt = {}) {
   // 실시간 교통 타일: 요청 주소는 log.traffic 에(경로·검색 기록과 섞지 않게), log.trafficMode.fail 이면 503
   log.traffic = log.traffic || [];
   log.trafficMode = log.trafficMode || { fail: false };
+  // 경로 위 교통(v4.9) WFS: 물은 선(DWITHIN 의 LINESTRING, 메르카토르)을 따라 같은 방향 구간(100m 씩, 오른쪽 5m, 색은 자리
+  // (메르카토르 x+y 500 단위)마다 원활·서행·정체가 번갈아)과 반대 방향 구간(왼쪽 5m, 늘 정체)을 돌려준다 — 앱은 반대 방향을 내 길로 보면 안 된다.
+  // log.trafficMode.wfs: 'ok'(기본)·'empty'(자료 없음)·'fail'(503)·'xml'(늘 오류 글)·'flaky'(같은 물음의 첫 번은 오류 글 —
+  // 실제 센터가 가끔 HTTP 200 으로 돌려주는 ows:ExceptionReport). 물은 주소는 log.wfs 에
+  log.wfs = log.wfs || [];
+  const wfsSeen = new Set();
+  const WFS_EXC = '<?xml version="1.0" encoding="UTF-8"?><ows:ExceptionReport version="1.1.0" xmlns:ows="http://www.opengis.net/ows"><ows:Exception exceptionCode="NoApplicableCode"><ows:ExceptionText>java.io.IOExceptionERROR: Operation on two GEOMETRIES with different SRIDs</ows:ExceptionText></ows:Exception></ows:ExceptionReport>';
+  await context.route(/^https:\/\/its\.go\.kr:9443\/geoserver\/wfs\?/, r => {
+    const u = new URL(r.request().url());
+    log.wfs.push(u.toString());
+    const H = { 'access-control-allow-origin': '*', 'content-type': 'application/json;charset=UTF-8' };
+    const mode = log.trafficMode.wfs || 'ok';
+    if (mode === 'fail') return r.fulfill({ status: 503, headers: H, body: '{}' });
+    const q = u.searchParams.get('CQL_FILTER') || '';
+    if (mode === 'xml' || (mode === 'flaky' && !wfsSeen.has(q))) {
+      wfsSeen.add(q);
+      return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/xml' }, body: WFS_EXC });
+    }
+    const m = q.match(/LINESTRING\(([^)]*)\)/);
+    const pts = m ? m[1].split(',').map(t => t.trim().split(/\s+/).map(Number)) : [];
+    const feats = [];
+    if (mode !== 'empty') for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay);
+      if (!L) continue;
+      // 긴 선분은 100m 씩 나눠 색을 자리마다
+      const n = Math.max(1, Math.ceil(L / 100));
+      for (let k = 0; k < n; k++) {
+        const x0 = ax + (bx - ax) * k / n, y0 = ay + (by - ay) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, y1 = ay + (by - ay) * (k + 1) / n;
+        const nx = (y1 - y0) / Math.hypot(x1 - x0, y1 - y0), ny = -(x1 - x0) / Math.hypot(x1 - x0, y1 - y0);   // 진행 방향 오른쪽
+        const off = 5, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+        const lvl = Math.floor(Math.abs(mx + my) / 500) % 3;
+        const col = ['35B000', 'FCC600', 'DE0000'][lvl];
+        const id = Math.round(mx) + '_' + Math.round(my);
+        feats.push({ type: 'Feature', id: 'vi.' + id, geometry: { type: 'MultiLineString', coordinates: [[[x0 + nx * off, y0 + ny * off], [x1 + nx * off, y1 + ny * off]]] }, properties: { link_id: 'f' + id, inner_stroke: col } });
+        feats.push({ type: 'Feature', id: 'vi.r' + id, geometry: { type: 'MultiLineString', coordinates: [[[x1 - nx * off, y1 - ny * off], [x0 - nx * off, y0 - ny * off]]] }, properties: { link_id: 'r' + id, inner_stroke: 'DE0000' } });
+      }
+    }
+    r.fulfill({ status: 200, headers: H, body: JSON.stringify({ type: 'FeatureCollection', features: feats, totalFeatures: feats.length }) });
+  });
   await context.route(/^https:\/\/its\.go\.kr:9443\/geoserver\//, r => {
+    if (r.request().url().includes('/geoserver/wfs?')) return r.fallback();   // WFS 는 위 처리기로(나중에 단 것이 먼저 받는다)
     log.traffic.push(r.request().url());
     if (log.trafficMode.fail) return r.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: 'down' });
     r.fulfill({ status: 200, headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*', 'cache-control': 'max-age=60, must-revalidate' }, body: TRAFFIC_PNG });

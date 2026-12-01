@@ -30,7 +30,7 @@ const DEFAULT_SETTINGS = {
   mode: 'car',           // 기본 이동 방법: car 차량 · walk 도보 · transit 대중교통 · taxi 택시
   odsayKey: '',          // ODsay 대중교통 API 키 — 있으면 대중교통 길을 이 앱 안에서 찾는다(없으면 카카오맵·네이버 지도로 넘김)
   planFold: false,       // 경로 화면 위쪽 ‘경로 설정’ 칸을 접어 둠(지도를 넓게) — 마지막으로 둔 대로
-  traffic: true,         // 실시간 교통 색깔(국가교통정보센터 타일, v4.8) — 지도 오른쪽 ‘교통’ 단추
+  traffic: true,         // 실시간 교통 색깔(국가교통정보센터 타일 v4.8 · 경로 위 색 v4.9) — 지도 오른쪽 ‘교통’ 단추
 };
 
 const store = {

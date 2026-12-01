@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v4.8">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v4.9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -796,7 +796,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '4.8';
+const APP_VERSION = '4.9';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -1221,7 +1221,7 @@ const DEFAULT_SETTINGS = {
   mode: 'car',           // \uae30\ubcf8 \uc774\ub3d9 \ubc29\ubc95: car \ucc28\ub7c9 \u00b7 walk \ub3c4\ubcf4 \u00b7 transit \ub300\uc911\uad50\ud1b5 \u00b7 taxi \ud0dd\uc2dc
   odsayKey: '',          // ODsay \ub300\uc911\uad50\ud1b5 API \ud0a4 \u2014 \uc788\uc73c\uba74 \ub300\uc911\uad50\ud1b5 \uae38\uc744 \uc774 \uc571 \uc548\uc5d0\uc11c \ucc3e\ub294\ub2e4(\uc5c6\uc73c\uba74 \uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\ub85c \ub118\uae40)
   planFold: false,       // \uacbd\ub85c \ud654\uba74 \uc704\ucabd \u2018\uacbd\ub85c \uc124\uc815\u2019 \uce78\uc744 \uc811\uc5b4 \ub460(\uc9c0\ub3c4\ub97c \ub113\uac8c) \u2014 \ub9c8\uc9c0\ub9c9\uc73c\ub85c \ub454 \ub300\ub85c
-  traffic: true,         // \uc2e4\uc2dc\uac04 \uad50\ud1b5 \uc0c9\uae54(\uad6d\uac00\uad50\ud1b5\uc815\ubcf4\uc13c\ud130 \ud0c0\uc77c, v4.8) \u2014 \uc9c0\ub3c4 \uc624\ub978\ucabd \u2018\uad50\ud1b5\u2019 \ub2e8\ucd94
+  traffic: true,         // \uc2e4\uc2dc\uac04 \uad50\ud1b5 \uc0c9\uae54(\uad6d\uac00\uad50\ud1b5\uc815\ubcf4\uc13c\ud130 \ud0c0\uc77c v4.8 \u00b7 \uacbd\ub85c \uc704 \uc0c9 v4.9) \u2014 \uc9c0\ub3c4 \uc624\ub978\ucabd \u2018\uad50\ud1b5\u2019 \ub2e8\ucd94
 };
 
 const store = {
@@ -4703,7 +4703,7 @@ const PAL = {
     facRest: '#0B7A55', facSleep: '#4F55C4',
     trWalk: '#4A5568', trCase: '#FFFFFF', trText: '#141A22',
     subCase: '#FFFFFF', subSt: '#FFFFFF', subX: '#1E2530', subText: '#141A22', subNear: '#2A62F4',
-    trafficOp: 0.92,
+    trafficOp: 0.92, rtGrn: '#22A447', rtYel: '#F2B300', rtRed: '#E03636',
   },
   night: {
     bg: '#0F151C', resid: '#121921', park: '#12231B', wood: '#10201A', grass: '#131F1A', sand: '#1B1A16',
@@ -4718,7 +4718,7 @@ const PAL = {
     facRest: '#4CD3A0', facSleep: '#A3A8FF',
     trWalk: '#B8C4D2', trCase: '#0A0F14', trText: '#E4EAF0',
     subCase: '#0A0F14', subSt: '#E9EEF3', subX: '#0A0F14', subText: '#E4EAF0', subNear: '#4D8BFF',
-    trafficOp: 0.82,
+    trafficOp: 0.82, rtGrn: '#36C15C', rtYel: '#FFC433', rtRed: '#FF5A5A',
   },
 };
 
@@ -4781,13 +4781,17 @@ function mapLayers(P) {
     { id: 'subnear-line', type: 'line', source: 'subnear', filter: ['==', ['geometry-type'], 'LineString'], layout: { visibility: 'none', 'line-cap': 'round' },
       paint: { 'line-color': P.subNear, 'line-width': 3, 'line-dasharray': [0.2, 1.8] } },
     // \uacbd\ub85c(\ub300\uc548 \u2192 \uc120\ud0dd \u2192 \ub2e4\uc74c \ud68c\uc804 \ud654\uc0b4\ud45c)
+    // \uc2e4\uc2dc\uac04 \uad50\ud1b5(v4.8, \ucf30\uc744 \ub54c\ub9cc): \uacbd\ub85c\uc120 \uc544\ub798\uc5d0(v4.9 \u2014 \uc704\uc5d0 \ub450\uba74 \uad75\uc740 \uad50\ud1b5 \uc904\uc5d0 \uacbd\ub85c\uac00 \ubb3b\ud798). \uc9c0\ub3c4 \ud655\ub300 15 \ubd80\ud130\ub294 \uc790\uc138\ud55c \ud0c0\uc77c\ub85c.
+    // \ucc28\ub7c9 \uacbd\ub85c\ub97c \uadf8\ub9ac\ub294 \ub3d9\uc548\uc740 \uc605\uac8c(\uacbd\ub85c \uc790\uccb4\ub97c \uad50\ud1b5 \uc0c9\uc73c\ub85c \uce60\ud558\ubbc0\ub85c)
+    { id: 'traffic', type: 'raster', source: 'traffic', minzoom: 6, maxzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
+    { id: 'traffic-hi', type: 'raster', source: 'traffic-hi', minzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
     { id: 'alt-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.altCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 6, 14, 11, 18, 20] } },
     { id: 'alt', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.alt, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 7, 18, 14] } },
     { id: 'route-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.routeCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 7, 14, 13, 18, 26] } },
     { id: 'route', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.route, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 14, 9, 18, 19] } },
-    // \uc2e4\uc2dc\uac04 \uad50\ud1b5(v4.8, \ucf30\uc744 \ub54c\ub9cc): \uacbd\ub85c\uc120 \uc704\uc5d0 \u2014 \ub0b4 \uae38\uc774 \ub9c9\ud788\ub294\uc9c0 \ubcf4\uc774\uac8c. \uc9c0\ub3c4 \ud655\ub300 15 \ubd80\ud130\ub294 \uc790\uc138\ud55c \ud0c0\uc77c\ub85c \ubc14\uafbc\ub2e4
-    { id: 'traffic', type: 'raster', source: 'traffic', minzoom: 6, maxzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
-    { id: 'traffic-hi', type: 'raster', source: 'traffic-hi', minzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
+    // \uacbd\ub85c \uc704 \uad50\ud1b5(v4.9): \uace0\ub978 \ucc28\ub7c9 \uacbd\ub85c\ub97c \uadf8 \uae38\uc758 \uad50\ud1b5 \uc0c9\uc73c\ub85c \uce60\ud55c\ub2e4(11b-traffic.js RT \u2014 \ubaa8\ub974\ub294 \uacf3\uc740 \ud30c\ub780 \uacbd\ub85c \uadf8\ub300\ub85c)
+    { id: 'route-traffic', type: 'line', source: 'rtraffic', layout: { 'line-join': 'round', 'line-cap': 'butt' },
+      paint: { 'line-color': ['match', ['get', 'lvl'], 3, P.rtRed, 2, P.rtYel, P.rtGrn], 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 14, 9, 18, 19] } },
     // \ub300\uc911\uad50\ud1b5(v3.9): \uac77\ub294 \uacf3\uc740 \uc810\uc120, \ud0c4 \uacf3\uc740 \ub178\uc120 \uc0c9(\ud14c\ub450\ub9ac \ud770\uc0c9), \ud0c8 \uacf3\u00b7\ub0b4\ub9b4 \uacf3 \ub3d9\uadf8\ub77c\ubbf8\uc640 \uc774\ub984
     { id: 'tr-walk', type: 'line', source: 'transit', filter: ['==', ['get', 'k'], 'walk'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.trWalk, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 16, 5, 18, 7], 'line-dasharray': [0.1, 1.8] } },
     // \uba3c \uae38(v4.7): \uc5ed\u00b7\ud130\ubbf8\ub110\uae4c\uc9c0 \uc774\uc5b4 \ubd99\uc774\uc9c0 \ubabb\ud55c \u2018\uc774\ub3d9\u2019 \uad6c\uac04\uc740 \uad75\uc740 \ub04a\uc740 \uc120, \ub3c4\uc2dc\uac04 \uad6c\uac04(\uc5f4\ucc28\u00b7\uace0\uc18d\ubc84\uc2a4)\uc740 \ub178\uc120 \uc0c9 \ub04a\uc740 \uc120(\uace7\uc740 \uc120 \u2014 \uc2e4\uc81c \uc120\ub85c\uac00 \uc544\ub2c8\ub2e4)
@@ -4901,6 +4905,7 @@ function buildStyle(theme) {
       subnear: { type: 'geojson', data: empty },
       traffic: { type: 'raster', tiles: trafficTiles(trafficB = trafficBucket()), tileSize: 256, minzoom: 7, maxzoom: 15, attribution: TRAFFIC_ATTR },
       'traffic-hi': { type: 'raster', tiles: trafficTiles(trafficB, true), tileSize: 512, minzoom: 15, maxzoom: 19, attribution: TRAFFIC_ATTR },
+      rtraffic: { type: 'geojson', data: empty },
     },
     layers: mapLayers(P),
   };
@@ -5037,6 +5042,7 @@ const MV = {
         if (!map.getLayer(L.id)) continue;
         for (const k in (L.paint || {})) { try { map.setPaintProperty(L.id, k, L.paint[k]); } catch (e) { /* \ubb34\uc2dc */ } }
       }
+      if (Traffic.dimmed) Traffic.dim(true);   // \uacbd\ub85c\ub97c \uce60\ud558\ub294 \uc911\uc774\uba74 \uad50\ud1b5 \ud0c0\uc77c\uc740 \uacc4\uc18d \uc605\uac8c
       this.addHead();
     };
     if (map.isStyleLoaded()) apply(); else this.whenLoaded(apply);
@@ -5060,7 +5066,7 @@ const MV = {
   setRemaining(coords) {
     this.setData('routes', { type: 'FeatureCollection', features: coords && coords.length > 1 ? [{ type: 'Feature', properties: { idx: 0, sel: true }, geometry: { type: 'LineString', coordinates: coords } }] : [] });
   },
-  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); },
+  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); RT.clear(); },
 
   // \uc9c0\ud558\ucca0 \ub178\uc120\ub3c4(v4.0): \ucf1c\uba74 \ub178\uc120\u00b7\uc5ed \uce35\uc744 \ubcf4\uc774\uace0(\uc790\ub8cc\ub294 \ucc98\uc74c \ucf24 \ub54c \ud55c \ubc88 \ub9cc\ub4e0\ub2e4), \ub044\uba74 \uc228\uae34\ub2e4
   setSubway(on) {
@@ -5271,6 +5277,18 @@ const Traffic = {
     this.btn();
     clearInterval(this.timer);
     this.timer = on ? setInterval(() => this.tick(), 60000) : 0;
+    // \uacbd\ub85c \uc704 \uad50\ud1b5: \ub044\uba74 \uc9c0\uc6b0\uace0, \ucf1c\uba74 \uc9c0\uae08 \uacbd\ub85c(\uacbd\ub85c \ud654\uba74\u00b7\uc548\ub0b4 \uc911)\ub97c \ub2e4\uc2dc \uce60\ud55c\ub2e4
+    if (!on) RT.clear();
+    else if (S.nav && RT.carMode(S.nav.mode)) RT.show(S.nav.route, (S.nav.lastSt && S.nav.lastSt.d) || 0, 'guide');
+    else if (S.trip && !S.nav && S.screen === 'preview') RT.preview(S.trip);
+  },
+  // \ucc28\ub7c9 \uacbd\ub85c\ub97c \uce60\ud558\ub294 \ub3d9\uc548\uc740 \uad50\ud1b5 \ud0c0\uc77c\uc744 \uc605\uac8c(\uacbd\ub85c\uac00 \ub3cb\ubcf4\uc774\uac8c)
+  dimmed: false,
+  dim(on) {
+    this.dimmed = !!on;
+    const map = MV.map, P = PAL[MV.theme] || PAL.day;
+    if (!map) return;
+    for (const id of TRAFFIC_LAYERS) if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', P.trafficOp * (on ? 0.5 : 1));
   },
   // 5\ubd84 \uce78\uc774 \ubc14\ub00c\uc5c8\uc73c\uba74 \uc0c8 \uc790\ub8cc\ub85c(\ubc14\uafb8\uba74 true)
   tick() {
@@ -5279,6 +5297,7 @@ const Traffic = {
     if (b === trafficB || !MV.src('traffic')) return false;
     trafficB = b;
     for (const id of TRAFFIC_LAYERS) { const src = MV.src(id); try { if (src) src.setTiles(trafficTiles(b, id === 'traffic-hi')); } catch (e) { /* \uc2a4\ud0c0\uc77c \uad50\uccb4 \uc911 */ } }
+    RT.refresh();
     return true;
   },
   btn() {
@@ -5304,6 +5323,214 @@ const Traffic = {
 // \uc2e0\ud638\ub4f1 \uadf8\ub9bc: \ucf1c\uba74 \ube68\uac15\u00b7\ub178\ub791\u00b7\ucd08\ub85d \ubd88\uc774 \ub4e4\uc5b4\uc628\ub2e4(\uc9c0\ub3c4 \uc0c9 \ud480\uc774\ub97c \uacb8\ud568)
 const trafficIcon = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="3.5"/>${
   [[7.3, '#DE0000'], [12, '#F2B600'], [16.7, '#2FA000']].map(([y, c]) => `<circle cx="12" cy="${y}" r="1.7"${on ? ` fill="${c}" stroke="${c}"` : ''}/>`).join('')}</svg>`;
+
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacbd\ub85c \uc704 \uad50\ud1b5(v4.9) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \uc9c0\ub3c4 \ud0c0\uc77c\ub9cc \uc5b9\uc73c\uba74 \uad75\uc740 \uad50\ud1b5 \uc904\uc774 \uacbd\ub85c\ub97c \uac00\ub9ac\uac70\ub098(\uacbd\ub85c \uc544\ub798\uc5d0 \ub450\uba74) \uacbd\ub85c\uc5d0 \uac00\ub824 \ub0b4 \uae38\uc758 \uad50\ud1b5\uc774 \uc548 \ubcf4\uc774\uace0, \uc13c\ud130 \uc9c0\ub3c4\uc758
+// \ub3c4\ub85c\uac00 \ub0b4 \uacbd\ub85c\uc640 \uba87 m \uc5b4\uae0b\ub098 \uc606\uc904\ucc98\ub7fc \ubcf4\uc774\uae30\ub3c4 \ud55c\ub2e4. \uadf8\ub798\uc11c \uace0\ub978 \ucc28\ub7c9 \uacbd\ub85c \uc790\uccb4\ub97c \uad50\ud1b5 \uc0c9\uc73c\ub85c \uce60\ud55c\ub2e4.
+//  \u00b7 \uad6d\uac00\uad50\ud1b5\uc815\ubcf4\uc13c\ud130 WFS \uc5d0\uc11c \uacbd\ub85c\ub97c 1.5km \uc529 \uc798\ub77c \uacbd\ub85c 30m \uc548\uc758 \ub3c4\ub85c \uad6c\uac04\ub9cc \ubc1b\ub294\ub2e4(DWITHIN). \uad6c\uac04\ub9c8\ub2e4 \uc9c0\uae08 \uc0c9
+//    (35B000 \uc6d0\ud65c\u00b7FCC600 \uc11c\ud589\u00b7DE0000 \uc815\uccb4 \u2014 \uc9c0\ub3c4 \ud0c0\uc77c\uacfc \uac19\uc740 \uc790\ub8cc)\uacfc \ubaa8\uc591\uc774 \uc788\uace0, \ubc29\ud5a5\ub9c8\ub2e4 \uad6c\uac04\uc774 \ub530\ub85c \uc788\ub2e4
+//    (\uc9c4\ud589 \ubc29\ud5a5 \uc624\ub978\ucabd\uc5d0 \ub193\uc784 \u2014 \uc11c\uc6b8 \uc2dc\ub0b4 18\uc30d\uc73c\ub85c \ud655\uc778).
+//  \u00b7 \uacbd\ub85c\ub97c 20m \ub9c8\ub2e4 \ubcf4\uba70, \uc9c4\ud589 \ubc29\ud5a5\uacfc 35\u00b0 \uc548\uc73c\ub85c \uac19\uc740 \ubc29\ud5a5\uc778 \uad6c\uac04 \uac00\uc6b4\ub370 30m \uc548\uc758 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uac83\uc758 \uc0c9\uc744 \uc4f4\ub2e4
+//    (\ub9de\uc740\ud3b8 \ucc28\ub85c\uc758 \ub9c9\ud798\uc744 \ub0b4 \uae38\ub85c \ubcf4\uc9c0 \uc54a\uac8c). 60m \uae4c\uc9c0 \ub04a\uae34 \uacf3\uc740 \uba54\uc6b0\uace0, \ud63c\uc790 \ud284 \uc810\uc740 \uc55e\ub4a4\ub97c \ub530\ub978\ub2e4.
+//  \u00b7 \uacbd\ub85c \ud654\uba74\uc740 \uc55e 60km, \uc548\ub0b4 \uc911\uc5d0\ub294 \uc9c0\uae08 \uc790\ub9ac\ubd80\ud130 30km(\uc9c0\ub098\uac00\uba74 \uc774\uc5b4\uc11c). 5\ubd84\ub9c8\ub2e4\u00b7\ub2e4\uc2dc \ucc3e\uc73c\uba74 \uc0c8\ub85c \ubc1b\ub294\ub2e4.
+//  \u00b7 \uc13c\ud130\uac00 \uac00\ub054 JSON \ub300\uc2e0 \uc624\ub958 \uae00\uc744 \ub3cc\ub824\uc8fc\uba74 \uc870\uae08 \uc26c\uc5c8\ub2e4 \uac19\uc740 \uac83\uc744 \ub2e4\uc2dc \ubb3b\ub294\ub2e4(\ub124 \ubc88\uae4c\uc9c0, rtFetch).
+//  \u00b7 \uc13c\ud130 \uc9c0\ub3c4\uc640 30m \ub118\uac8c \uc5b4\uae0b\ub09c \uacf3(\uc77c\ubd80 \ud130\ub110\u00b7\uc0c8 \uae38)\uacfc \uc790\ub8cc\uac00 \uc5c6\ub294 \uae38\uc740 \uce60\ud558\uc9c0 \uc54a\ub294\ub2e4(\ud30c\ub780 \uacbd\ub85c \uadf8\ub300\ub85c).
+const RT_WFS = 'https://its.go.kr:9443/geoserver/wfs';
+const RT_TYPES = ['ntic:vi_mg_101_lv08', 'ntic:vi_mg_102_lv08', 'ntic:vi_mg_103_lv08', 'ntic:vi_mg_105_lv08', 'ntic:vi_mg_etc_lv08'];
+const RT_LVL = { '35B000': 1, 'FCC600': 2, 'DE0000': 3 };
+const RT_STEP = 20, RT_NEAR = 30, RT_ANG = 35;
+const MERC_R = 6378137;      // \uc6f9 \uba54\ub974\uce74\ud1a0\ub974(EPSG:3857) \ubc18\uc9c0\ub984
+const mercOf = ([lon, lat]) => [lon * RAD * MERC_R, Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) * MERC_R];
+const RT_EMPTY = { type: 'FeatureCollection', features: [] };
+
+// \uacbd\ub85c \ud55c \ud1a0\ub9c9 \u2192 WFS \uc8fc\uc18c(\ud1a0\ub9c9 \ub458\ub808 buf m \uc548\uc758 \uad6c\uac04\ub9cc, \uc88c\ud45c\ub294 \uc6f9 \uba54\ub974\uce74\ud1a0\ub974)
+function rtUrl(pts, buf) {
+  const k = Math.cos(pts[0][1] * RAD);
+  const ls = 'LINESTRING(' + pts.map(c => { const m = mercOf(c); return m[0].toFixed(1) + ' ' + m[1].toFixed(1); }).join(',') + ')';
+  const f = `DWITHIN(geom,${ls},${Math.round(buf / k)},meters)`;   // \uba54\ub974\uce74\ud1a0\ub974 1m = \uc2e4\uc81c cos(\uc704\ub3c4) m
+  return `${RT_WFS}?service=WFS&version=1.1.0&request=GetFeature&typeName=${RT_TYPES.join(',')}&outputFormat=application/json&srsName=EPSG:3857&propertyName=geom,link_id,inner_stroke&CQL_FILTER=${encodeURIComponent(RT_TYPES.map(() => f).join(';'))}`;
+}
+// 1.5km \ud1a0\ub9c9(\uc810\uc740 40\uac1c\uae4c\uc9c0 \u2014 \uc8fc\uc18c\uac00 \ub108\ubb34 \uae38\uc9c0 \uc54a\uac8c \uc904\uc774\uace0, \uc904\uc778 \ub9cc\ud07c \ub458\ub808\ub97c \ub113\ud78c\ub2e4)
+function rtChunks(r, d0, d1) {
+  const out = [];
+  for (let a = d0; a < d1 - 1; a += 1500) {
+    const b = Math.min(d1, a + 1500), pts = sliceLine(r.coords, r.cum, a, b);
+    let tol = 5, s = simplifyLine(pts, tol);
+    while (s.length > 40 && tol < 80) { tol *= 1.6; s = simplifyLine(pts, tol); }
+    out.push({ pts: s, buf: RT_NEAR + 5 + tol });
+  }
+  return out;
+}
+// \ud55c \ud1a0\ub9c9 \ubc1b\uae30(12\ucd08 \ub118\uc73c\uba74 \ub04a\uc74c). \uc13c\ud130\ub294 \uba40\uca61\ud55c \ubb3c\uc74c\uc5d0\ub3c4 \ub124\ub313 \ubc88\uc5d0 \ud55c \ubc88\uaf34\ub85c JSON \ub300\uc2e0 \uc624\ub958 \uae00
+// (HTTP 200 ows:ExceptionReport \u2018two GEOMETRIES with different SRIDs\u2019 \u2014 \uc11c\uc6b8 \uc2dc\ub0b4 \uc2e4\uce21, \ud55c \uc885\ub958\ub9cc \ubb3c\uc5b4\ub3c4 \ub09c\ub2e4)\uc744
+// \ub3cc\ub824\uc8fc\ub294\ub370, \uac19\uc740 \uc8fc\uc18c\ub97c \uc870\uae08 \uc26c\uc5c8\ub2e4 \ub2e4\uc2dc \ubb3c\uc73c\uba74 \ub300\uac1c \ubc1b\ub294\ub2e4 \u2192 \uadf8\ub7f0 \uc624\ub958\ub294 soft(\ub2e4\uc2dc \ubb3c\uc5b4\ub3c4 \ub428)\ub85c \ub358\uc9c4\ub2e4.
+async function rtGet(url) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 12000);
+  try {
+    const r = await fetch(url, ctl ? { signal: ctl.signal } : {});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let j = null;
+    try { j = JSON.parse(await r.text()); } catch (e) { /* \uc624\ub958 \uae00 */ }
+    if (!j || !Array.isArray(j.features)) throw Object.assign(new Error('WFS \uc624\ub958 \uae00'), { soft: true });
+    return j.features;
+  } finally { clearTimeout(timer); }
+}
+const RT_TRIES = 4;          // \uc624\ub958 \uae00\uc774\uba74 0.25\u00b70.5\u00b71\ucd08 \uc26c\uace0 \ub2e4\uc2dc(\ub124 \ubc88\uae4c\uc9c0)
+// \ud1a0\ub9c9\ub4e4\uc744 \ub137\uc529 \ub098\ub780\ud788 \ubc1b\ub294\ub2e4. \uc778\ud130\ub137\u00b7\uc11c\ubc84 \uc624\ub958(HTTP \uc624\ub958\u00b7\uc2dc\uac04 \ucd08\uacfc)\ub294 \ub2e4\uc2dc \ubb3b\uc9c0 \uc54a\uace0, \ub450 \ubc88 \ub098\uac70\ub098
+// \ub05d\ub0b4 \ubabb \ubc1b\uc740 \ud1a0\ub9c9\uc774 \uc14b\uc774\uba74 \ub098\uba38\uc9c0\ub294 \ubb3b\uc9c0 \uc54a\ub294\ub2e4(\uadf8 \uad6c\uac04\uc740 \ud30c\ub780 \uacbd\ub85c \uadf8\ub300\ub85c, 5\ubd84 \ub4a4 \ub2e4\uc2dc).
+async function rtFetch(chunks, seq) {
+  const segs = new Map();
+  let i = 0, bad = 0, hard = 0, tries = 0;
+  const live = () => seq === RT.seq && hard < 2 && bad < 3;
+  const worker = async () => {
+    while (i < chunks.length && live()) {
+      const c = chunks[i++], url = rtUrl(c.pts, c.buf);
+      let feats = null;
+      for (let t = 0; t < RT_TRIES && !feats; t++) {
+        if (t) await sleep(250 * 2 ** (t - 1));
+        if (!live()) break;
+        tries++;
+        try { feats = await rtGet(url); } catch (e) { if (!e.soft) { hard++; break; } }
+      }
+      if (!feats) { bad++; continue; }
+      for (const f of feats) {
+        const id = (f.properties && f.properties.link_id) || f.id;
+        if (!f.geometry || segs.has(id)) continue;
+        segs.set(id, { lvl: RT_LVL[String((f.properties && f.properties.inner_stroke) || '').toUpperCase()] || 0, g: f.geometry });
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return { segs, fails: bad + (chunks.length - i), tries };
+}
+// \uacbd\ub85c d0~d1 \uc744 20m \ub9c8\ub2e4: \uac19\uc740 \ubc29\ud5a5\uc73c\ub85c \uac00\uc7a5 \uac00\uae4c\uc6b4 \uad6c\uac04\uc758 \uc0c9(\uc5c6\uc73c\uba74 0)
+function rtMatch(r, d0, d1, segs) {
+  const k = Math.cos(pointAt(r.coords, r.cum, d0).p[1] * RAD);
+  const C = 60 / k, grid = new Map(), key = (x, y) => Math.floor(x / C) + ',' + Math.floor(y / C);
+  for (const s of segs.values()) {
+    if (!s.lvl) continue;
+    const lines = s.g.type === 'MultiLineString' ? s.g.coordinates : [s.g.coordinates];
+    for (const ln of lines) for (let i = 0; i + 1 < ln.length; i++) {
+      const A = ln[i], bx = ln[i + 1][0] - A[0], by = ln[i + 1][1] - A[1], L2 = bx * bx + by * by;
+      if (!L2) continue;
+      const seg = { A, bx, by, L2, brg: (Math.atan2(bx, by) / RAD + 360) % 360, lvl: s.lvl };   // \uba54\ub974\uce74\ud1a0\ub974\ub294 \uac01\uc744 \uc9c0\ud0a8\ub2e4
+      const n = Math.max(1, Math.ceil(Math.sqrt(L2) / C)), seen = new Set();
+      for (let t = 0; t <= n; t++) {
+        const kk = key(A[0] + bx * t / n, A[1] + by * t / n);
+        if (seen.has(kk)) continue;
+        seen.add(kk);
+        if (!grid.has(kk)) grid.set(kk, []);
+        grid.get(kk).push(seg);
+      }
+    }
+  }
+  const ds = [], lv = [];
+  for (let d = d0; d <= d1 + 0.01; d += RT_STEP) {
+    const pa = pointAt(r.coords, r.cum, Math.min(d, d1)), P = mercOf(pa.p);
+    const cx = Math.floor(P[0] / C), cy = Math.floor(P[1] / C);
+    let best = null;
+    for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) for (const s of grid.get(gx + ',' + gy) || []) {
+      let t = ((P[0] - s.A[0]) * s.bx + (P[1] - s.A[1]) * s.by) / s.L2;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dist = Math.hypot(P[0] - (s.A[0] + s.bx * t), P[1] - (s.A[1] + s.by * t)) * k;
+      if (dist > RT_NEAR) continue;
+      const da = Math.abs(angDiff(pa.brg, s.brg));
+      if (da > RT_ANG) continue;
+      const cost = dist + da * 0.4;
+      if (!best || cost < best.cost) best = { cost, lvl: s.lvl };
+    }
+    ds.push(Math.min(d, d1)); lv.push(best ? best.lvl : 0);
+  }
+  return { ds, lv };
+}
+// 60m \uae4c\uc9c0 \ub04a\uae34 \uacf3\uc740 \uba54\uc6b0\uace0(\uc591\ucabd\uc774 \ub2e4\ub974\uba74 \ubc18\uc529), \ud63c\uc790 \ud284 \uc810\uc740 \uc55e\ub4a4\ub97c \ub530\ub978\ub2e4
+function rtSmooth(lv) {
+  const out = lv.slice(), n = out.length;
+  for (let i = 0; i < n;) {
+    if (out[i]) { i++; continue; }
+    let j = i;
+    while (j < n && !out[j]) j++;
+    const L = i > 0 ? out[i - 1] : 0, R = j < n ? out[j] : 0;
+    if (L && R && j - i <= 3) { const mid = i + Math.ceil((j - i) / 2); for (let q = i; q < j; q++) out[q] = L === R || q < mid ? L : R; }
+    i = j;
+  }
+  for (let i = 1; i + 1 < n; i++) if (out[i] && out[i - 1] && out[i - 1] === out[i + 1] && out[i] !== out[i - 1]) out[i] = out[i - 1];
+  return out;
+}
+// \uac19\uc740 \uc0c9\uc774 \uc774\uc5b4\uc9c4 \uacf3\uc744 \ud55c \ud1a0\ub9c9\uc73c\ub85c [{d0, d1, lvl}] (\uacbd\uacc4\ub294 \ub450 \uc810\uc758 \uac00\uc6b4\ub370)
+function rtPieces(ds, lv) {
+  const out = [];
+  for (let i = 0; i < ds.length; i++) {
+    if (!lv[i]) continue;
+    const a = i === 0 ? ds[0] : (ds[i - 1] + ds[i]) / 2, b = i + 1 < ds.length ? (ds[i] + ds[i + 1]) / 2 : ds[i];
+    const last = out[out.length - 1];
+    if (last && last.lvl === lv[i] && Math.abs(last.d1 - a) < 0.01) last.d1 = b; else out.push({ d0: a, d1: b, lvl: lv[i] });
+  }
+  return out;
+}
+const RT = {
+  route: null, mode: '', from: 0, to: 0, seq: 0, busy: false, pieces: [], navD: 0, drawnD: -1, drawT: 0, stat: null,
+  // \ucc28\ub7c9 \uacbd\ub85c\uc5d0\ub9cc(\uac77\uae30\u00b7\ub300\uc911\uad50\ud1b5\uc740 \uce60\ud558\uc9c0 \uc54a\uc74c)
+  carMode: m => m !== 'walk' && m !== 'transit',
+  async show(route, d, mode) {
+    if (!route || !route.cum || !Traffic.wanted()) { this.clear(); return; }
+    // \uacbd\ub85c \ud654\uba74: \uac19\uc740 5\ubd84 \uce78\uc5d0 \uce60\ud574 \ub454 \uacbd\ub85c\uba74 \uadf8\ub300\ub85c \ub2e4\uc2dc \uadf8\ub9b0\ub2e4(\uacbd\ub85c\ub97c \ubc14\uafd4 \uace0\ub974\uac70\ub098 \ubaa9\ub85d\uc774 \ub2e4\uc2dc \uadf8\ub824\uc9c8 \ub54c \ub610 \ubc1b\uc9c0 \uc54a\uac8c)
+    const b = trafficBucket();
+    if (mode === 'preview' && route._rt && route._rt.b === b) {
+      this.seq++; this.busy = false; this.route = route; this.mode = mode; this.pieces = route._rt.pieces; this.from = 0; this.to = route._rt.to;
+      Traffic.dim(true); this.draw(0); return;
+    }
+    if (mode === 'preview' && this.route === route && this.mode === mode && this.busy) return;   // \ubc1b\ub294 \uc911
+    const seq = ++this.seq;
+    if (this.route !== route) { this.pieces = []; MV.setData('rtraffic', RT_EMPTY); }
+    this.route = route; this.mode = mode;
+    const tot = route.cum[route.cum.length - 1];
+    const d0 = mode === 'guide' ? clamp(d || 0, 0, tot) : 0, d1 = Math.min(tot, d0 + (mode === 'guide' ? 30000 : 60000));
+    this.busy = true;
+    Traffic.dim(true);
+    const chunks = rtChunks(route, d0, d1);
+    const { segs, fails, tries } = await rtFetch(chunks, seq);
+    if (seq !== this.seq) return;
+    this.busy = false;
+    this.from = d0; this.to = d1;
+    this.stat = { chunks: chunks.length, tries, fails };
+    const { ds, lv } = rtMatch(route, d0, d1, segs);
+    this.pieces = rtPieces(ds, rtSmooth(lv));
+    if (mode === 'preview' && !fails) route._rt = { b, pieces: this.pieces, to: d1 };   // \ube60\uc9c4 \ud1a0\ub9c9\uc774 \uc788\uc73c\uba74 \ub2e4\uc74c\uc5d0 \ub2e4\uc2dc \ubc1b\uac8c
+    this.draw(mode === 'guide' ? Math.max(this.navD, d0) : 0);
+  },
+  draw(fromD) {
+    const r = this.route;
+    if (!r) return;
+    const feats = [];
+    for (const p of this.pieces) {
+      if (p.d1 <= fromD + 0.5) continue;
+      const c = sliceLine(r.coords, r.cum, Math.max(p.d0, fromD), p.d1);
+      if (c.length >= 2) feats.push({ type: 'Feature', properties: { lvl: p.lvl }, geometry: { type: 'LineString', coordinates: c } });
+    }
+    MV.setData('rtraffic', { type: 'FeatureCollection', features: feats });
+    this.drawnD = fromD; this.drawT = performance.now();
+  },
+  // \uc548\ub0b4 \uc911: \uc9c0\ub098\uc628 \uacf3\uc740 \uc9c0\uc6b0\uace0(1\ucd08\uc5d0 \ud55c \ubc88\uae4c\uc9c0), \ubc1b\uc544 \ub454 \uacf3 \ub05d\uc774 8km \uc548\uc73c\ub85c \ub2e4\uac00\uc624\uba74 \ub2e4\uc74c 30km
+  trim(d) {
+    if (!this.route || this.mode !== 'guide') return;
+    this.navD = d;
+    if (this.pieces.length && Math.abs(d - this.drawnD) > 25 && performance.now() - this.drawT > 1000) this.draw(d);
+    const tot = this.route.cum[this.route.cum.length - 1];
+    if (!this.busy && this.to < tot - 1 && d > this.to - 8000) this.show(this.route, d, 'guide');
+  },
+  // 5\ubd84 \uce78\uc774 \ubc14\ub00c\uc5c8\uac70\ub098 \ub2e4\uc2dc \ucf30\uc744 \ub54c
+  refresh() { if (this.route) this.show(this.route, this.mode === 'guide' ? this.navD : 0, this.mode); },
+  clear() {
+    this.seq++;
+    this.route = null; this.pieces = []; this.busy = false; this.navD = 0; this.drawnD = -1;
+    MV.setData('rtraffic', RT_EMPTY);
+    Traffic.dim(false);
+  },
+  // \uacbd\ub85c \ud654\uba74\uc5d0\uc11c \uace0\ub978 \ucc28\ub7c9 \uacbd\ub85c
+  preview(t) { if (t && t.routes && t.routes[t.sel] && this.carMode(t.mode)) this.show(t.routes[t.sel], 0, 'preview'); else this.clear(); },
+};
 
 // ===== 12-ui.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \ud654\uba74: \uacf5\ud1b5 \u00b7 \ud648 \u00b7 \uac80\uc0c9 \u00b7 \uc7a5\uc18c \u00b7 \uacbd\ub85c \ubbf8\ub9ac\ubcf4\uae30 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -6067,6 +6294,7 @@ function applyRank(t) {
 }
 function drawRoutes(t) {
   MV.setRoutes(t.routes, t.sel);
+  RT.preview(t);              // \uace0\ub978 \ucc28\ub7c9 \uacbd\ub85c\ub97c \uad50\ud1b5 \uc0c9\uc73c\ub85c(v4.9)
   const plain = t.mode === 'walk' || t.mode === 'taxi';      // \ub3c4\ubcf4\u00b7\ud0dd\uc2dc: \ub2e8\uc18d \uce74\uba54\ub77c\u00b7\ud734\uac8c\uc18c \ud45c\uc2dc \uc5c6\uc74c
   MV.setCams(plain ? [] : t.routes[t.sel].cams);
   MV.setFacRoute(plain ? [] : t.routes[t.sel].facs);
@@ -6313,7 +6541,7 @@ function selectRoute(i) {
   if (t && t.mode === 'transit') { selectTransit(i); return; }
   if (!t || !t.routes[i]) return;
   t.sel = i; t.userSel = true;
-  if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i); MV.setCams(t.routes[i].cams); MV.setFacRoute(t.routes[i].facs); }
+  if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i); MV.setCams(t.routes[i].cams); MV.setFacRoute(t.routes[i].facs); RT.preview(t); }
   else drawRoutes(t);
   $$('.rcard').forEach((b, k) => { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); b.setAttribute('aria-checked', k === i ? 'true' : 'false'); });
 }
@@ -7003,6 +7231,7 @@ async function startNav(sim) {
   setNavCams(route);
   if (!sim) addRecent(t.dest);
   MV.clearRoutes();
+  if (RT.carMode(S.nav.mode)) RT.show(route, 0, 'guide');   // \ub0a8\uc740 \uae38\uc744 \uad50\ud1b5 \uc0c9\uc73c\ub85c(v4.9)
   MV.setTripMarks(null, t.stops, t.dest);
   MV.setAccuracy(null);
   go('guide');
@@ -7176,6 +7405,7 @@ function showNav(n, st, fix) {
     MV.setRemaining(sliceLine(n.route.coords, n.route.cum, st.d, n.route.cum[n.route.cum.length - 1]));
     n.remDrawn = true; n.remT = now;
   }
+  if (RT.route === n.route) RT.trim(st.d);
   MV.setTurn(n.route, st.nextDist < 700 ? st.next : null);
   if (n.camGuide) {
     const cs = n.camGuide.update(st.d, st.speed, (fix && fix.t) || Date.now(), !!st.est);
@@ -7316,6 +7546,7 @@ async function reroute(at) {
     n.route = r.routes[0];
     n.route.p = personalize(n.route);
     n.rr++;
+    if (RT.carMode(n.mode)) { RT.navD = 0; RT.show(n.route, 0, 'guide'); }
     setNavCams(n.route);
     n.remDrawn = false;
     n.guide = makeGuide(n.route, backMsg || true);
@@ -7439,7 +7670,7 @@ function openSettings() {
       row('\uc548\ub0b4 \ube48\ub3c4', '\uac04\ub2e8: \ud68c\uc804 \uc9c1\uc804 \uc704\uc8fc \u00b7 \uc790\uc138\ud788: 1km\u00b7500m\u00b7300m \ubaa8\ub450', seg([['brief', '\uac04\ub2e8'], ['normal', '\ubcf4\ud1b5'], ['detail', '\uc790\uc138\ud788']], st.verbosity, k => setS('verbosity', k), '\uc548\ub0b4 \ube48\ub3c4')),
       row('\ub4e4\uc5b4 \ubcf4\uae30', null, h('button', { class: 'btn btn--sm', type: 'button', text: '300\ubbf8\ud130 \uc55e \uc6b0\ud68c\uc804', onclick: () => { Voice.unlock(); Voice.say('300\ubbf8\ud130 \uc55e\uc5d0\uc11c \uc6b0\ud68c\uc804\uc785\ub2c8\ub2e4', { force: true, urgent: true }); } }))),
     h('section', { class: 'group' }, h('h2', { text: '\uc2e4\uc2dc\uac04 \uad50\ud1b5' }),
-      row('\ub3c4\ub85c\uc5d0 \uad50\ud1b5 \uc0c9\uae54', '\ucd08\ub85d \uc6d0\ud65c \u00b7 \ub178\ub791 \uc11c\ud589 \u00b7 \ube68\uac15 \uc815\uccb4(\uc591\ubc29\ud5a5 \uae38\uc740 \ubc29\ud5a5\ub9c8\ub2e4 \ud55c \uc904\uc529 \ub098\ub780\ud788). \uad6d\uac00\uad50\ud1b5\uc815\ubcf4\uc13c\ud130\uac00 \ubbfc\uac04 \ub0b4\ube44\u00b7\uacf5\uacf5\uae30\uad00 \uc790\ub8cc\ub97c \ud569\uce5c \uad50\ud1b5 \uc815\ubcf4\ub97c 5\ubd84\ub9c8\ub2e4 \uc0c8\ub85c \ubc1b\uc2b5\ub2c8\ub2e4. \uc9c0\ub3c4 \uc624\ub978\ucabd \u2018\uad50\ud1b5\u2019 \ub2e8\ucd94\ub85c\ub3c4 \ucf1c\uace0 \ub055\ub2c8\ub2e4. \uacbd\ub85c\u00b7\ub3c4\ucc29 \uc2dc\uac04 \uacc4\uc0b0\uc5d0\ub294 \uc544\uc9c1 \uc4f0\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4', sw(st.traffic, v => { setS('traffic', v); Traffic.apply(); }, '\ub3c4\ub85c\uc5d0 \uad50\ud1b5 \uc0c9\uae54'))),
+      row('\ub3c4\ub85c\uc5d0 \uad50\ud1b5 \uc0c9\uae54', '\ucd08\ub85d \uc6d0\ud65c \u00b7 \ub178\ub791 \uc11c\ud589 \u00b7 \ube68\uac15 \uc815\uccb4(\uc591\ubc29\ud5a5 \uae38\uc740 \ubc29\ud5a5\ub9c8\ub2e4 \ud55c \uc904\uc529 \ub098\ub780\ud788). \ucc28\ub7c9 \uacbd\ub85c\ub294 \uacbd\ub85c \uc120\uc744 \ub0b4 \ubc29\ud5a5\uc758 \uad50\ud1b5 \uc0c9\uc73c\ub85c \uce60\ud569\ub2c8\ub2e4. \uad6d\uac00\uad50\ud1b5\uc815\ubcf4\uc13c\ud130\uac00 \ubbfc\uac04 \ub0b4\ube44\u00b7\uacf5\uacf5\uae30\uad00 \uc790\ub8cc\ub97c \ud569\uce5c \uad50\ud1b5 \uc815\ubcf4\ub97c 5\ubd84\ub9c8\ub2e4 \uc0c8\ub85c \ubc1b\uc2b5\ub2c8\ub2e4. \uc9c0\ub3c4 \uc624\ub978\ucabd \u2018\uad50\ud1b5\u2019 \ub2e8\ucd94\ub85c\ub3c4 \ucf1c\uace0 \ub055\ub2c8\ub2e4. \uacbd\ub85c\u00b7\ub3c4\ucc29 \uc2dc\uac04 \uacc4\uc0b0\uc5d0\ub294 \uc544\uc9c1 \uc4f0\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4', sw(st.traffic, v => { setS('traffic', v); Traffic.apply(); }, '\ub3c4\ub85c\uc5d0 \uad50\ud1b5 \uc0c9\uae54'))),
     h('section', { class: 'group' }, h('h2', { text: '\ub2e8\uc18d \uce74\uba54\ub77c' }),
       row('\uce74\uba54\ub77c \uc74c\uc131 \uc548\ub0b4', '\uace0\uc18d\ub3c4\ub85c 600m\u00b7\uc77c\ubc18\ub3c4\ub85c 300m \uc55e\uc5d0\uc11c \uc54c\ub824 \uc90d\ub2c8\ub2e4', sw(st.camVoice, v => setS('camVoice', v), '\uce74\uba54\ub77c \uc74c\uc131 \uc548\ub0b4')),
       row('\uc2e0\ud638 \ub2e8\uc18d \uce74\uba54\ub77c\ub3c4 \uc548\ub0b4', '\ub044\uba74 \uacfc\uc18d\u00b7\uad6c\uac04\ub2e8\uc18d \uce74\uba54\ub77c\ub9cc \uc548\ub0b4\ud569\ub2c8\ub2e4(\ub2e4\uc74c \uacbd\ub85c\ubd80\ud130)', sw(st.camSignal, v => setS('camSignal', v), '\uc2e0\ud638 \ub2e8\uc18d \uce74\uba54\ub77c \uc548\ub0b4')),
@@ -8471,7 +8702,7 @@ function boot() {
       toast('\uc800\uc7a5\ub41c \uc7a5\uc18c \uc774\ub984\u00b7\uc8fc\uc18c\ub97c \ud55c\uae00\ub85c \ubc14\uafe8\uc2b5\ub2c8\ub2e4');
     }).catch(() => { /* \ub2e4\uc74c\uc5d0 \ub2e4\uc2dc */ });
   }, 4000);
-  window.__navi = { S, store, MV, Traffic, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV };
+  window.__navi = { S, store, MV, Traffic, RT, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

@@ -29,7 +29,7 @@ const PAL = {
     facRest: '#0B7A55', facSleep: '#4F55C4',
     trWalk: '#4A5568', trCase: '#FFFFFF', trText: '#141A22',
     subCase: '#FFFFFF', subSt: '#FFFFFF', subX: '#1E2530', subText: '#141A22', subNear: '#2A62F4',
-    trafficOp: 0.92,
+    trafficOp: 0.92, rtGrn: '#22A447', rtYel: '#F2B300', rtRed: '#E03636',
   },
   night: {
     bg: '#0F151C', resid: '#121921', park: '#12231B', wood: '#10201A', grass: '#131F1A', sand: '#1B1A16',
@@ -44,7 +44,7 @@ const PAL = {
     facRest: '#4CD3A0', facSleep: '#A3A8FF',
     trWalk: '#B8C4D2', trCase: '#0A0F14', trText: '#E4EAF0',
     subCase: '#0A0F14', subSt: '#E9EEF3', subX: '#0A0F14', subText: '#E4EAF0', subNear: '#4D8BFF',
-    trafficOp: 0.82,
+    trafficOp: 0.82, rtGrn: '#36C15C', rtYel: '#FFC433', rtRed: '#FF5A5A',
   },
 };
 
@@ -107,13 +107,17 @@ function mapLayers(P) {
     { id: 'subnear-line', type: 'line', source: 'subnear', filter: ['==', ['geometry-type'], 'LineString'], layout: { visibility: 'none', 'line-cap': 'round' },
       paint: { 'line-color': P.subNear, 'line-width': 3, 'line-dasharray': [0.2, 1.8] } },
     // 경로(대안 → 선택 → 다음 회전 화살표)
+    // 실시간 교통(v4.8, 켰을 때만): 경로선 아래에(v4.9 — 위에 두면 굵은 교통 줄에 경로가 묻힘). 지도 확대 15 부터는 자세한 타일로.
+    // 차량 경로를 그리는 동안은 옅게(경로 자체를 교통 색으로 칠하므로)
+    { id: 'traffic', type: 'raster', source: 'traffic', minzoom: 6, maxzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
+    { id: 'traffic-hi', type: 'raster', source: 'traffic-hi', minzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
     { id: 'alt-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.altCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 6, 14, 11, 18, 20] } },
     { id: 'alt', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.alt, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 7, 18, 14] } },
     { id: 'route-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.routeCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 7, 14, 13, 18, 26] } },
     { id: 'route', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.route, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 14, 9, 18, 19] } },
-    // 실시간 교통(v4.8, 켰을 때만): 경로선 위에 — 내 길이 막히는지 보이게. 지도 확대 15 부터는 자세한 타일로 바꾼다
-    { id: 'traffic', type: 'raster', source: 'traffic', minzoom: 6, maxzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
-    { id: 'traffic-hi', type: 'raster', source: 'traffic-hi', minzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
+    // 경로 위 교통(v4.9): 고른 차량 경로를 그 길의 교통 색으로 칠한다(11b-traffic.js RT — 모르는 곳은 파란 경로 그대로)
+    { id: 'route-traffic', type: 'line', source: 'rtraffic', layout: { 'line-join': 'round', 'line-cap': 'butt' },
+      paint: { 'line-color': ['match', ['get', 'lvl'], 3, P.rtRed, 2, P.rtYel, P.rtGrn], 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 14, 9, 18, 19] } },
     // 대중교통(v3.9): 걷는 곳은 점선, 탄 곳은 노선 색(테두리 흰색), 탈 곳·내릴 곳 동그라미와 이름
     { id: 'tr-walk', type: 'line', source: 'transit', filter: ['==', ['get', 'k'], 'walk'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.trWalk, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 16, 5, 18, 7], 'line-dasharray': [0.1, 1.8] } },
     // 먼 길(v4.7): 역·터미널까지 이어 붙이지 못한 ‘이동’ 구간은 굵은 끊은 선, 도시간 구간(열차·고속버스)은 노선 색 끊은 선(곧은 선 — 실제 선로가 아니다)
@@ -227,6 +231,7 @@ function buildStyle(theme) {
       subnear: { type: 'geojson', data: empty },
       traffic: { type: 'raster', tiles: trafficTiles(trafficB = trafficBucket()), tileSize: 256, minzoom: 7, maxzoom: 15, attribution: TRAFFIC_ATTR },
       'traffic-hi': { type: 'raster', tiles: trafficTiles(trafficB, true), tileSize: 512, minzoom: 15, maxzoom: 19, attribution: TRAFFIC_ATTR },
+      rtraffic: { type: 'geojson', data: empty },
     },
     layers: mapLayers(P),
   };

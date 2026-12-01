@@ -128,6 +128,7 @@ const MV = {
         if (!map.getLayer(L.id)) continue;
         for (const k in (L.paint || {})) { try { map.setPaintProperty(L.id, k, L.paint[k]); } catch (e) { /* 무시 */ } }
       }
+      if (Traffic.dimmed) Traffic.dim(true);   // 경로를 칠하는 중이면 교통 타일은 계속 옅게
       this.addHead();
     };
     if (map.isStyleLoaded()) apply(); else this.whenLoaded(apply);
@@ -151,7 +152,7 @@ const MV = {
   setRemaining(coords) {
     this.setData('routes', { type: 'FeatureCollection', features: coords && coords.length > 1 ? [{ type: 'Feature', properties: { idx: 0, sel: true }, geometry: { type: 'LineString', coordinates: coords } }] : [] });
   },
-  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); },
+  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); RT.clear(); },
 
   // 지하철 노선도(v4.0): 켜면 노선·역 층을 보이고(자료는 처음 켤 때 한 번 만든다), 끄면 숨긴다
   setSubway(on) {

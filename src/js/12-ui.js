@@ -759,6 +759,7 @@ function applyRank(t) {
 }
 function drawRoutes(t) {
   MV.setRoutes(t.routes, t.sel);
+  RT.preview(t);              // 고른 차량 경로를 교통 색으로(v4.9)
   const plain = t.mode === 'walk' || t.mode === 'taxi';      // 도보·택시: 단속 카메라·휴게소 표시 없음
   MV.setCams(plain ? [] : t.routes[t.sel].cams);
   MV.setFacRoute(plain ? [] : t.routes[t.sel].facs);
@@ -1005,7 +1006,7 @@ function selectRoute(i) {
   if (t && t.mode === 'transit') { selectTransit(i); return; }
   if (!t || !t.routes[i]) return;
   t.sel = i; t.userSel = true;
-  if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i); MV.setCams(t.routes[i].cams); MV.setFacRoute(t.routes[i].facs); }
+  if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i); MV.setCams(t.routes[i].cams); MV.setFacRoute(t.routes[i].facs); RT.preview(t); }
   else drawRoutes(t);
   $$('.rcard').forEach((b, k) => { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); b.setAttribute('aria-checked', k === i ? 'true' : 'false'); });
 }

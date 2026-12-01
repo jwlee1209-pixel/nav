@@ -119,6 +119,7 @@ async function startNav(sim) {
   setNavCams(route);
   if (!sim) addRecent(t.dest);
   MV.clearRoutes();
+  if (RT.carMode(S.nav.mode)) RT.show(route, 0, 'guide');   // 남은 길을 교통 색으로(v4.9)
   MV.setTripMarks(null, t.stops, t.dest);
   MV.setAccuracy(null);
   go('guide');
@@ -292,6 +293,7 @@ function showNav(n, st, fix) {
     MV.setRemaining(sliceLine(n.route.coords, n.route.cum, st.d, n.route.cum[n.route.cum.length - 1]));
     n.remDrawn = true; n.remT = now;
   }
+  if (RT.route === n.route) RT.trim(st.d);
   MV.setTurn(n.route, st.nextDist < 700 ? st.next : null);
   if (n.camGuide) {
     const cs = n.camGuide.update(st.d, st.speed, (fix && fix.t) || Date.now(), !!st.est);
@@ -432,6 +434,7 @@ async function reroute(at) {
     n.route = r.routes[0];
     n.route.p = personalize(n.route);
     n.rr++;
+    if (RT.carMode(n.mode)) { RT.navD = 0; RT.show(n.route, 0, 'guide'); }
     setNavCams(n.route);
     n.remDrawn = false;
     n.guide = makeGuide(n.route, backMsg || true);
@@ -555,7 +558,7 @@ function openSettings() {
       row('안내 빈도', '간단: 회전 직전 위주 · 자세히: 1km·500m·300m 모두', seg([['brief', '간단'], ['normal', '보통'], ['detail', '자세히']], st.verbosity, k => setS('verbosity', k), '안내 빈도')),
       row('들어 보기', null, h('button', { class: 'btn btn--sm', type: 'button', text: '300미터 앞 우회전', onclick: () => { Voice.unlock(); Voice.say('300미터 앞에서 우회전입니다', { force: true, urgent: true }); } }))),
     h('section', { class: 'group' }, h('h2', { text: '실시간 교통' }),
-      row('도로에 교통 색깔', '초록 원활 · 노랑 서행 · 빨강 정체(양방향 길은 방향마다 한 줄씩 나란히). 국가교통정보센터가 민간 내비·공공기관 자료를 합친 교통 정보를 5분마다 새로 받습니다. 지도 오른쪽 ‘교통’ 단추로도 켜고 끕니다. 경로·도착 시간 계산에는 아직 쓰지 않습니다', sw(st.traffic, v => { setS('traffic', v); Traffic.apply(); }, '도로에 교통 색깔'))),
+      row('도로에 교통 색깔', '초록 원활 · 노랑 서행 · 빨강 정체(양방향 길은 방향마다 한 줄씩 나란히). 차량 경로는 경로 선을 내 방향의 교통 색으로 칠합니다. 국가교통정보센터가 민간 내비·공공기관 자료를 합친 교통 정보를 5분마다 새로 받습니다. 지도 오른쪽 ‘교통’ 단추로도 켜고 끕니다. 경로·도착 시간 계산에는 아직 쓰지 않습니다', sw(st.traffic, v => { setS('traffic', v); Traffic.apply(); }, '도로에 교통 색깔'))),
     h('section', { class: 'group' }, h('h2', { text: '단속 카메라' }),
       row('카메라 음성 안내', '고속도로 600m·일반도로 300m 앞에서 알려 줍니다', sw(st.camVoice, v => setS('camVoice', v), '카메라 음성 안내')),
       row('신호 단속 카메라도 안내', '끄면 과속·구간단속 카메라만 안내합니다(다음 경로부터)', sw(st.camSignal, v => setS('camSignal', v), '신호 단속 카메라 안내')),
