@@ -23,6 +23,7 @@ function bindUI() {
 
   $('#btnLocate').onclick = () => {
     if (!S.me) { toast(gpsMsg('long') || '현재 위치를 찾는 중입니다…', 4500); if (S.gps === 'idle') GPS.start(); return; }
+    if (S.subway && SUBV.pin) subToMe(false);      // 지하철 노선도: 핀을 빼고 내 위치 기준으로
     S.followHome = true; MV.follow = true;
     MV.map.easeTo({ center: [S.me.lon, S.me.lat], zoom: Math.max(MV.map.getZoom(), 16), bearing: 0, pitch: 0, duration: 600 });
     $('#btnLocate').setAttribute('aria-pressed', 'true');
@@ -81,7 +82,7 @@ function bindUI() {
   };
   MV.onRouteClick = idx => { if (S.screen === 'preview' && S.trip) selectRoute(+idx); };
   MV.onSubClick = i => { if (S.subway && (S.screen === 'subway' || S.screen === 'place')) openStation(i); };
-  MV.onMoveEnd = () => { if (S.subway && S.screen === 'subway') refreshSub(); };
+  MV.onSubTap = ll => { if (S.subway && S.screen === 'subway') setSubPin(ll); };      // 노선도에서 지도의 빈 곳 → 그곳에 핀
   MV.onHitClick = i => { if (S.results && S.results.items[i]) openPlace(S.results.items[i]); };
   MV.onPtClick = pr => { if (S.screen === 'guide') return; openPlace({ name: pr.pname, label: pr.kind === 'home' ? '집' : pr.kind === 'work' ? '회사' : '', addr: pr.addr, lat: +pr.lat, lon: +pr.lon }); };
   let mapErrShown = false;
@@ -136,7 +137,7 @@ function boot() {
       toast('저장된 장소 이름·주소를 한글로 바꿨습니다');
     }).catch(() => { /* 다음에 다시 */ });
   }, 4000);
-  window.__navi = { S, store, MV, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV };
+  window.__navi = { S, store, MV, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

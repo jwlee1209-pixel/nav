@@ -153,6 +153,11 @@ function mapLayers(P) {
         'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 16, 14], 'text-offset': [0, 0.85], 'text-anchor': 'top', 'text-max-width': 7, 'text-padding': 2,
         'symbol-sort-key': ['-', 9, ['get', 'n']] },
       paint: text(13, P.subText, 1.8) },
+    // 가까운 역 이름(v4.1): 확대가 작아 역 이름을 감추는 때에도 고리 밑에. 위층이라 같은 자리의 sub-name 보다 먼저 놓인다
+    { id: 'subnear-name', type: 'symbol', source: 'subnear', filter: ['==', ['geometry-type'], 'Point'],
+      layout: { visibility: 'none', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11.5, 16, 14],
+        'text-offset': [0, 1.15], 'text-anchor': 'top', 'text-max-width': 7, 'text-padding': 2 },
+      paint: text(13, P.subText, 1.8) },
     { id: 'subnear-label', type: 'symbol', source: 'subnear', filter: ['==', ['geometry-type'], 'Point'],
       layout: { visibility: 'none', 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-offset': [0, -1.25], 'text-anchor': 'bottom',
         'text-allow-overlap': true, 'text-ignore-placement': true },
@@ -179,7 +184,7 @@ function facText(z) {
 
 // 지하철 노선을 나란히: o × 선 굵기(확대에 따라)
 const SUB_OFF = ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'o'], 2], 13, ['*', ['get', 'o'], 4], 17, ['*', ['get', 'o'], 7]];
-const SUB_LAYERS = ['sub-case', 'sub-line', 'subnear-line', 'sub-st', 'subnear-ring', 'sub-name', 'subnear-label'];
+const SUB_LAYERS = ['sub-case', 'sub-line', 'subnear-line', 'sub-st', 'subnear-ring', 'sub-name', 'subnear-name', 'subnear-label'];
 function buildStyle(theme) {
   const P = PAL[theme] || PAL.day;
   const empty = { type: 'FeatureCollection', features: [] };
