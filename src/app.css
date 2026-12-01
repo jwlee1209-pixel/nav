@@ -517,7 +517,8 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 /* 이동 방법 세 가지: 좁은 화면에서는 단추를 좁게, 더 좁으면 그림을 빼고 글만 */
 @media (max-width: 440px) { .plan__title { visibility: hidden; } }   /* ‘경로 설정’ 글은 자리가 모자라면 빼고 이동 방법 단추를 온전히 */
 @media (max-width: 400px) { .modes button { padding: 0 7px; gap: 3px; font-size: 13.5px; } }
-@media (max-width: 350px) { .modes button svg { display: none; } }
+@media (max-width: 430px) { .modes button svg { display: none; } .modes button { padding: 0 9px; } }      /* 이동 방법 넷(차량·도보·대중교통·택시)이 한 줄에 들어가게 */
+@media (max-width: 350px) { .modes button { padding: 0 6px; font-size: 13px; } }
 .keyline { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0; }
 .keyline .note { flex: 1; }
 .keyline .btn { flex: none; }
@@ -565,3 +566,23 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 /* 노선도에서 연 장소 카드: 그곳에서 가까운 역(v4.3) */
 .plstations { margin: 14px 0 2px; }
 .plstations .subhead h3 { margin: 0; font-size: 16px; }
+/* 택시(v4.4): 걸리는 시간(크게)·도착 시각·거리, 오른쪽에 어림 요금, 아래에 부르기 단추 */
+.taxicard { margin: 2px 0 6px; padding: 14px 14px 10px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); }
+.taxicard__top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.taxicard__ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #FFC43D; color: #1B1F24; }
+.taxicard__sum { display: grid; gap: 1px; min-width: 0; }
+.taxicard__sum b { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.taxicard__sum span { font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.taxicard__fare { display: grid; justify-items: end; gap: 1px; text-align: right; }
+.taxicard__fare small { font-size: 12px; color: var(--text-3); }
+.taxicard__fare b { font-size: 18px; font-weight: 800; }
+.taxicard__fare .taxicard__night { color: var(--warn); font-weight: 700; }
+.taxicard__btns { display: flex; gap: 8px; margin-top: 14px; }
+.taxicard__btns .btn { min-height: 46px; gap: 8px; text-decoration: none; }
+.taxicard__btns .btn--primary { flex: 1 1 auto; }
+.taxicard__btns .btn:not(.btn--primary) { flex: 0 0 auto; padding: 0 16px; }
+.taxicard__btns .btn[disabled] { opacity: .55; cursor: not-allowed; }
+.taxicard__dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.taxicard__dot--k { background: #FFC43D; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .2); }
+.taxicard__dot--u { background: #111; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .5); }
+.taxicard__route { margin: 10px 2px 0; font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -60,7 +60,7 @@ async function newPage(browser, { ua, width = 390 } = {}) {
   await page.click('text=여기로 길 안내');
   await page.waitForFunction(() => { const t = window.__navi.S.trip; return t && !t.loading && t.routes.length; }, null, { timeout: 15000 });
   const modes = await page.$$eval('.modes button', bs => bs.map(b => b.textContent));
-  t('이동 방법 단추: 차량·도보·대중교통', () => assert.deepStrictEqual(modes, ['차량', '도보', '대중교통']));
+  t('이동 방법 단추: 차량·도보·대중교통·택시(v4.4)', () => assert.deepStrictEqual(modes, ['차량', '도보', '대중교통', '택시']));
   await page.click('#mode-transit');
   await trDone();
   const s1 = await sheet();

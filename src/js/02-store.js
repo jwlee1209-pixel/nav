@@ -27,7 +27,7 @@ const DEFAULT_SETTINGS = {
   fullscreen: true,      // 안내 중 전체 화면
   guideText: 'l',       // 안내 화면 글자 크기: m 보통(v3.5까지 크기) · l 크게 · xl 아주 크게
   vworldKey: '',         // 브이월드(국토교통부) 인증키 — 아파트·건물 이름, 도로명 주소 검색
-  mode: 'car',           // 기본 이동 방법: car 차량 · walk 도보 · transit 대중교통
+  mode: 'car',           // 기본 이동 방법: car 차량 · walk 도보 · transit 대중교통 · taxi 택시
   odsayKey: '',          // ODsay 대중교통 API 키 — 있으면 대중교통 길을 이 앱 안에서 찾는다(없으면 카카오맵·네이버 지도로 넘김)
   planFold: false,       // 경로 화면 위쪽 ‘경로 설정’ 칸을 접어 둠(지도를 넓게) — 마지막으로 둔 대로
 };
