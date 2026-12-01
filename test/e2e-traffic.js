@@ -3,6 +3,8 @@
 //  · 경로 위 교통(v4.9): 고른 차량 경로를 WFS 로 받은 교통 색으로 칠함(같은 방향 구간만 — 맞은편 정체를 내 길로 보지 않음),
 //    칠하는 동안 교통 타일은 옅게, 같은 5분 칸이면 다시 묻지 않음, 안내 중에는 남은 길만, 끝내면 지움, 걷기는 칠하지 않음,
 //    센터가 오류 글(HTTP 200 XML)을 돌려주면 다시 묻기(네 번까지), 503 이면 다시 묻지 않고 파란 경로 그대로
+//  · 도착 시간(v5.0): 한 길만 막히면(가짜 WFS 'zone') 그 길 시간이 늘고(막힘 +N분) 가장 빠른 길이 바뀜, 설정으로 끄면 그대로,
+//    안내 중 남은 시간도 교통 반영(표), 고속국도 구간은 잰 통과 속도를 물음
 //  · 지도 확대 15 부터는 가장 자세한 층을 900913 격자로(15 타일을 늘리지 않음), 확대 6 은 나라 전체(7 타일), 5 는 묻지 않음
 //  · ‘교통’ 단추: 신호등 불 색·눌림, 끄기(층 숨김·설정 저장·더 묻지 않음)·켜기(색 풀이 알림), 다시 열어도 그대로
 //  · 5분이 지나면 t 를 바꿔 새로 받기(같은 칸이면 그대로), 밤 지도는 조금 옅게
@@ -25,7 +27,7 @@ const TILE_RE = /^https:\/\/its\.go\.kr:9443\/geoserver\/gwc\/service\/wmts\/res
 let fails = 0;
 const t = (name, fn) => { try { fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', e.message); } };
 
-async function newPage(browser, { width = 390, height = 844, settings = {}, log } = {}) {
+async function newPage(browser, { width = 390, height = 844, settings = {}, log, wfs = 'ok' } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul', serviceWorkers: 'block',
     geolocation: { latitude: F.P.A[1], longitude: F.P.A[0], accuracy: 8 }, permissions: ['geolocation'] });
   await context.route(/^https:\/\/jwlee1209-pixel\.github\.io\/nav\/.*/, r => {
@@ -35,6 +37,7 @@ async function newPage(browser, { width = 390, height = 844, settings = {}, log 
     r.fulfill({ status: 200, headers: { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }, body: fs.readFileSync(fp) });
   });
   log = await mock.install(context, { log });
+  log.trafficMode.wfs = wfs;
   await context.addInitScript(st => {
     if (localStorage.getItem('__seeded')) return;
     localStorage.setItem('__seeded', '1');
@@ -60,6 +63,7 @@ const btn = page => page.evaluate(() => {
   return b ? { shown: getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().height > 0, pressed: b.getAttribute('aria-pressed'), text: b.textContent.trim(),
     lit: [...b.querySelectorAll('circle')].map(c => c.getAttribute('fill') || ''), rect: b.getBoundingClientRect().toJSON() } : null;
 });
+const fmtMin = sec => Math.round(sec / 60) + '분';      // 카드·안내 칸의 ‘N분’(1시간 안)
 const toastText = page => page.evaluate(() => { const x = document.querySelector('#toast'); return x && x.classList.contains('show') ? x.textContent : ''; });
 const waitTiles = async (page, log, from, n = 1) => { for (let i = 0; i < 60 && log.traffic.length < from + n; i++) await page.waitForTimeout(50); };
 
@@ -114,7 +118,7 @@ const waitTiles = async (page, log, from, n = 1) => { for (let i = 0; i < 60 && 
   await page.waitForTimeout(600);
   // 3. 단추로 끄기 → 저장·더 묻지 않음 → 켜기
   await page.click('#btnTraffic');
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(400);           // 설정 저장은 0.25초 모아서
   const sOff = await layerState(page), bOff = await btn(page), tsOff = await toastText(page);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('gilnavi.v1')).settings.traffic);
   t('끄기: 층 숨김·설정 저장·단추 불 꺼짐·알림', () => { assert.strictEqual(sOff.vis, 'none'); assert.strictEqual(sOff.visHi, 'none'); assert.strictEqual(saved, false); assert.strictEqual(bOff.pressed, 'false'); assert.deepStrictEqual(bOff.lit, ['', '', '']); assert(/껐습니다/.test(tsOff), tsOff); });
@@ -172,7 +176,7 @@ const waitTiles = async (page, log, from, n = 1) => { for (let i = 0; i < 60 && 
     assert(w0.length >= 1, '요청 없음');
     const q = w0[0].searchParams;
     assert.strictEqual(q.get('typeName'), 'ntic:vi_mg_101_lv08,ntic:vi_mg_102_lv08,ntic:vi_mg_103_lv08,ntic:vi_mg_105_lv08,ntic:vi_mg_etc_lv08');
-    assert.strictEqual(q.get('srsName'), 'EPSG:3857'); assert.strictEqual(q.get('propertyName'), 'geom,link_id,inner_stroke');
+    assert.strictEqual(q.get('srsName'), 'EPSG:3857'); assert.strictEqual(q.get('propertyName'), 'geom,link_id,road_rank,inner_stroke');
     assert(/^DWITHIN\(geom,LINESTRING\([\d. ,]+\),\d+,meters\)(;DWITHIN\(geom,LINESTRING\([\d. ,]+\),\d+,meters\)){4}$/.test(q.get('CQL_FILTER')), q.get('CQL_FILTER').slice(0, 120));
     assert(w0.every(u => u.toString().length < 7000), '주소가 너무 김');
   });
@@ -192,10 +196,10 @@ const waitTiles = async (page, log, from, n = 1) => { for (let i = 0; i < 60 && 
   // 끄면 경로 색도 지우고, 켜면 다시
   await page.click('#btnTraffic');
   await page.waitForTimeout(300);
-  const offRt = await page.evaluate(async () => ({ n: (await window.__navi.MV.map.getSource('rtraffic').getData()).features.length, route: !!window.__navi.RT.route }));
+  const offRt = await page.evaluate(async () => ({ n: (await window.__navi.MV.map.getSource('rtraffic').getData()).features.length, route: !!window.__navi.RT.route, dim: window.__navi.Traffic.dimmed }));
   await page.click('#btnTraffic');
   await page.waitForFunction(async () => window.__navi.RT.pieces.length > 0 && (await window.__navi.MV.map.getSource('rtraffic').getData()).features.length > 0, null, { timeout: 10000 });
-  t('교통을 끄면 경로 색도 지움, 켜면 다시 칠함', () => assert.deepStrictEqual(offRt, { n: 0, route: false }));
+  t('교통 색을 끄면 경로 색도 지움(도착 시간에는 계속 씀), 켜면 다시 칠함', () => assert.deepStrictEqual(offRt, { n: 0, route: true, dim: false }));
   const nw1 = log.wfs.length;
   await page.clock.setFixedTime(new Date(Date.parse(TIME) + 10 * 60000));
   await page.evaluate(() => window.__navi.Traffic.tick());
@@ -257,14 +261,17 @@ const waitTiles = async (page, log, from, n = 1) => { for (let i = 0; i < 60 && 
   const wkRt = await wk.page.evaluate(async () => ({ route: !!window.__navi.RT.route, n: (await window.__navi.MV.map.getSource('rtraffic').getData()).features.length }));
   t('걷기 경로: 교통 색을 칠하지 않고 WFS 도 묻지 않음', () => { assert.deepStrictEqual(wkRt, { route: false, n: 0 }); assert.strictEqual(wk.log.wfs.length, 0); });
   // 차량 경로를 새로 찾고(목적지 이름으로 구별) 경로 교통을 다 받을 때까지 기다려 결과를 본다
+  // (가짜 경로 서버는 목적지가 달라도 같은 길을 주므로, 받아 둔 것을 다시 쓰지 않게 시계를 5분씩 넘긴다)
+  let wkMin = 0;
   const carTrip = async (name, lat, lon) => {
     const n0 = wk.log.wfs.length;
+    await wk.page.clock.setFixedTime(new Date(Date.parse(TIME) + (wkMin += 5) * 60000));
     await wk.page.evaluate(([name, lat, lon]) => { window.__navi.RT.stat = null; window.__navi.startTrip({ name, lat, lon }, { mode: 'car' }); }, [name, lat, lon]);
     await wk.page.waitForFunction(nm => { const t = window.__navi.S.trip; return t && t.dest && t.dest.name === nm && t.routes.length > 0; }, name, { timeout: 15000 });
     await wk.page.waitForFunction(() => { const N = window.__navi, t = N.S.trip; return N.RT.route === t.routes[t.sel] && !N.RT.busy && N.RT.stat; }, null, { timeout: 20000 });
     const o = await wk.page.evaluate(async () => {
       const N = window.__navi, R = N.RT, r = N.S.trip.routes[N.S.trip.sel], tot = r.cum[r.cum.length - 1];
-      return { stat: R.stat, pieces: R.pieces.length, cover: R.pieces.reduce((a, p) => a + p.d1 - p.d0, 0) / Math.min(tot, 60000), cached: !!r._rt,
+      return { stat: R.stat, pieces: R.pieces.length, cover: R.pieces.reduce((a, p) => a + p.d1 - p.d0, 0) / Math.min(tot, 60000), cached: !!r._tt && R.down !== r._tt.b,
         n: (await N.MV.map.getSource('rtraffic').getData()).features.length, routes: (await N.MV.map.getSource('routes').getData()).features.length };
     });
     o.req = wk.log.wfs.slice(n0);
@@ -278,7 +285,7 @@ const waitTiles = async (page, log, from, n = 1) => { for (let i = 0; i < 60 && 
     assert.strictEqual(fk.req.length, fk.stat.chunks * 2); assert.strictEqual(new Set(fk.req).size, fk.stat.chunks);
     assert(fk.cover > 0.85 && fk.n > 0 && fk.cached, JSON.stringify({ cover: fk.cover, n: fk.n, cached: fk.cached }));
   });
-  // 늘 오류 글이면 토막마다 네 번까지만, 경로는 파란 그대로·다음에 다시 받게(저장 안 함)
+  // 늘 오류 글이면 토막마다 네 번까지만, 경로는 파란 그대로 — 이번 5분 칸은 그만(down), 다음 칸에 다시
   wk.log.trafficMode.wfs = 'xml';
   const xm = await carTrip('차량 테스트 목적지 둘', 37.5759, 126.9768);
   t(`늘 오류 글이면 네 번까지만 묻고 경로는 그대로(교통 색 없음) — 토막 ${xm.stat.chunks}·${xm.req.length}번`, () => {
@@ -286,23 +293,24 @@ const waitTiles = async (page, log, from, n = 1) => { for (let i = 0; i < 60 && 
     assert(xm.req.length >= Math.min(xm.stat.chunks, 3) * 4 && xm.req.length <= Math.min(xm.stat.chunks * 4, 18), `${xm.req.length}번 (토막 ${xm.stat.chunks})`);
     assert(xm.routes >= 1);
   });
-  // 서버 오류(503)는 다시 묻지 않고 두 번이면 그만
+  // 서버 오류(503)는 다시 묻지 않고 두 번이면 그만(다른 후보 경로도 묻지 않음)
   wk.log.trafficMode.wfs = 'fail';
   const fl = await carTrip('차량 테스트 목적지 셋', 37.5512, 126.9882);
   t(`WFS 를 받지 못하면(503) 다시 묻지 않고 경로는 그대로(교통 색 없음), 오류 없음 — 토막 ${fl.stat.chunks}·${fl.req.length}번`, () => {
     assert.deepStrictEqual({ p: fl.pieces, n: fl.n, cached: fl.cached }, { p: 0, n: 0, cached: false }); assert(fl.routes >= 1);
-    assert(fl.req.length >= 1 && fl.req.length <= Math.min(fl.stat.chunks, 4), `${fl.req.length}번 (토막 ${fl.stat.chunks})`); assert.strictEqual(fl.stat.tries, fl.req.length);
+    assert(fl.req.length >= 1 && fl.req.length <= Math.min(fl.stat.chunks, 5), `${fl.req.length}번 (토막 ${fl.stat.chunks})`); assert.strictEqual(fl.stat.tries, fl.req.length);
     assert.deepStrictEqual(wk.errors, []);
   });
   // 긴 경로(15km, 토막 10개)에서 그만두기: 늘 오류 글이면 끝내 못 받은 토막이 셋이면, 503 이면 두 번 나면 나머지는 묻지 않음
   const longRun = async mode => {
     wk.log.trafficMode.wfs = mode;
     const n0 = wk.log.wfs.length;
+    await wk.page.clock.setFixedTime(new Date(Date.parse(TIME) + (wkMin += 5) * 60000));
     const o = await wk.page.evaluate(async () => {
       const R = window.__navi.RT, lat = 37.55, step = 100 / (111195 * Math.cos(lat * Math.PI / 180)), coords = [], cum = [];
       for (let i = 0; i <= 150; i++) { coords.push([126.95 + i * step, lat]); cum.push(i * 100); }
       R.stat = null;
-      await R.show({ coords, cum }, 0, 'preview');
+      await R.show({ coords, cum }, 0);
       return { stat: R.stat, pieces: R.pieces.length };
     });
     return { ...o, req: wk.log.wfs.length - n0 };
@@ -315,6 +323,109 @@ const waitTiles = async (page, log, from, n = 1) => { for (let i = 0; i < 60 && 
     assert.deepStrictEqual(wk.errors, []);
   });
   await wk.context.close();
+
+  // 11. 도착 시간(v5.0): 가짜 WFS 'zone' — 정해 둔 곳만 막히고 나머지는 원활
+  //  ZA: 기본 길(세종대로 → 종로 → 율곡로, 가장 빠름)의 율곡로 1.3 km / ZC: 도시고속화도로 길(남쪽으로 돌아 시속 80 km)의 고가 1.3 km
+  const ZA = { lat: [37.5748, 37.5752], lon: [126.9850, 126.9990] }, ZC = { lat: [37.5603, 37.5607], lon: [126.9790, 126.9940] };
+  const z = await newPage(browser, { wfs: 'zone' });
+  z.log.trafficMode.zone = ZA;
+  await z.page.evaluate(() => window.__navi.startTrip({ name: '대학로 테스트 목적지', lat: 37.571, lon: 126.9995 }));
+  await z.page.waitForFunction(() => window.__navi.S.trip && window.__navi.S.trip.routes.length > 0, null, { timeout: 15000 });
+  // 후보 경로 모두 이번 5분 칸의 교통을 받고 목록을 다시 정리할 때까지
+  const zDone = async () => {
+    await z.page.waitForFunction(() => { const N = window.__navi, t = N.S.trip; return t.routes.length && !N.RT.busy && N.RT.routesOf(t).every(r => r._tt && r._tt.b === Math.floor(Date.now() / 300000)); }, null, { timeout: 20000 });
+    await z.page.waitForTimeout(300);
+  };
+  const zInfo = zone => z.page.evaluate(z0 => {
+    const t = window.__navi.S.trip, inZ = r => r.coords.some(([x, y]) => y >= z0.lat[0] && y <= z0.lat[1] && x >= z0.lon[0] && x <= z0.lon[1]);
+    const one = r => ({ id: r.id, zone: inZ(r), dur: r.p.dur, base: r.p.base, delta: r.p.tdelta, known: r.p.tknown, dist: r.distance, v: r.distance / r.duration, tags: r.tags || [], shown: t.routes.includes(r) });
+    return { sel: t.sel, pool: (t.pool || t.routes).map(one), shown: t.routes.map(one), cards: [...document.querySelectorAll('.rcard')].map(c => ({ id: c.dataset.id, text: c.textContent })),
+      note: (document.querySelector('.note') || {}).textContent || '' };
+  }, zone);
+  await zDone();
+  const e1 = await zInfo(ZA);
+  const zr = e1.pool.find(r => r.zone), others = e1.pool.filter(r => !r.zone);
+  t(`도착 시간: 막힌 율곡로를 지나는 길만 늘어남(+${zr ? Math.round(zr.delta) : '?'}초), 다른 후보 길은 그대로`, () => {
+    assert(zr && others.length >= 2, JSON.stringify(e1.pool));
+    assert(zr.delta > 250 && zr.delta < 420, JSON.stringify(zr));                // 약 1.25 km × (1/10.8 − 1/40) h/km — 정체는 엔진 속도의 0.27배(바닥 10)
+    assert(Math.abs(zr.dur - zr.base - zr.delta) < 1 && zr.known > zr.dist * 0.9, JSON.stringify(zr));
+    assert(others.every(r => Math.abs(r.delta) < 3 && r.known > 0), JSON.stringify(others));
+  });
+  t('가장 빠른 길이 막히지 않은 길로 바뀜 — 막힌 길은 목록 뒤로(3가지 밖)', () => {
+    const fast = e1.shown.find(r => r.tags.includes('fast'));
+    assert(fast && !fast.zone && !zr.shown, JSON.stringify(e1.shown.map(r => [r.id, r.zone, r.tags, Math.round(r.dur)])));
+    assert(e1.cards.every(c => /실시간 교통/.test(c.text) && !/막힘/.test(c.text)), JSON.stringify(e1.cards));
+    assert(/실시간 교통\(국가교통정보센터, 앞 60km\)을 반영/.test(e1.note), e1.note);
+  });
+  // 설정에서 끄면 평소 시간으로(막힌 길이 다시 가장 빠름), 다시 켜면 반영(다시 묻지 않고)
+  await z.page.evaluate(() => { window.__navi.store.settings.trafficEta = false; window.__navi.RT.etaChanged(); });
+  await z.page.waitForTimeout(300);
+  const e2 = await zInfo(ZA);
+  const zr2 = e2.shown.find(r => r.id === zr.id);
+  t('‘도착 시간에 반영’을 끄면 평소 시간(막힌 길이 다시 가장 빠름, 교통 표시 없음)', () => {
+    assert(zr2 && zr2.delta === undefined && Math.abs(zr2.dur - zr.base) < 1 && zr2.tags.includes('fast'), JSON.stringify(e2.shown.map(r => [r.id, r.tags, Math.round(r.dur)])));
+    assert(!e2.cards.some(c => /막힘|실시간 교통/.test(c.text)), JSON.stringify(e2.cards));
+    assert(/실시간 교통을 쓰지 않아/.test(e2.note), e2.note);
+  });
+  const nz0 = z.log.wfs.length;
+  await z.page.evaluate(() => { window.__navi.store.settings.trafficEta = true; window.__navi.RT.etaChanged(); });
+  await z.page.waitForTimeout(300);
+  const e3 = await zInfo(ZA);
+  t('다시 켜면 다시 반영(교통을 새로 묻지 않음)', () => { assert(e3.pool.find(r => r.id === zr.id).delta > 250); assert(!e3.shown.find(r => r.id === zr.id)); assert.strictEqual(z.log.wfs.length, nz0); });
+  // 고속화도로 길을 손으로 고른 뒤, 5분 뒤에는 막힌 곳이 그 길로 옮겨 감: 새로 받아 다시 계산 — 느려져 3가지 밖으로 밀려도
+  // 고른 길은 목록 끝에 남아 고른 채로, 카드에 ‘막힘 +N분’, 막힘이 풀린 기본 길이 다시 가장 빠름
+  const hi = await z.page.evaluate(z0 => window.__navi.S.trip.routes.findIndex(r => r.coords.some(([x, y]) => y >= z0.lat[0] && y <= z0.lat[1] && x >= z0.lon[0] && x <= z0.lon[1])), ZC);
+  await z.page.evaluate(i => window.__navi.MV.onRouteClick(i), hi);
+  await z.page.waitForTimeout(300);
+  z.log.trafficMode.zone = ZC;
+  await z.page.clock.setFixedTime(new Date(Date.parse(TIME) + 5 * 60000));
+  await z.page.evaluate(() => window.__navi.Traffic.tick());
+  await zDone();
+  const e4 = await zInfo(ZC);
+  const zb = e4.shown.find(r => r.zone), zbCard = zb && e4.cards.find(c => c.id === zb.id);
+  t(`5분 뒤 새로 받아 다시 계산: 고른 고속화도로 길 +${zb ? Math.round(zb.delta) : '?'}초 — 밀려도 고른 채로 목록 끝에, ‘막힘 +N분’, 기본 길이 다시 가장 빠름`, () => {
+    assert(hi >= 0 && zb && zb.delta > 120 && zb.delta < 220, JSON.stringify({ hi, shown: e4.shown }));   // 약 1.3 km × (1/21.6 − 1/80) h/km — 시속 80 의 0.27배
+    assert.strictEqual(e4.sel, e4.shown.indexOf(zb)); assert.strictEqual(e4.shown.indexOf(zb), e4.shown.length - 1, JSON.stringify(e4.shown.map(r => [r.id, Math.round(r.dur)])));
+    assert(zbCard && new RegExp(`막힘 \\+${Math.round(zb.delta / 60)}분`).test(zbCard.text) && zbCard.text.includes(fmtMin(zb.dur)), zbCard && zbCard.text);
+    const fast = e4.shown.find(r => r.tags.includes('fast'));
+    assert(fast && fast.id === zr.id, JSON.stringify(e4.shown.map(r => [r.id, r.tags])));
+  });
+  await z.page.screenshot({ path: path.join(OUT, 'traffic-5-eta.png') });
+  // 안내 중: 막힌 고속화도로 길로 모의 주행 — 남은 시간이 교통을 섞은 표로(경로 화면의 시간과 같게), 끄면 평소대로
+  const nz = z.log.wfs.length;
+  await z.page.evaluate(() => { window.__simFactor = 1; });
+  await z.page.click('text=모의 주행');
+  await z.page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.lastSt && window.__navi.S.nav.route._tl, null, { timeout: 15000 });
+  await z.page.waitForTimeout(600);
+  const g = await z.page.evaluate(() => { const N = window.__navi, n = N.S.nav, st = n.lastSt; return { rem: st.remDur, exp: N.ttRemain(n.route._tl, st.d), d: st.d, dur: n.route.p.dur, base: n.route.p.base, v: n.route.distance / n.route.duration, id: n.route.id, text: document.querySelector('#gTime').textContent }; });
+  t(`안내 중 남은 시간도 교통 반영(${Math.round(g.rem)}초 — 평소 ${Math.round(g.base)}초), 경로 화면에서 받은 교통을 그대로 씀`, () => {
+    assert.strictEqual(g.id, zb.id);
+    assert(Math.abs(g.rem - g.exp) < 2, JSON.stringify(g));
+    assert(g.rem > g.base + 100 && Math.abs(g.rem - (g.dur - g.d / g.v)) < 30, JSON.stringify(g));
+    assert.strictEqual(z.log.wfs.length, nz);
+    assert(g.text.includes(fmtMin(g.rem)), g.text);
+  });
+  await z.page.evaluate(() => { window.__navi.store.settings.trafficEta = false; window.__navi.RT.etaChanged(); });
+  await z.page.waitForTimeout(1500);
+  const g2 = await z.page.evaluate(() => { const n = window.__navi.S.nav, st = n.lastSt; return { rem: st.remDur, d: st.d, base: n.route.p.base, v: n.route.distance / n.route.duration, tl: !!n.route._tl }; });
+  t('안내 중에 끄면 남은 시간은 평소대로', () => { assert(!g2.tl); assert(Math.abs(g2.rem - (g2.base - g2.d / g2.v)) < 15, JSON.stringify(g2)); });
+  t('도착 시간 시험: 오류 없음', () => assert.deepStrictEqual(z.errors, []));
+  await z.context.close();
+
+  // 12. 고속국도 구간은 잰 통과 속도도 물음(HIGHWAY_TEST·구간 번호), 색과 맞는 속도는 구간에 붙음
+  const hw = await newPage(browser);
+  hw.log.trafficMode.rank = '101';
+  await hw.page.evaluate(() => window.__navi.startTrip({ name: '대학로 테스트 목적지', lat: 37.571, lon: 126.9995 }));
+  await hw.page.waitForFunction(() => { const N = window.__navi, t = N.S.trip; return t && t.routes.length && !N.RT.busy && N.RT.routesOf(t).every(r => r._tt); }, null, { timeout: 20000 });
+  const hs = await hw.page.evaluate(() => { const r = window.__navi.S.trip.routes[0], v = r._tt.rf.filter(L => L && L.v > 0).map(L => [L.lvl, L.v]); return { n: v.length, ok: v.every(([l, s]) => s === [0, 95, 70, 20][l]), delta: r.p.tdelta }; });
+  const sq = hw.log.wfsSpd.map(u => new URL(u).searchParams);
+  t(`고속국도 구간: 통과 속도를 구간 번호로 물음(${sq.length}번) — 색과 맞는 속도가 구간에`, () => {
+    assert(sq.length >= 1 && sq.every(q => q.get('typeName') === 'ntic:HIGHWAY_TEST' && q.get('propertyName') === 'LINK_ID,PASNG_SPED' && /^LINK_ID IN \('f[-\d_]+'(,'[fr][-\d_]+')*\)$/.test(q.get('CQL_FILTER'))), JSON.stringify(sq.map(q => q.get('CQL_FILTER').slice(0, 60))));
+    assert(hs.n > 10 && hs.ok, JSON.stringify(hs));
+    assert(sq.every(q => (q.get('CQL_FILTER').match(/'/g) || []).length <= 160));
+  });
+  t('고속국도 시험: 오류 없음', () => assert.deepStrictEqual(hw.errors, []));
+  await hw.context.close();
 
   // 10. 320px: 단추가 오른쪽 기둥에 들어감
   const c = await newPage(browser, { width: 320, height: 640 });

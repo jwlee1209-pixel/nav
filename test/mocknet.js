@@ -164,27 +164,56 @@ async function install(context, opt = {}) {
   // 실시간 교통 타일: 요청 주소는 log.traffic 에(경로·검색 기록과 섞지 않게), log.trafficMode.fail 이면 503
   log.traffic = log.traffic || [];
   log.trafficMode = log.trafficMode || { fail: false };
-  // 경로 위 교통(v4.9) WFS: 물은 선(DWITHIN 의 LINESTRING, 메르카토르)을 따라 같은 방향 구간(100m 씩, 오른쪽 5m, 색은 자리
-  // (메르카토르 x+y 500 단위)마다 원활·서행·정체가 번갈아)과 반대 방향 구간(왼쪽 5m, 늘 정체)을 돌려준다 — 앱은 반대 방향을 내 길로 보면 안 된다.
-  // log.trafficMode.wfs: 'ok'(기본)·'empty'(자료 없음)·'fail'(503)·'xml'(늘 오류 글)·'flaky'(같은 물음의 첫 번은 오류 글 —
-  // 실제 센터가 가끔 HTTP 200 으로 돌려주는 ows:ExceptionReport). 물은 주소는 log.wfs 에
+  // 경로 위 교통(v4.9) WFS: 물은 선(DWITHIN 의 LINESTRING, 메르카토르)을 따라 같은 방향 구간(100m 씩, 오른쪽 5m)과 반대 방향 구간
+  // (왼쪽 5m, 늘 정체)을 돌려준다 — 앱은 반대 방향을 내 길로 보면 안 된다. 같은 방향 구간의 색(log.trafficMode.wfs):
+  //   'empty'(기본 — 자료 없음, 다른 시험의 도착 시간이 그대로) · 'ok'(자리(메르카토르 x+y 500 단위)마다 원활·서행·정체가 번갈아) ·
+  //   'zone'(log.trafficMode.zone {lat:[,], lon:[,]}(여럿이면 배열) 안은 정체, 밖은 원활 — 한 길만 막히게) · 'fail'(503) · 'xml'(늘 오류 글) ·
+  //   'flaky'(같은 물음의 첫 번은 오류 글 — 실제 센터가 가끔 HTTP 200 으로 돌려주는 ows:ExceptionReport, 그다음은 'ok')
+  // 도로 등급 road_rank 는 log.trafficMode.rank(기본 '104'). 물은 주소는 log.wfs 에.
+  // 구간 통과 속도(v5.0): HIGHWAY_TEST·NATIONAL_TEST 를 구간 번호(LINK_ID IN)로 물으면 색에 맞는 속도(고속국도 95·70·20, 일반국도
+  // 65·38·17 km/h — log.trafficMode.spd 'odd' 면 색과 어긋나는 속도, 'fail' 이면 503). 물은 주소는 log.wfsSpd 에
   log.wfs = log.wfs || [];
+  log.wfsSpd = log.wfsSpd || [];
   const wfsSeen = new Set();
   const WFS_EXC = '<?xml version="1.0" encoding="UTF-8"?><ows:ExceptionReport version="1.1.0" xmlns:ows="http://www.opengis.net/ows"><ows:Exception exceptionCode="NoApplicableCode"><ows:ExceptionText>java.io.IOExceptionERROR: Operation on two GEOMETRIES with different SRIDs</ows:ExceptionText></ows:Exception></ows:ExceptionReport>';
+  const R = 6378137, toLL = (x, y) => [x / R * 180 / Math.PI, (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI];
+  // 같은 방향 구간의 색(1 원활·2 서행·3 정체) — 구간 번호에서도 다시 구한다(속도 물음)
+  const lvlAt = (mx, my) => {
+    const mode = log.trafficMode.wfs || 'empty';
+    if (mode === 'zone') {
+      const zs = [].concat(log.trafficMode.zone || []), [lon, lat] = toLL(mx, my);
+      return zs.some(z => lat >= z.lat[0] && lat <= z.lat[1] && lon >= z.lon[0] && lon <= z.lon[1]) ? 3 : 1;
+    }
+    return Math.floor(Math.abs(mx + my) / 500) % 3 + 1;
+  };
+  const SPD = { 'ntic:HIGHWAY_TEST': [0, 95, 70, 20], 'ntic:NATIONAL_TEST': [0, 65, 38, 17] };
   await context.route(/^https:\/\/its\.go\.kr:9443\/geoserver\/wfs\?/, r => {
     const u = new URL(r.request().url());
-    log.wfs.push(u.toString());
     const H = { 'access-control-allow-origin': '*', 'content-type': 'application/json;charset=UTF-8' };
-    const mode = log.trafficMode.wfs || 'ok';
+    const ty = u.searchParams.get('typeName') || '', q = u.searchParams.get('CQL_FILTER') || '';
+    if (SPD[ty]) {
+      log.wfsSpd.push(u.toString());
+      if (log.trafficMode.spd === 'fail') return r.fulfill({ status: 503, headers: H, body: '{}' });
+      const feats = [];
+      for (const [, id] of q.matchAll(/'([^']+)'/g)) {
+        const m = id.match(/^([fr])(-?\d+)_(-?\d+)$/);
+        if (!m) continue;
+        let lvl = m[1] === 'r' ? 3 : lvlAt(+m[2], +m[3]);
+        if (log.trafficMode.spd === 'odd') lvl = 4 - lvl;      // 원활 ↔ 정체: 색과 어긋남
+        feats.push({ type: 'Feature', id: 'sp.' + id, geometry: null, properties: { LINK_ID: id, PASNG_SPED: SPD[ty][lvl] } });
+      }
+      return r.fulfill({ status: 200, headers: H, body: JSON.stringify({ type: 'FeatureCollection', features: feats, totalFeatures: feats.length }) });
+    }
+    log.wfs.push(u.toString());
+    const mode = log.trafficMode.wfs || 'empty';
     if (mode === 'fail') return r.fulfill({ status: 503, headers: H, body: '{}' });
-    const q = u.searchParams.get('CQL_FILTER') || '';
     if (mode === 'xml' || (mode === 'flaky' && !wfsSeen.has(q))) {
       wfsSeen.add(q);
       return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/xml' }, body: WFS_EXC });
     }
     const m = q.match(/LINESTRING\(([^)]*)\)/);
     const pts = m ? m[1].split(',').map(t => t.trim().split(/\s+/).map(Number)) : [];
-    const feats = [];
+    const feats = [], rank = log.trafficMode.rank || '104';
     if (mode !== 'empty') for (let i = 0; i + 1 < pts.length; i++) {
       const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay);
       if (!L) continue;
@@ -193,12 +222,11 @@ async function install(context, opt = {}) {
       for (let k = 0; k < n; k++) {
         const x0 = ax + (bx - ax) * k / n, y0 = ay + (by - ay) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, y1 = ay + (by - ay) * (k + 1) / n;
         const nx = (y1 - y0) / Math.hypot(x1 - x0, y1 - y0), ny = -(x1 - x0) / Math.hypot(x1 - x0, y1 - y0);   // 진행 방향 오른쪽
-        const off = 5, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-        const lvl = Math.floor(Math.abs(mx + my) / 500) % 3;
-        const col = ['35B000', 'FCC600', 'DE0000'][lvl];
-        const id = Math.round(mx) + '_' + Math.round(my);
-        feats.push({ type: 'Feature', id: 'vi.' + id, geometry: { type: 'MultiLineString', coordinates: [[[x0 + nx * off, y0 + ny * off], [x1 + nx * off, y1 + ny * off]]] }, properties: { link_id: 'f' + id, inner_stroke: col } });
-        feats.push({ type: 'Feature', id: 'vi.r' + id, geometry: { type: 'MultiLineString', coordinates: [[[x1 - nx * off, y1 - ny * off], [x0 - nx * off, y0 - ny * off]]] }, properties: { link_id: 'r' + id, inner_stroke: 'DE0000' } });
+        const off = 5, mx = Math.round((x0 + x1) / 2), my = Math.round((y0 + y1) / 2);
+        const col = ['', '35B000', 'FCC600', 'DE0000'][lvlAt(mx, my)];
+        const id = mx + '_' + my;
+        feats.push({ type: 'Feature', id: 'vi.' + id, geometry: { type: 'MultiLineString', coordinates: [[[x0 + nx * off, y0 + ny * off], [x1 + nx * off, y1 + ny * off]]] }, properties: { link_id: 'f' + id, road_rank: rank, inner_stroke: col } });
+        feats.push({ type: 'Feature', id: 'vi.r' + id, geometry: { type: 'MultiLineString', coordinates: [[[x1 - nx * off, y1 - ny * off], [x0 - nx * off, y0 - ny * off]]] }, properties: { link_id: 'r' + id, road_rank: rank, inner_stroke: 'DE0000' } });
       }
     }
     r.fulfill({ status: 200, headers: H, body: JSON.stringify({ type: 'FeatureCollection', features: feats, totalFeatures: feats.length }) });

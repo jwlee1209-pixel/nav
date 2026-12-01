@@ -86,7 +86,7 @@ const END = G.decodePolyline(TRIP.legs[0].shape, 6).pop();
   const said = await ev(() => window.__said.slice());
   const first = said.find(t => /출구입니다/.test(t)), near = said.find(t => /녹색 유도선을 따라 가세요/.test(t));
   ok(!!near && /출구입니다\. 녹색 유도선을 따라 가세요$/.test(near), '음성: ' + near);
-  ok(/^(1\.[6-9]|2(\.\d)?)킬로미터 앞/.test(first) && !/유도선/.test(first), '2 km 앞 안내에는 색을 말하지 않음: ' + first);
+  ok(/^(1\.[6-9]|2(\.\d)?)킬로미터 앞/.test(first) && !/유도선/.test(first), '2 km 앞 안내에는 색을 말하지 않음: ' + first + (/^(1\.[6-9]|2(\.\d)?)킬로미터 앞/.test(first) ? '' : ' — 들은 말: ' + JSON.stringify(said)));
   // 갈림길(갈래)을 지나 영동고속도로에 올라서면 띠가 사라짐
   await page.waitForFunction(() => { const n = window.__navi.S.nav; return n && n.lastSt && n.lastSt.next && n.lastSt.next.kind === 'exit' && !n.lastSt.next.gl; }, null, { timeout: 30000 });
   await page.waitForTimeout(300);

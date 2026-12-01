@@ -202,8 +202,9 @@ class Guide {
     const frac = cur && cur.span > 0 ? clamp((this.d - cur.at) / cur.span, 0, 1) : 1;
     const durScale = this.r.stepDur > 0 ? this.r.duration / this.r.stepDur : 1;
     let remDur;
-    const fac = this.o.factors;
-    if (fac) {     // 도로별로 배운 비율을 남은 구간마다 적용
+    const fac = this.o.factors, tl = !W && this.r._tl;
+    if (tl && this.d >= tl.from - 1) remDur = ttRemain(tl, this.d);   // 실시간 교통을 섞은 남은 시간 표(v5.0, 11b-traffic.js)
+    else if (fac) {     // 도로별로 배운 비율을 남은 구간마다 적용
       let sum = cur ? (1 - frac) * (cur.dur || 0) * (fac[ci] || 1) : 0;
       for (let j = ci + 1; j < steps.length; j++) sum += (steps[j].dur || 0) * (fac[j] || 1);
       remDur = sum * durScale;

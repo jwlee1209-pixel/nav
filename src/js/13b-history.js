@@ -263,6 +263,7 @@ function drawFollow(t) {
   if (!t.routes.length) return;
   MV.setRoutes(t.routes.concat(t.follow ? [{ coords: t.follow.track, ghost: true }] : []), t.sel);
   MV.setCams(t.mode === 'walk' ? [] : t.routes[t.sel].cams);
+  RT.preview(t);              // 교통 색·도착 시간(v5.0)
   const r = t.routes[t.sel];
   MV.fit([r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]);
 }

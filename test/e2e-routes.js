@@ -101,7 +101,11 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
     await press(at);
     const first = await page.waitForSelector('#dlgAlt', { timeout: 1500 }).then(() => true).catch(() => false);
     if (first) await page.click('#dialog .btn--primary');
-    await page.waitForFunction(re => new RegExp(re).test(document.getElementById('toast').textContent), DONE.source, { timeout: 15000 });
+    await page.waitForFunction(re => new RegExp(re).test(document.getElementById('toast').textContent), DONE.source, { timeout: 15000 }).catch(async e => {
+      // 못 받으면 그때 상태를 함께(무엇을 기다리다 멈췄는지)
+      console.log('  passAt 상태:', JSON.stringify(await page.evaluate(() => { const t = window.__navi.S.trip; return { toast: document.getElementById('toast').textContent, dlg: !!document.querySelector('#dialog:not([hidden])'), dlgText: (document.querySelector('#dialog:not([hidden])') || {}).textContent, pass: t && t.pass && t.pass.length, busy: t && t.passBusy, routes: t && t.routes.map(r => r.id), sel: t && t.sel, screen: window.__navi.S.screen }; })), 'first=' + first);
+      throw e;
+    });
     await page.waitForTimeout(250);
     const qs = vreq.slice(k).map(x => x.q).filter(q => q.locations.some(l => l.type === 'through'));
     return { first, qs, q: qs[qs.length - 1], toast: await page.textContent('#toast') };

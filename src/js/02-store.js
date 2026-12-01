@@ -31,6 +31,7 @@ const DEFAULT_SETTINGS = {
   odsayKey: '',          // ODsay 대중교통 API 키 — 있으면 대중교통 길을 이 앱 안에서 찾는다(없으면 카카오맵·네이버 지도로 넘김)
   planFold: false,       // 경로 화면 위쪽 ‘경로 설정’ 칸을 접어 둠(지도를 넓게) — 마지막으로 둔 대로
   traffic: true,         // 실시간 교통 색깔(국가교통정보센터 타일 v4.8 · 경로 위 색 v4.9) — 지도 오른쪽 ‘교통’ 단추
+  trafficEta: true,      // 도착 시간·가장 빠른 길에 실시간 교통 반영(v5.0, 차량 경로 — 앞 60km, 안내 중 30km씩)
 };
 
 const store = {
@@ -232,7 +233,15 @@ function personalize(route, ts = Date.now()) {
     if (rf != null) learned += d;
     return k;
   });
-  return { dur: total || route.duration * g, factors: f, learnedShare: route.duration > 0 ? learned / route.duration : 0 };
+  const p = { dur: total || route.duration * g, factors: f, learnedShare: route.duration > 0 ? learned / route.duration : 0 };
+  // 실시간 교통(v5.0): 받아 둔 경로 교통(route._tt, 11b-traffic.js)이 있으면 그 구간은 교통 속도로 — 곧 지날 곳은 지금 교통 그대로,
+  // 먼 곳일수록 평소(위) 속도 쪽으로. base 는 교통 없이, tdelta 는 교통으로 늘어난(줄어든) 시간, tknown 은 교통을 안 거리(m)
+  const tt = store.settings.trafficEta && route._tt && typeof ttTime === 'function' && ttUsable(route._tt) ? route._tt : null;
+  if (tt && total > 0) {
+    const x = ttTime(route, f, tt, 0);
+    Object.assign(p, { dur: x.total, base: total, tdelta: x.total - x.base, tknown: x.known });
+  }
+  return p;
 }
 
 function median(a) {

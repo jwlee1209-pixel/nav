@@ -753,13 +753,39 @@ function applyRank(t) {
   const ranked = rankRoutes(t.pool, { pref: t.pref, easyPrefer: !walk && store.settings.easyPrefer, easyMin: store.settings.easyMin });
   if (ranked.all) t.pool.splice(0, t.pool.length, ...ranked.all);   // 같은 길은 하나로
   t.routes = ranked.routes; t.info = ranked.info;
-  const i = keepId ? t.routes.findIndex(r => r.id === keepId) : -1;
+  let i = keepId ? t.routes.findIndex(r => r.id === keepId) : -1;
+  // 손으로 고른 경로가 다시 정리하며 목록 밖으로 밀렸으면(실시간 교통으로 느려졌을 때 등) 끝에 붙여 고른 채로 둔다
+  if (keepId && i < 0) {
+    const r = t.pool.find(x => x.id === keepId);
+    if (r) { r.tags = [r.fav ? 'fav' : '', r.via ? 'via' : ''].filter(Boolean); t.routes.push(r); i = t.routes.length - 1; }
+  }
   if (i >= 0) t.sel = i; else { t.sel = 0; t.userSel = false; }
   if (walk) t.routes.forEach(x => { x.tags = (x.tags || []).filter(k => k !== 'easy'); });
 }
+// 실시간 교통을 받은 뒤(v5.0, RT.trip)나 ‘도착 시간에 반영’을 바꾼 뒤: 시간을 다시 계산하고, 달라졌으면 목록을 다시 정리해
+// (가장 빠른 길·추천이 바뀔 수 있다 — 손으로 고른 경로는 그대로 고른 채로) 다시 그린다. 달라진 게 없으면 그대로 둔다
+function trafficUpdated(t, force = false) {
+  if (S.trip !== t || S.nav || !t.routes.length || t.mode === 'transit') return;
+  const snap = () => ({ sel: t.sel, rs: t.routes.map(r => [r.id, r.p ? r.p.dur : 0, (r.tags || []).join()]) });
+  const before = snap();
+  if (t.follow || !t.pool || !t.pool.length) t.routes.forEach(r => { r.p = personalize(r); });
+  else {
+    applyRank(t);
+    if (t.mode === 'taxi') t.routes = t.routes.slice(0, 1);
+    else if (t.mode !== 'walk') attachCams(t.routes);
+  }
+  const after = snap();
+  const same = before.sel === after.sel && before.rs.length === after.rs.length
+    && before.rs.every((x, i) => x[0] === after.rs[i][0] && Math.abs(x[1] - after.rs[i][1]) < 1 && x[2] === after.rs[i][2]);
+  if (!force && same) return;
+  if (S.screen !== 'preview') return;
+  renderSheet(true);
+  if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track, ghost: true }]), t.sel); MV.setCams(t.mode === 'walk' ? [] : t.routes[t.sel].cams); RT.preview(t); }
+  else drawRoutes(t);
+}
 function drawRoutes(t) {
   MV.setRoutes(t.routes, t.sel);
-  RT.preview(t);              // 고른 차량 경로를 교통 색으로(v4.9)
+  RT.preview(t);              // 고른 차량 경로를 교통 색으로(v4.9), 후보 경로들의 교통을 받아 도착 시간에(v5.0)
   const plain = t.mode === 'walk' || t.mode === 'taxi';      // 도보·택시: 단속 카메라·휴게소 표시 없음
   MV.setCams(plain ? [] : t.routes[t.sel].cams);
   MV.setFacRoute(plain ? [] : t.routes[t.sel].facs);
@@ -951,6 +977,11 @@ function previewSheet() {
       const tags = [];
       (r.tags || []).forEach(k => { const g = routeTag(r, k); if (g) tags.push(h('span', { class: 'tag ' + g[0], text: g[1] })); });
       if (r.p && r.p.learnedShare >= 0.2) tags.push(h('span', { class: 'tag tag--me', text: '내 기록 반영' }));
+      // 실시간 교통(v5.0): 교통을 안 곳이 앞 60km(짧으면 경로)의 30% 넘으면 — 막혀 1분 넘게 늘었으면 그만큼
+      if (!walk && r.p && r.p.tknown >= 0.3 * Math.min(r.distance, 60000)) {
+        const dm = Math.round((r.p.tdelta || 0) / 60);
+        tags.push(dm >= 1 ? h('span', { class: 'tag tag--jam', text: `막힘 +${dm}분` }) : h('span', { class: 'tag tag--live', text: '실시간 교통' }));
+      }
       if (r.hasToll) tags.push(h('span', { class: 'tag tag--toll', text: '유료도로' }));
       if (r.hasHwy) tags.push(h('span', { class: 'tag tag--hwy', text: '고속도로' }));
       if (r.hasFerry) tags.push(h('span', { class: 'tag', text: '페리' }));
@@ -981,9 +1012,14 @@ function previewSheet() {
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '기록한 길과 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 기록한 길입니다.' }));
     if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 누른 차례대로 모두 지나는 길을 지금 경로 옵션으로(추천이면 최적 길) 찾아 목록에 넣고, ‘초기화’로 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다.');
     if (!t.follow && !t.stops.length) notes.push('안내 중 길을 벗어나면 고른 경로로 되돌아가게 다시 찾습니다(2.5 km 넘게 벗어났거나 되돌아가는 데 훨씬 오래 걸리면 새 경로).');
+    const live = !walk && t.routes.some(r => r.p && r.p.tknown > 0);
     if (walk) notes.push(`걷는 시간은 시속 ${WALK_KMH}km로 계산했습니다. 보도·횡단보도 자료가 없는 곳은 차도 옆으로 안내할 수 있으니 실제 길을 보며 걸으세요.`);
-    else if (ef.n || nRoads) notes.push(`도착 시간은 내 주행 기록으로 보정했습니다${ef.n ? `(전체 ×${ef.k.toFixed(2)}, ${ef.n}회${ef.band ? ', ' + BAND_KO[ef.band] : ''})` : ''}${nRoads ? ` · 도로별 학습 ${nRoads}건` : ''}.`);
-    else notes.push('실시간 교통 정보가 없는 무료 지도라, 막히는 시간에는 실제보다 짧게 나올 수 있습니다. 안내를 받으며 달린 도로는 시간대별 실제 속도를 배워 다음부터 경로 선택과 도착 시간에 반영합니다.');
+    else {
+      if (live) notes.push('도착 시간과 가장 빠른 길에 실시간 교통(국가교통정보센터, 앞 60km)을 반영했습니다 — 곧 지날 곳은 지금 속도로, 먼 곳일수록 평소 속도 쪽으로 계산합니다. 교통을 모르는 곳은 평소 속도입니다.');
+      if (ef.n || nRoads) notes.push(`도착 시간은 내 주행 기록으로 보정했습니다${ef.n ? `(전체 ×${ef.k.toFixed(2)}, ${ef.n}회${ef.band ? ', ' + BAND_KO[ef.band] : ''})` : ''}${nRoads ? ` · 도로별 학습 ${nRoads}건` : ''}.`);
+      else if (!live) notes.push(store.settings.trafficEta ? '실시간 교통을 아직 받지 못해 평소 속도로 계산했습니다. 막히는 시간에는 실제보다 짧게 나올 수 있습니다. 안내를 받으며 달린 도로는 시간대별 실제 속도를 배워 다음부터 경로 선택과 도착 시간에 반영합니다.'
+        : '도착 시간에 실시간 교통을 쓰지 않아(설정 → 실시간 교통에서 켬) 막히는 시간에는 실제보다 짧게 나올 수 있습니다. 안내를 받으며 달린 도로는 시간대별 실제 속도를 배워 다음부터 경로 선택과 도착 시간에 반영합니다.');
+    }
     if (t.warn) out.push(h('p', { class: 'warnline', text: t.warn }));
     out.push(h('div', { class: 'go' },
       h('button', { class: 'btn', type: 'button', onclick: () => startNav(true) }, h('span', { svg: ic('play', 18, true) }), walk ? '모의 걷기' : '모의 주행'),
