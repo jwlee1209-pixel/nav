@@ -178,4 +178,33 @@ function xtrip(segs, start = [127.10, 37.33]) {
   return { legs: [{ shape: G.encodePolyline(coords, 6), maneuvers: man, summary: {} }], summary: { length: total / 1000, time, has_toll: false, has_highway: true, has_ferry: false } };
 }
 
-module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip };
+// ODsay searchPubTransPathT 응답(시험용 가상 정류장·역 — 실제 노선과 관계없음). 출발 P.A → 도착 P.G
+//  0: 추천 — 걸어서 → 버스(472·7212, 정류장 4곳) → 걸어서 갈아타기(출구로) → 지하철(4호선, 역 3곳, 나오는 출구) → 걸어서 (20분, 1,500원)
+//  1: 버스만(7212, 7곳) (25분, 걷기 300m)   2: 지하철만, 더 걸음(18분, 걷기 900m)
+const TS = { // 정류장·역
+  b0: ['가온시청앞', 126.97800, 37.56800], b1: ['가온광장', 126.97800, 37.57000], b2: ['세종로입구', 126.97800, 37.57190], b3: ['가온종로2가', 126.98250, 37.57190],
+  s0: ['가온종로3가', 126.98450, 37.57150], s1: ['가온종로5가', 126.99050, 37.57090], s2: ['가온동문', 126.99650, 37.57120],
+  c1: ['가온종로4가', 126.98700, 37.57190], c2: ['대학로입구', 126.99300, 37.57190], c3: ['가온혜화', 126.99800, 37.57190],
+};
+const st = (k, i) => ({ index: i, stationID: 1000 + i, stationName: TS[k][0], x: String(TS[k][1]), y: String(TS[k][2]) });
+function odsayPaths() {
+  const walk = (m, min) => ({ trafficType: 3, distance: m, sectionTime: min });
+  const bus = (ks, lanes, min, m) => ({ trafficType: 2, distance: m, sectionTime: min, stationCount: ks.length - 1, lane: lanes, intervalTime: 8,
+    startName: TS[ks[0]][0], startX: TS[ks[0]][1], startY: TS[ks[0]][2], endName: TS[ks[ks.length - 1]][0], endX: TS[ks[ks.length - 1]][1], endY: TS[ks[ks.length - 1]][2],
+    passStopList: { stations: ks.map(st) } });
+  const sub = (ks, min, m, exits) => ({ trafficType: 1, distance: m, sectionTime: min, stationCount: ks.length - 1, lane: [{ name: '수도권 4호선', subwayCode: 4, subwayCityCode: 1000 }], intervalTime: 5,
+    way: TS[ks[ks.length - 1]][0], wayCode: 1,
+    startName: TS[ks[0]][0], startX: TS[ks[0]][1], startY: TS[ks[0]][2], endName: TS[ks[ks.length - 1]][0], endX: TS[ks[ks.length - 1]][1], endY: TS[ks[ks.length - 1]][2],
+    ...(exits ? { startExitNo: '2', startExitX: 126.98400, startExitY: 37.57172, endExitNo: '1', endExitX: 126.99700, endExitY: 37.57150 } : {}),
+    passStopList: { stations: ks.map(st) } });
+  return { result: { searchType: 0, outTrafficCheck: 0, busCount: 1, subwayCount: 1, subwayBusCount: 1, pointDistance: 2100, startRadius: 700, endRadius: 700, path: [
+    { pathType: 3, info: { trafficDistance: 2300, totalWalk: 590, totalTime: 20, payment: 1500, busTransitCount: 1, subwayTransitCount: 1, mapObj: '', firstStartStation: TS.b0[0], lastEndStation: TS.s2[0], totalStationCount: 5, busStationCount: 3, subwayStationCount: 2, totalDistance: 2890 },
+      subPath: [walk(170, 3), bus(['b0', 'b1', 'b2', 'b3'], [{ busNo: '472', type: 11, busID: 1 }, { busNo: '7212', type: 12, busID: 2 }], 6, 1100), walk(180, 3), sub(['s0', 's1', 's2'], 4, 1200, true), walk(240, 4)] },
+    { pathType: 2, info: { trafficDistance: 2600, totalWalk: 300, totalTime: 25, payment: 1500, busTransitCount: 1, subwayTransitCount: 0, totalDistance: 2900 },
+      subPath: [walk(170, 2), bus(['b0', 'b1', 'b2', 'b3', 'c1', 'c2', 'c3'], [{ busNo: '7212', type: 12, busID: 2 }], 22, 2600), walk(130, 1)] },
+    { pathType: 1, info: { trafficDistance: 1200, totalWalk: 900, totalTime: 18, payment: 1400, busTransitCount: 0, subwayTransitCount: 1, totalDistance: 2100 },
+      subPath: [walk(650, 10), sub(['s0', 's1', 's2'], 4, 1200, false), walk(250, 4)] },
+  ] } };
+}
+
+module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS };

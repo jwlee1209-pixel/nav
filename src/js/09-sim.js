@@ -21,6 +21,7 @@ class Sim {
   togglePause() { this.paused = !this.paused; this.last = performance.now(); return this.paused; }
 
   targetSpeed() {
+    if (this.r.speedAt) return this.r.speedAt(this.d);           // 대중교통: 걷는 곳은 걷는 빠르기, 탄 곳은 탈것 빠르기
     const steps = this.r.steps;
     let ci = 0;
     while (ci + 1 < steps.length && steps[ci + 1].at <= this.d) ci++;

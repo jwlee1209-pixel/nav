@@ -56,6 +56,7 @@ function bindUI() {
     toast(v ? '음성 안내를 켰습니다' : '음성 안내를 껐습니다');
   };
   $('#gEnd').onclick = async () => { if (await ask('길 안내를 끝낼까요?', { ok: '안내 종료', danger: true })) finishNav(false); };
+  $('#gNext').onclick = transitSkip;     // 대중교통 안내: 도착했어요·탔어요·내렸어요
 
   // 지도 길게 누르기 / 오른쪽 클릭 → 그 위치 장소 카드
   MV.onLongPress = async ll => {

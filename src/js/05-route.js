@@ -6,8 +6,8 @@ const ROUTE_ENGINES = {
 };
 const PREF_KO = { fast: '추천', short: '최단거리', free: '무료도로', nohwy: '고속도로 회피' };
 const WALK_PREF_KO = { fast: '추천', short: '최단거리', nostairs: '계단 피하기' };
-const MODE_KO = { car: '차량', walk: '도보' };
-const prefsOf = mode => (mode === 'walk' ? WALK_PREF_KO : PREF_KO);
+const MODE_KO = { car: '차량', walk: '도보', transit: '대중교통' };
+const prefsOf = mode => (mode === 'walk' ? WALK_PREF_KO : mode === 'transit' ? TRANSIT_PREF_KO : PREF_KO);
 const prefLabel = (mode, pref) => prefsOf(mode)[pref] || '추천';
 const WALK_KMH = 4.5;            // 걷는 속도(신호 대기 포함 도심 평균에 가깝게)
 const routePace = pacer(1100);

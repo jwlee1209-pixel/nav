@@ -25,14 +25,14 @@ function onPos(pos) {
   MV.setAccuracy(fix);
   if (first && S.screen === 'home') { S.followHome = true; MV.follow = true; MV.map.easeTo({ center: [fix.lon, fix.lat], zoom: Math.max(MV.map.getZoom(), 15), duration: 900 }); }
   $('#btnLocate').setAttribute('aria-pressed', MV.follow && !MV.guideCam ? 'true' : 'false');
-  if (S.trip && !S.trip.origin && !S.trip.routes.length && !S.trip.loading && S.screen === 'preview') computeRoutes();
+  if (S.trip && !S.trip.origin && tripEmpty(S.trip) && S.screen === 'preview') computeRoutes();
 }
 function onPosErr(err) {
   if (err.code === 1) S.gps = isLocalFile() ? 'localfile' : 'denied';
   else if (err.code === 2) S.gps = 'unavail';
   else return;  // 시간 초과: 계속 기다림
   if (S.screen === 'home') renderSheet();
-  if (S.screen === 'preview' && S.trip && !S.trip.origin && !S.trip.routes.length) computeRoutes();
+  if (S.screen === 'preview' && S.trip && !S.trip.origin && (S.trip.mode === 'transit' ? tripEmpty(S.trip) : !S.trip.routes.length)) computeRoutes();
   if (S.nav && !S.nav.sim) banner(gpsMsg('short') || 'GPS 신호를 찾는 중…');
 }
 
@@ -87,6 +87,7 @@ document.addEventListener('fullscreenchange', () => setTimeout(() => { measure()
 
 async function startNav(sim) {
   const t = S.trip;
+  if (t && t.mode === 'transit') { startTransitNav(sim); return; }     // 대중교통 안내(13d-transit)
   if (!t || !t.routes.length) return;
   Voice.unlock();   // 휴대폰은 누른 순간에 음성을 깨워 둬야 한다(아래 확인 창보다 먼저)
   enterFull();      // 전체 화면도 누른 순간에만 허용된다
@@ -153,6 +154,7 @@ async function startNav(sim) {
 function setNavCams(route) {
   const n = S.nav;
   if (!n) return;
+  if (n.mode === 'transit') { n.cams = []; n.camGuide = null; n.facs = []; n.facGuide = null; return; }   // 대중교통: 카메라·휴게소 없음
   // 휴게소·졸음쉼터·요금소(차량만). 카메라 자료가 늦게 와서 다시 불러도 같은 경로면 그대로(이미 말한 것을 또 말하지 않게)
   if (n.facFor !== route) {
     n.facFor = route;
@@ -269,6 +271,7 @@ function guidePad() {
 function navFix(fix) {
   const n = S.nav;
   if (!n || n.ended) return;
+  if (n.tg) { transitFix(n, fix); return; }
   const st = n.guide.update(fix);
   recordFix(n, st, fix);
   n.lastFixT = Date.now();
@@ -448,10 +451,12 @@ function finishNav(arrived) {
   if (n.simObj) n.simObj.stop();
   if (n.rerouteCtl) n.rerouteCtl.abort();
   clearInterval(n.watch);
+  clearTimeout(n.arriveT);
   Wake.off();
   if (!arrived) Voice.stop();
   const act = (Date.now() - n.startTs) / 1000;
-  if (!n.sim) {
+  $('#gNext').hidden = true;
+  if (!n.sim && !n.tg) {          // 대중교통은 주행 기록·도로 학습에 넣지 않는다
     const rec = n.rec || { pts: [], roads: [], from: null };
     const len = Math.round(lineLen(rec.pts));
     const id = uid();
@@ -484,11 +489,11 @@ function setSimBar() {
   if (!n || !n.sim) { box.hidden = true; box.replaceChildren(); return; }
   box.hidden = false;
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': '모의 주행 속도' },
-    ...(n.mode === 'walk' ? [1, 4, 8] : [1, 2, 4, 10, 20]).map(f => h('button', { type: 'button', 'aria-pressed': (n.simObj ? n.simObj.factor : (window.__simFactor || 1)) === f ? 'true' : 'false', text: '×' + f,
+    ...(n.mode === 'walk' ? [1, 4, 8] : n.mode === 'transit' ? [1, 4, 10, 20] : [1, 2, 4, 10, 20]).map(f => h('button', { type: 'button', 'aria-pressed': (n.simObj ? n.simObj.factor : (window.__simFactor || 1)) === f ? 'true' : 'false', text: '×' + f,
       onclick: e => { n.simObj && n.simObj.setFactor(f); $$('button', seg).forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false')); } })));
   const pause = h('button', { class: 'gbtn', type: 'button', 'aria-label': '일시 정지', svg: ic('pause', 22),
     onclick: e => { const p = n.simObj && n.simObj.togglePause(); e.currentTarget.innerHTML = ic(p ? 'play' : 'pause', 22, p); } });
-  box.replaceChildren(h('span', { class: 'tag', text: n.mode === 'walk' ? '모의 걷기' : '모의 주행' }), seg, pause);
+  box.replaceChildren(h('span', { class: 'tag', text: n.mode === 'walk' ? '모의 걷기' : n.mode === 'transit' ? '모의 이동' : '모의 주행' }), seg, pause);
 }
 
 // ── 전체 화면 패널 ──
@@ -505,7 +510,8 @@ function closeOverlay() {
   $('#overlay').hidden = true;
   $('#overlay').replaceChildren();
   if (S.screen === 'home') { renderChips(); renderSheet(); }
-  if (S.screen === 'preview') renderSheet();
+  // 대중교통 키를 바꿨으면 지금 경로 화면을 새 키로 다시 찾는다
+  if (S.screen === 'preview') { if (S.trip && S.trip.mode === 'transit' && S.trip.tr && S.trip.tr.stale) computeRoutes(); else renderSheet(); }
 }
 
 const seg = (opts, val, onPick, label) => {
@@ -533,12 +539,13 @@ function openSettings() {
     onchange: e => { const v = clamp(+e.target.value || st[k], min, max); e.target.value = String(v); setS(k, v); } });
   openOverlay('설정', [
     h('section', { class: 'group' }, h('h2', { text: '경로' }),
-      row('기본 이동 방법', '목적지를 고르면 이 방법으로 먼저 찾습니다. 경로 화면에서 바로 바꿀 수 있습니다', seg([['car', '차량'], ['walk', '도보']], st.mode, k => setS('mode', k), '기본 이동 방법')),
+      row('기본 이동 방법', '목적지를 고르면 이 방법으로 먼저 찾습니다. 경로 화면에서 바로 바꿀 수 있습니다', seg([['car', '차량'], ['walk', '도보'], ['transit', '대중교통']], st.mode, k => setS('mode', k), '기본 이동 방법')),
       row('기본 경로 옵션(차량)', '목적지를 고르면 이 옵션으로 먼저 찾습니다', seg(Object.entries(PREF_KO), st.pref, k => setS('pref', k), '기본 경로 옵션')),
       row('운전하기 쉬운 길 우선', '‘추천’에서 빠른 길이 기준 시간 이상 빠르지 않으면 회전이 적고 큰길 위주인 길을 추천합니다. 빠른 길보다 25%(짧은 길은 1.5km) 넘게 멀거나 없던 유료도로·페리가 생기는 길은 추천하지 않습니다', sw(st.easyPrefer, v => setS('easyPrefer', v), '운전하기 쉬운 길 우선')),
       row('기준 시간', '빠른 길이 이만큼 이상 빨라야 빠른 길을 추천합니다. 짧은 길(25분 미만)에서는 빠른 길 소요 시간의 40%(최소 3분)까지만 늦어도 됩니다', seg([[5, '5분'], [10, '10분'], [15, '15분'], [20, '20분']], st.easyMin, k => setS('easyMin', k), '기준 시간')),
       row('경로 엔진', '자동: Valhalla로 찾고 응답이 없으면 OSRM', seg([['auto', '자동'], ['valhalla', 'Valhalla'], ['osrm', 'OSRM']], st.engine, k => setS('engine', k), '경로 엔진'))),
     vworldGroup(st),
+    transitGroup(st),
     h('section', { class: 'group' }, h('h2', { text: '음성 안내' }),
       row('음성 안내', null, sw(st.voice, v => setS('voice', v), '음성 안내')),
       row('목소리', Voice.ok ? (Voice.voices.length ? '이 기기에 있는 한국어 음성' : '한국어 음성을 찾는 중이거나 없습니다') : '이 브라우저는 음성 합성을 지원하지 않습니다', voiceSel),
@@ -584,6 +591,7 @@ function openSettings() {
       h('p', null, '경로: ', h('a', { href: 'https://valhalla.github.io/valhalla/', target: '_blank', rel: 'noopener', text: 'Valhalla' }), ' · ', h('a', { href: 'https://routing.openstreetmap.de/about.html', target: '_blank', rel: 'noopener', text: 'OSRM' }), ' (FOSSGIS 공개 서버, 초당 1회 이하·가벼운 개인 사용)'),
       h('p', null, '검색: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' · Nominatim — ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim 이용 정책' }), '(자동완성 금지, 초당 1회 이하, 결과 저장 후 재사용)을 지키도록 검색 버튼을 눌렀을 때만 요청하고 결과를 이 기기에 7일간 보관합니다.'),
       h('p', null, '주소·건물 검색(인증키를 넣은 경우): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '브이월드(국토교통부 공간정보 오픈플랫폼)' }), ' 검색·지오코더 API'),
+      h('p', null, '대중교통: 키를 넣은 경우 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' 대중교통 길찾기 API, 없으면 카카오맵·네이버 지도로 출발·도착만 넘깁니다(실시간 도착 정보는 그 앱에서).'),
       h('p', null, '단속 카메라: 경찰청·지방자치단체 「전국무인교통단속카메라표준데이터」(', h('a', { href: 'https://www.data.go.kr/data/15028200/standard.do', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ')'),
       h('p', null, '노면 색깔 유도선·휴게소·졸음쉼터·나들목 위치: 한국도로공사 「노면색깔유도선 현황」·「전국휴게소정보표준데이터」·「전국졸음쉼터표준데이터」(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ') · 「고속도로 출입시설 위치정보」(', h('a', { href: 'https://data.ex.co.kr', target: '_blank', rel: 'noopener', text: '고속도로 공공데이터 포털' }), ')'),
       h('p', null, '실시간 교통 정보와 이동식 단속 정보는 없습니다. 안내는 참고용이며 실제 도로 표지와 교통 법규를 따르세요. 운전 중에는 화면을 조작하지 마세요.')),

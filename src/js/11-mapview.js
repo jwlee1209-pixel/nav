@@ -140,7 +140,29 @@ const MV = {
   setRemaining(coords) {
     this.setData('routes', { type: 'FeatureCollection', features: coords && coords.length > 1 ? [{ type: 'Feature', properties: { idx: 0, sel: true }, geometry: { type: 'LineString', coordinates: coords } }] : [] });
   },
-  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); },
+  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); },
+
+  // 대중교통 길(v3.9): 걷는 곳은 점선, 탄 곳은 노선 색, 정류장·역(탈 곳·내릴 곳은 크게, 이름). from 번째 구간부터
+  // (안내 중에는 지난 구간을 지운다). 지하철 출구와 역 사이처럼 구간 끝이 떨어진 곳은 걷는 점선으로 잇는다
+  setTransit(it, from = 0) {
+    const feats = [], ll = q => [q.lon, q.lat];
+    const lineF = (k, coords, c) => ({ type: 'Feature', properties: { k, c: c || '' }, geometry: { type: 'LineString', coordinates: coords } });
+    if (it) {
+      const legs = it.legs.slice(from);
+      const ends = l => (l.kind === 'walk' ? [l.from, l.to] : [l.stops[0], l.stops[l.stops.length - 1]]);
+      legs.forEach((l, i) => {
+        if (i > 0) { const a = ends(legs[i - 1])[1], b = ends(l)[0]; if (hav(ll(a), ll(b)) > 3) feats.push(lineF('walk', [ll(a), ll(b)])); }
+        if (l.kind === 'walk') { if (hav(ll(l.from), ll(l.to)) > 3) feats.push(lineF('walk', [ll(l.from), ll(l.to)])); return; }
+        const c = l.lines[0].color;
+        feats.push(lineF('ride', l.stops.map(ll), c));
+        l.stops.forEach((q, j) => {
+          const end = j === 0 || j === l.stops.length - 1;
+          feats.push({ type: 'Feature', properties: { k: 'stop', c, end, name: end ? stName(l, q) : '' }, geometry: { type: 'Point', coordinates: ll(q) } });
+        });
+      });
+    }
+    this.setData('transit', { type: 'FeatureCollection', features: feats });
+  },
 
   // 다음 회전 지점의 흰 화살표
   setTurn(route, step) {

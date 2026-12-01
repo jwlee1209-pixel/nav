@@ -32,6 +32,9 @@ const IC = {
   chevdown: '<path d="m6 9.5 6 6 6-6"/>',
   cup: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3.5c-.8 1 .8 2 0 3M12.5 3.5c-.8 1 .8 2 0 3"/>',
   zz: '<path d="M4 9.5h6l-6 7h6"/><path d="M13.5 4.5h6l-6 7h6"/>',
+  bus: '<rect x="5" y="3.5" width="14" height="14.5" rx="3"/><path d="M5 11.5h14M8.5 21v-3M15.5 21v-3M9 6.5h6"/><circle cx="8.6" cy="14.8" r=".9"/><circle cx="15.4" cy="14.8" r=".9"/>',
+  subway: '<rect x="6" y="3" width="12" height="14" rx="3.5"/><path d="M6 10.5h12M9.2 21l1.6-4M14.8 21l-1.6-4"/><circle cx="9.5" cy="13.7" r=".9"/><circle cx="14.5" cy="13.7" r=".9"/>',
+  next: '<path d="M6 5.5 13 12l-7 6.5M13 5.5l7 6.5-7 6.5"/>',
 };
 const ic = (n, size = 22, fill = false) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -448,12 +451,16 @@ function refreshPts() {
 // ── 경로 미리보기 ──
 function startTrip(dest) {
   if (S.nav) return;
-  const mode = store.settings.mode === 'walk' ? 'walk' : 'car';
-  S.trip = { origin: null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: mode === 'walk' ? 'fast' : store.settings.pref, routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
+  const mode = ['walk', 'transit'].includes(store.settings.mode) ? store.settings.mode : 'car';
+  S.trip = { origin: null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: modePref(mode), routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
   S.pick = null; S.results = null;
   go('preview');
   computeRoutes();
 }
+// 이동 방법을 바꿀 때의 경로 옵션: 차량은 설정의 기본 옵션, 도보는 추천, 대중교통은 추천(ODsay 순서)
+const modePref = m => (m === 'walk' ? 'fast' : m === 'transit' ? 'rec' : store.settings.pref);
+// 아직 경로(대중교통이면 찾은 결과·지도 앱으로 넘기는 칸)가 없는가 — 위치가 들어오면 그때 찾는다
+const tripEmpty = t => (t.mode === 'transit' ? !(t.tr && (t.tr.done || t.tr.loading)) : !t.routes.length && !t.loading);
 function cancelTrip() {
   if (S.routeCtl) S.routeCtl.abort();
   S.trip = null;
@@ -482,7 +489,7 @@ function renderPlan() {
   if (fold) {
     const from = t.origin ? t.origin.name : '현재 위치', to = t.dest.label || t.dest.name;
     const sub = t.follow ? ['기록한 길', t.follow.name].filter(Boolean).join(' · ')
-      : [`${from}에서`, t.stops.length ? `경유 ${t.stops.length}곳` : '', t.mode === 'walk' ? '도보' : '차량', prefLabel(t.mode, t.pref)].filter(Boolean).join(' · ');
+      : [`${from}에서`, t.stops.length && t.mode !== 'transit' ? `경유 ${t.stops.length}곳` : '', MODE_KO[t.mode] || '차량', prefLabel(t.mode, t.pref)].filter(Boolean).join(' · ');
     box.replaceChildren(
       h('div', { class: 'plan__row' },
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': '뒤로', svg: ic('back', 22), onclick: cancelTrip }),
@@ -499,17 +506,17 @@ function renderPlan() {
     extra || null);
   // 이동 방법(차량·도보)은 제목 줄에 작게 — 화면을 한 줄 더 차지하지 않도록
   const modes = h('div', { class: 'modes', role: 'group', 'aria-label': '이동 방법' },
-    ...[['car', 'car', '차량'], ['walk', 'walk', '도보']].map(([k, icon, label]) => h('button', { type: 'button', id: 'mode-' + k, 'aria-pressed': (t.mode || 'car') === k ? 'true' : 'false',
-      onclick: () => { if ((t.mode || 'car') === k) return; t.mode = k; t.pref = k === 'walk' ? 'fast' : store.settings.pref; renderPlan(); computeRoutes(); } }, h('span', { svg: ic(icon, 16) }), label)));
+    ...[['car', 'car', '차량'], ['walk', 'walk', '도보'], ['transit', 'bus', '대중교통']].map(([k, icon, label]) => h('button', { type: 'button', id: 'mode-' + k, 'aria-pressed': (t.mode || 'car') === k ? 'true' : 'false',
+      onclick: () => { if ((t.mode || 'car') === k) return; t.mode = k; t.pref = modePref(k); renderPlan(); computeRoutes(); } }, h('span', { svg: ic(icon, 16) }), label)));
   const rows = [
     h('div', { class: 'plan__row' },
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': '뒤로', svg: ic('back', 22), onclick: cancelTrip }),
-      h('div', { style: 'flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', text: '경로 설정' }),
+      h('div', { class: 'plan__title', style: 'flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', text: '경로 설정' }),
       modes,
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': '출발지와 도착지 바꾸기', svg: ic('swap', 22), onclick: swapTrip })),
     row('', h('i'), '출발', t.origin ? t.origin.name : '현재 위치', () => beginPick('origin'),
       t.origin ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': '출발지를 현재 위치로', svg: ic('locate', 20), onclick: () => { t.origin = null; renderPlan(); computeRoutes(); } }) : null),
-    ...t.stops.map((s, i) => row('', h('b', { text: String(i + 1) }), '경유', s.name, () => openPlace(s),
+    ...(t.mode === 'transit' ? [] : t.stops).map((s, i) => row('', h('b', { text: String(i + 1) }), '경유', s.name, () => openPlace(s),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': '경유지 빼기', svg: ic('close', 20), onclick: () => { t.stops.splice(i, 1); renderPlan(); computeRoutes(); } }))),
     row('plan__dot--dest', h('i'), '도착', t.dest.label || t.dest.name, () => beginPick('dest')),
   ];
@@ -527,9 +534,10 @@ function renderPlan() {
     return;
   }
   const tools = h('div', { class: 'plan__tools' },
-    t.stops.length < 3 ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: () => beginPick('stop') }, h('span', { svg: ic('plus', 16) }), '경유지 추가') : null);
-  const prefs = h('div', { class: 'prefs', role: 'group', 'aria-label': '경로 옵션' },
-    ...Object.entries(prefsOf(t.mode)).map(([k, label]) => h('button', { type: 'button', 'aria-pressed': t.pref === k ? 'true' : 'false', text: label, onclick: () => { t.pref = k; renderPlan(); computeRoutes(); } })));
+    t.stops.length < 3 && t.mode !== 'transit' ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: () => beginPick('stop') }, h('span', { svg: ic('plus', 16) }), '경유지 추가') : null);
+  // 대중교통의 정렬(빠른 순 등)은 받은 결과를 다시 늘어놓기만 한다(ODsay 에 다시 묻지 않음)
+  const prefs = h('div', { class: 'prefs', role: 'group', 'aria-label': t.mode === 'transit' ? '대중교통 정렬' : '경로 옵션' },
+    ...Object.entries(prefsOf(t.mode)).map(([k, label]) => h('button', { type: 'button', 'aria-pressed': t.pref === k ? 'true' : 'false', text: label, onclick: () => { t.pref = k; renderPlan(); if (t.mode === 'transit') resortTransit(t); else computeRoutes(); } })));
   box.replaceChildren(...rows, tools, prefs, grip);
   requestAnimationFrame(measure);
 }
@@ -547,6 +555,7 @@ function setPlanFold(v) {
 }
 function fitTrip(t) {
   S.mapMoved = false;
+  if (t.mode === 'transit') { const it = t.tr && t.tr.list[t.tr.sel]; if (it) MV.fit(it.coords.concat([[t.dest.lon, t.dest.lat]])); return; }
   MV.fit(t.routes.flatMap(r => [r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]));
 }
 // 손가락으로: 손잡이를 위로 밀면 접고, 접힌 칸(손잡이 포함)을 아래로 밀면 펼친다. PC 는 손잡이를 마우스로 끈다
@@ -612,6 +621,8 @@ async function computeRoutes() {
     toast(t.stops.length ? '경유지를 넣어 지나는 곳은 지웠습니다' : '지나는 곳은 차량 경로에서만 쓸 수 있어 지웠습니다', 3000);
   }
   t.passBusy = false;
+  if (t.mode === 'transit') { computeTransit(t); return; }
+  t.tr = null;
   const pts = tripPoints();
   passMarks(t);
   if (!pts) {
@@ -888,6 +899,7 @@ function followText(r) {
 function previewSheet() {
   const t = S.trip;
   if (!t) return [];
+  if (t.mode === 'transit') return transitSheet(t);
   const out = [];
   const walk = t.mode === 'walk';
   if (t.loading) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), walk ? `도보 ${t.pref === 'fast' ? '' : prefLabel('walk', t.pref) + ' '}경로를 찾는 중…` : `${prefLabel('car', t.pref)} 경로를 찾는 중…`));
@@ -956,9 +968,142 @@ const camCount = cams => cams.filter(c => c.t !== 6).length;
 
 function selectRoute(i) {
   const t = S.trip;
+  if (t && t.mode === 'transit') { selectTransit(i); return; }
   if (!t || !t.routes[i]) return;
   t.sel = i; t.userSel = true;
   if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i); MV.setCams(t.routes[i].cams); MV.setFacRoute(t.routes[i].facs); }
   else drawRoutes(t);
   $$('.rcard').forEach((b, k) => { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); b.setAttribute('aria-checked', k === i ? 'true' : 'false'); });
+}
+
+// ── 대중교통(v3.9): ODsay 키가 있으면 이 화면에서 찾고, 없으면 카카오맵·네이버 지도로 넘긴다 ──
+// t.tr = { o(출발), all(받은 길), list(정렬한 길), sel, loading, done, err:{kind,msg} }. t.routes 는 비워 둔다(차량·도보 전용)
+async function computeTransit(t) {
+  if (S.routeCtl) S.routeCtl.abort();
+  const o = t.origin || (S.me ? { lat: S.me.lat, lon: S.me.lon, name: '현재 위치' } : null);
+  t.routes = []; t.pool = []; t.err = ''; t.warn = ''; t.loading = false;
+  const tr = t.tr = { o, all: [], list: [], sel: 0, loading: false, done: false, err: null };
+  passMarks(t);
+  MV.clearRoutes();
+  if (!o) {
+    t.err = GPS_BAD.includes(S.gps) ? gpsMsg('long') + ' 지금은 ‘출발’을 눌러 출발지를 직접 고르면 대중교통 길을 볼 수 있습니다.' : '현재 위치를 찾는 중입니다. 잠시 뒤 다시 시도하거나 ‘출발’을 눌러 출발지를 직접 고르세요.';
+    renderSheet(); MV.fit([[t.dest.lon, t.dest.lat]]);
+    return;
+  }
+  S.mapMoved = false;
+  MV.fit([[o.lon, o.lat], [t.dest.lon, t.dest.lat]]);
+  if (hav([o.lon, o.lat], [t.dest.lon, t.dest.lat]) < 30) { t.err = '출발지와 도착지가 너무 가깝습니다.'; tr.done = true; renderSheet(); return; }
+  if (!odKey()) { tr.done = true; renderSheet(); return; }       // 키가 없으면 지도 앱으로 넘기는 칸만
+  const ctl = S.routeCtl = new AbortController();
+  tr.loading = true; t.loading = true;
+  renderSheet();
+  try {
+    tr.all = await findTransit(o, t.dest, { signal: ctl.signal });
+    if (ctl.signal.aborted || S.trip !== t || t.tr !== tr) return;
+    tr.list = sortTransit(tr.all, t.pref);
+  } catch (e) {
+    if (ctl.signal.aborted || S.trip !== t || t.tr !== tr) return;
+    tr.err = { kind: e.kind || 'other', msg: e.msg || '대중교통 길을 찾지 못했습니다.' };
+  }
+  tr.loading = false; t.loading = false; tr.done = true;
+  if (S.screen === 'preview') renderSheet();
+  if (tr.list.length) { drawTransit(t); fitTrip(t); }
+}
+// 정렬만 바꾸기: 고른 길은 그대로 고른 채로
+function resortTransit(t) {
+  const tr = t.tr;
+  if (!tr || !tr.all.length) return;
+  const cur = tr.list[tr.sel];
+  tr.list = sortTransit(tr.all, t.pref);
+  tr.sel = Math.max(0, tr.list.indexOf(cur));
+  if (S.screen === 'preview') { renderSheet(); drawTransit(t); }
+}
+function drawTransit(t) { const it = t.tr && t.tr.list[t.tr.sel]; MV.clearRoutes(); if (it) MV.setTransit(it); }
+function selectTransit(i) {
+  const t = S.trip, tr = t && t.tr;
+  if (!tr || !tr.list[i]) return;
+  tr.sel = i;
+  drawTransit(t);
+  $$('.rcard').forEach((b, k) => { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); b.setAttribute('aria-checked', k === i ? 'true' : 'false'); });
+}
+
+// 구간 띠: 걸리는 시간만큼 넓게(걷기는 회색, 탄 곳은 노선 색에 노선 이름). 그림은 칸이 넉넉할 때만
+function legBar(it) {
+  const w = l => Math.max(60, l.time), total = it.legs.reduce((a, l) => a + w(l), 0);
+  return h('span', { class: 'tbar', 'aria-hidden': 'true' }, ...it.legs.map(l => {
+    const min = Math.max(1, Math.round(l.time / 60)), share = w(l) / total;
+    if (l.kind === 'walk') return h('span', { class: 'tbar__seg tbar__seg--walk', style: `flex:${w(l)} 1 0`, title: `도보 ${min}분` }, share >= 0.12 ? h('span', { svg: ic('walk', 13) }) : null, h('span', { class: 'num', text: String(min) }));
+    return h('span', { class: 'tbar__seg', style: `flex:${w(l)} 1 0;--c:${l.lines[0].color}`, title: `${rideName(l)} ${min}분` }, share >= 0.22 ? h('span', { svg: ic(isRail(l) ? 'subway' : 'bus', 13) }) : null, h('span', { text: l.lines[0].name }));
+  }));
+}
+// 걸리는 순서를 말로(화면 낭독기·카드 아래 한 줄)
+function legText(it) {
+  return it.legs.map(l => (l.kind === 'walk' ? `도보 ${Math.max(1, Math.round(l.time / 60))}분` : `${rideName(l)}${l.kind === 'bus' ? ' 버스' : ''} ${l.n}${rideKo(l).unit}`)).join(', ');
+}
+function transitCard(it, i, sel) {
+  const first = it.legs.find(l => l.kind !== 'walk');
+  const board = `${stName(first, first.from)}${first.kind === 'bus' ? ' 정류장' : ''}에서 ${rideName(first)}${first.kind === 'bus' ? ' 버스' : first.way ? ` ${first.way} 방면` : ''}${first.interval ? ` · 배차 약 ${first.interval}분` : ''}`;
+  return h('button', { class: 'rcard rcard--tr', type: 'button', role: 'radio', 'aria-pressed': i === sel ? 'true' : 'false', 'aria-checked': i === sel ? 'true' : 'false',
+    'aria-label': `${fmtDur(it.time)}, ${legText(it)}`, dataset: { id: it.id }, onclick: () => selectRoute(i) },
+    h('span', { class: 'rcard__radio' }),
+    h('span', { class: 'rcard__time num', text: fmtDur(it.time) }),
+    h('span', { class: 'rcard__eta num', text: fmtClock(Date.now() + it.time * 1000) + ' 도착' }),
+    h('span', { class: 'rcard__info num' }, it.fare ? h('span', { text: it.fare.toLocaleString('ko-KR') + '원' }) : null,
+      h('span', { text: (it.fare ? '· ' : '') + (it.xfer ? `환승 ${it.xfer}번` : '환승 없음') }), h('span', { text: `· 걷기 ${fmtDistStr(it.walkM)}` })),
+    legBar(it),
+    h('span', { class: 'rcard__via', text: board }));
+}
+// 카카오맵·네이버 지도로 넘기기. 안드로이드는 intent(앱이 없으면 카카오맵은 웹, 네이버는 플레이 스토어),
+// 아이폰은 카카오맵 웹 주소(앱이 있으면 앱), 네이버 지도 앱 주소(없으면 앱 스토어). 컴퓨터는 카카오맵 웹만
+function handoffCard(t, main) {
+  const o = t.tr && t.tr.o;
+  if (!o) return null;
+  const L = transitLinks(o, t.dest, APP_URL);
+  const kakao = ENV.android ? L.kakaoIntent : L.kakaoWeb;
+  const btns = [h('a', { class: 'btn handoff__kakao', id: 'btnKakao', href: kakao, target: ENV.android ? null : '_blank', rel: 'noopener' }, h('span', { class: 'handoff__dot', 'aria-hidden': 'true' }), '카카오맵')];
+  if (ENV.mobile) {
+    btns.push(h('button', { class: 'btn handoff__naver', id: 'btnNaver', type: 'button', onclick: () => {
+      if (ENV.android) { location.href = L.naverIntent; return; }
+      let gone = false;
+      const hide = () => { gone = true; };
+      document.addEventListener('visibilitychange', hide, { once: true });
+      location.href = L.naverApp;
+      setTimeout(() => { document.removeEventListener('visibilitychange', hide); if (!gone && document.visibilityState === 'visible') location.href = L.naverStore; }, 1600);
+    } }, h('span', { class: 'handoff__dot', 'aria-hidden': 'true' }), '네이버 지도'));
+  }
+  return h('div', { class: 'handoff' + (main ? ' handoff--main' : '') },
+    h('div', { class: 'handoff__txt' },
+      h('b', { text: main ? '대중교통 길은 지도 앱에서 봅니다' : '실시간 도착 정보는 지도 앱에서' }),
+      h('span', { text: main ? `${o.name || '출발지'}에서 ${t.dest.label || t.dest.name}까지 그대로 넘겨 버스·지하철 길과 도착 예정 시간을 봅니다.` : '같은 출발·도착으로 버스·지하철 도착 예정 시간과 다른 길을 봅니다.' })),
+    h('div', { class: 'handoff__btns' }, ...btns));
+}
+function transitSheet(t) {
+  const tr = t.tr, out = [];
+  if (t.err) out.push(h('p', { class: 'empty', text: t.err }));
+  if (!tr) return out;
+  if (t.stops.length) out.push(h('p', { class: 'warnline', style: 'margin:0 2px 10px', text: `대중교통은 경유지 ${t.stops.length}곳을 빼고 출발지에서 도착지로 찾습니다.` }));
+  const key = !!odKey();
+  if (!key && tr.done && !t.err) out.push(handoffCard(t, true));
+  if (tr.loading) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '대중교통 길을 찾는 중…'));
+  if (tr.err) {
+    out.push(h('p', { class: 'empty', text: tr.err.msg }));
+    out.push(h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:0 2px 12px' },
+      tr.err.kind === 'near' ? h('button', { class: 'btn btn--primary', type: 'button', id: 'btnTrWalk', onclick: () => { t.mode = 'walk'; t.pref = 'fast'; renderPlan(); computeRoutes(); } }, h('span', { svg: ic('walk', 18) }), '도보로 찾기')
+        : h('button', { class: 'btn', type: 'button', onclick: computeRoutes, text: '다시 찾기' }),
+      tr.err.kind === 'key' || tr.err.kind === 'net' ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: openTransitKey, text: '키 확인하기' }) : null));
+  }
+  if (tr.list.length) {
+    out.push(h('div', { class: 'routes', role: 'radiogroup', 'aria-label': '대중교통 경로 후보' }, ...tr.list.map((it, i) => transitCard(it, i, tr.sel))));
+  }
+  if (key && tr.done && !tr.loading && !t.err) out.push(handoffCard(t, false));
+  if (tr.list.length) {
+    out.push(h('div', { class: 'go' },
+      h('button', { class: 'btn', type: 'button', onclick: () => startNav(true) }, h('span', { svg: ic('play', 18, true) }), '모의 이동'),
+      h('button', { class: 'btn btn--primary', type: 'button', id: 'btnStart', onclick: () => startNav(false) }, h('span', { svg: ic('nav', 20, true) }), '안내 시작')));
+  }
+  if (tr.done && !t.err && key) out.push(h('p', { class: 'note', text: '대중교통 길: ODsay. 요금은 교통카드 기준 어른 요금이고, 걸리는 시간에 기다리는 시간은 들어 있지 않습니다. 안내 중에는 탈 곳·내릴 곳을 알려 주고, 위치가 잡히지 않는 지하철 안에서는 걸린 시간으로 내릴 역을 짐작합니다.' }));
+  if (tr.done && !t.err && !key) out.push(h('div', { class: 'keyline' },
+    h('p', { class: 'note', style: 'margin:0', text: '설정 → 대중교통에 ODsay 키(무료 체험)를 넣으면 이 화면에서 바로 버스·지하철 길을 찾고, 안내 중에 탈 곳·내릴 곳을 알려 줍니다.' }),
+    h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnTrKey', onclick: openTransitKey, text: 'ODsay 키 넣기' })));
+  return out;
 }

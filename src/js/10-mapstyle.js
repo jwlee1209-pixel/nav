@@ -15,6 +15,7 @@ const PAL = {
     acc: 'rgba(42,98,244,0.12)', ptHome: '#0B5CAD', ptWork: '#0E7A4C', ptFav: '#D9822B', ptHalo: '#FFFFFF',
     camFill: '#FFFFFF', camSpd: '#D32F2F', camSig: '#E07B00', camSec: '#7A56D6', camText: '#141A22',
     facRest: '#0B7A55', facSleep: '#4F55C4',
+    trWalk: '#4A5568', trCase: '#FFFFFF', trText: '#141A22',
   },
   night: {
     bg: '#0F151C', resid: '#121921', park: '#12231B', wood: '#10201A', grass: '#131F1A', sand: '#1B1A16',
@@ -27,6 +28,7 @@ const PAL = {
     acc: 'rgba(77,139,255,0.16)', ptHome: '#4F9BEB', ptWork: '#3DBB86', ptFav: '#F0A04B', ptHalo: '#0A0F14',
     camFill: '#E9EEF3', camSpd: '#FF5A5A', camSig: '#FF9F2E', camSec: '#A98BFF', camText: '#0E141B',
     facRest: '#4CD3A0', facSleep: '#A3A8FF',
+    trWalk: '#B8C4D2', trCase: '#0A0F14', trText: '#E4EAF0',
   },
 };
 
@@ -86,6 +88,14 @@ function mapLayers(P) {
     { id: 'alt', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.alt, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 7, 18, 14] } },
     { id: 'route-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.routeCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 7, 14, 13, 18, 26] } },
     { id: 'route', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.route, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 14, 9, 18, 19] } },
+    // 대중교통(v3.9): 걷는 곳은 점선, 탄 곳은 노선 색(테두리 흰색), 탈 곳·내릴 곳 동그라미와 이름
+    { id: 'tr-walk', type: 'line', source: 'transit', filter: ['==', ['get', 'k'], 'walk'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.trWalk, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 16, 5, 18, 7], 'line-dasharray': [0.1, 1.8] } },
+    { id: 'tr-case', type: 'line', source: 'transit', filter: ['==', ['get', 'k'], 'ride'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.trCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 6, 14, 11, 18, 20] } },
+    { id: 'tr-line', type: 'line', source: 'transit', filter: ['==', ['get', 'k'], 'ride'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 7, 18, 14] } },
+    { id: 'tr-stop', type: 'circle', source: 'transit', filter: ['==', ['get', 'k'], 'stop'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['get', 'end'], 4, 2], 15, ['case', ['get', 'end'], 7.5, 4]], 'circle-color': ['case', ['get', 'end'], P.trCase, ['get', 'c']], 'circle-stroke-color': ['case', ['get', 'end'], ['get', 'c'], P.trCase], 'circle-stroke-width': ['case', ['get', 'end'], 3.5, 1.5] } },
+    { id: 'tr-name', type: 'symbol', source: 'transit', minzoom: 12, filter: ['all', ['==', ['get', 'k'], 'stop'], ['get', 'end']],
+      layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11.5, 17, 14], 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true, 'text-padding': 2 },
+      paint: text(13, P.trText) },
     { id: 'turn-case', type: 'line', source: 'turn', filter: ['==', ['geometry-type'], 'LineString'], minzoom: 13, layout: { 'line-join': 'round', 'line-cap': 'butt' }, paint: { 'line-color': P.routeCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 9, 18, 22] } },
     { id: 'turn-line', type: 'line', source: 'turn', filter: ['==', ['geometry-type'], 'LineString'], minzoom: 13, layout: { 'line-join': 'round', 'line-cap': 'butt' }, paint: { 'line-color': P.arrow, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 5, 18, 14] } },
     { id: 'turn-head', type: 'symbol', source: 'turn', filter: ['==', ['geometry-type'], 'Point'], minzoom: 13,
@@ -159,6 +169,7 @@ function buildStyle(theme) {
       cams: { type: 'geojson', data: empty },
       facs: { type: 'geojson', data: empty },
       facr: { type: 'geojson', data: empty },
+      transit: { type: 'geojson', data: empty },
     },
     layers: mapLayers(P),
   };

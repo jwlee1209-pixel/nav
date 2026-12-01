@@ -189,6 +189,16 @@ async function install(context, opt = {}) {
     if (!res) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 442, error: 'No path could be found for input', status_code: 400, status: 'Bad Request' }) });
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(res) });
   });
+  // ODsay 대중교통(v3.9): 시험 키(opt.odsayKey, 기본 'TEST/key+=')면 가상 길 3가지, 아니면 키 오류. 700m 안이면 -98
+  await context.route(/api\.odsay\.com\/v1\/api\/searchPubTransPathT/, r => {
+    const u = new URL(r.request().url());
+    const q = k => u.searchParams.get(k);
+    log.push('odsay ' + ['SX', 'SY', 'EX', 'EY'].map(q).join(',') + ' key=' + q('apiKey'));
+    const body = q('apiKey') !== (opt.odsayKey || 'TEST/key+=') ? { error: [{ code: '500', message: '[ApiKeyAuthFailed] ApiKey authentication failed.' }] }
+      : G.hav([+q('SX'), +q('SY')], [+q('EX'), +q('EY')]) < 700 ? { error: { code: '-98', msg: '출, 도착지가 700m이내입니다.' } }
+      : F.odsayPaths();
+    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  });
   await context.route(/routing\.openstreetmap\.de\/routed-(car|foot)/, r => {
     log.push('osrm ' + (/routed-foot/.test(r.request().url()) ? 'foot ' : '') + r.request().url().split('?')[1]);
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(F.osrmResponse()) });

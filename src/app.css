@@ -435,7 +435,7 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* 도보 안내: 속도계·단속 카메라 표시 없음 */
-#app[data-mode="walk"] #speed, #app[data-mode="walk"] #cambox { display: none !important; }
+#app[data-mode="walk"] #speed, #app[data-mode="walk"] #cambox, #app[data-mode="transit"] #speed, #app[data-mode="transit"] #cambox, #app[data-mode="transit"] #facbox { display: none !important; }
 .modes { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--surface-2); flex: 0 0 auto; }
 .modes button { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border-radius: 8px; color: var(--text-2); font-weight: 700; font-size: 14px; background: transparent; }
 .modes button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
@@ -485,3 +485,36 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .dialog__box .a2g__url { margin: -4px 0 14px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 13px; font-weight: 600; color: var(--text-2); user-select: all; word-break: break-all; }
 .dialog__box.a2g:focus { outline: none; }
 .dialog__box .a2g__note { margin: -4px 0 14px; font-size: 13px; font-weight: 500; color: var(--text-2); word-break: keep-all; overflow-wrap: anywhere; }
+
+/* ── 대중교통(v3.9) ── */
+/* 경로 카드의 구간 띠: 걸리는 시간만큼 넓게. 걷기는 회색, 탄 곳은 노선 색(--c)에 노선 이름 */
+.tbar { grid-column: 2 / 4; display: flex; gap: 3px; height: 24px; margin: 3px 0 1px; min-width: 0; overflow: hidden; }
+.tbar__seg { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; flex-basis: 0; padding: 0 5px; border-radius: 6px; background: var(--c, #5B6B7E); color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.tbar__seg:not(.tbar__seg--walk) { min-width: 40px; }
+.tbar__seg > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.tbar__seg--walk { min-width: 22px; padding: 0 3px; background: var(--surface-3); color: var(--text-2); font-weight: 700; }
+.tbar__seg svg { flex: none; }
+/* 지도 앱으로 넘기기 */
+.handoff { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 10px 0 4px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.handoff--main { margin-top: 2px; border: 2px solid var(--line); background: var(--surface); }
+.handoff__txt { flex: 1 1 210px; min-width: 0; display: grid; gap: 2px; }
+.handoff__txt b { font-size: 15px; }
+.handoff__txt span { font-size: 13px; color: var(--text-2); }
+.handoff__btns { display: flex; gap: 8px; flex: 1 1 210px; }
+.handoff__btns .btn { flex: 1; min-height: 44px; gap: 8px; text-decoration: none; }
+.handoff__dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.handoff__kakao .handoff__dot { background: #F7CB00; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .25); }
+.handoff__naver .handoff__dot { background: #03C75A; }
+/* 안내: 위 칸 아이콘(탄 곳은 노선 색 바탕), 손으로 넘기는 단추 */
+.mpanel__icon .tric { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 11px; }
+.mpanel__icon .tric svg { width: calc(var(--mi) - 26px); height: calc(var(--mi) - 26px); }
+.mpanel__icon .tric--ride { background: var(--c); }
+.gbtn--next { width: auto; padding: 0 14px; font-weight: 800; white-space: nowrap; background: var(--accent-soft); color: var(--accent); }
+:root[data-gtext="l"] .gbar__btns .gbtn--next, :root[data-gtext="xl"] .gbar__btns .gbtn--next { flex-grow: 1.6; font-size: 16px; }
+/* 이동 방법 세 가지: 좁은 화면에서는 단추를 좁게, 더 좁으면 그림을 빼고 글만 */
+@media (max-width: 440px) { .plan__title { visibility: hidden; } }   /* ‘경로 설정’ 글은 자리가 모자라면 빼고 이동 방법 단추를 온전히 */
+@media (max-width: 400px) { .modes button { padding: 0 7px; gap: 3px; font-size: 13.5px; } }
+@media (max-width: 350px) { .modes button svg { display: none; } }
+.keyline { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0; }
+.keyline .note { flex: 1; }
+.keyline .btn { flex: none; }
