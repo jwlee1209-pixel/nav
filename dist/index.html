@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v4.5">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v4.6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -642,6 +642,22 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .bookbtn { flex: 1 1 0; min-width: 92px; min-height: 48px; padding: 6px 10px; flex-direction: column; gap: 1px; text-decoration: none; line-height: 1.2; }
 .bookbtn b { font-size: 14px; }
 .bookbtn small { font-size: 11.5px; color: var(--text-3); font-weight: 600; }
+/* \ae30 \cc28 \b7 \bc84 \c2a4  \c2dc \ac04 \d45c (v4.6): \c885 \b958 \b9c8 \b2e4  \cd9c \bc1c \c5ed  \2192  \b3c4 \cc29 \c5ed , \b0a8 \c740  \d3b8 (\cd9c \bc1c  \c2dc \ac01  \d06c \ac8c  \b7  \c5f4 \cc28 \b7 \b4f1 \ae09 \acfc  \b3c4 \cc29 \b7 \ac78 \b9ac \b294  \c2dc \ac04  \b7  \c694 \ae08 ) */
+.icsch { margin: 2px 0 12px; }
+.icsch__t { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-bottom: 4px; min-width: 0; }
+.icsch__t b { font-size: 14.5px; flex: none; }
+.icsch__pair { font-size: 12.5px; color: var(--text-2); min-width: 0; overflow-wrap: anywhere; }
+.icsch__msg { margin: 0 0 4px; font-size: 13px; color: var(--text-3); }
+.icsch__rows { display: grid; gap: 4px; }
+.icrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: var(--surface-2); color: var(--text); text-decoration: none; }
+.icrow__dep { font-size: 16px; font-weight: 800; }
+.icrow__mid { display: grid; min-width: 0; }
+.icrow__what { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icrow__mid small { font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.icrow__mid small span { white-space: nowrap; }
+.icrow__fare { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.icsch__left { margin: 4px 2px 0; font-size: 12px; color: var(--text-3); }
+.iccard__note { margin: 0 2px 12px; font-size: 12px; color: var(--text-3); }
 </style>
 </head>
 <body>
@@ -775,7 +791,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '4.5';
+const APP_VERSION = '4.6';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -2860,6 +2876,7 @@ function taxiLinks(o, d, { here = false } = {}) {
 //    \uc548\ub4dc\ub85c\uc774\ub4dc\ub294 intent \ub85c \uc571\uc744 \uc5f0\ub2e4(\uc5c6\uc73c\uba74 \ud50c\ub808\uc774 \uc2a4\ud1a0\uc5b4), \uc544\uc774\ud3f0\uc740 \uc571 \uc2a4\ud1a0\uc5b4 \ucabd(\uc124\uce58\ub418\uc5b4 \uc788\uc73c\uba74 \u2018\uc5f4\uae30\u2019).
 //  \u00b7 ODsay \ud0a4\uac00 \uc788\uc73c\uba74 \ucd9c\ubc1c\uc9c0\u00b7\ub3c4\ucc29\uc9c0 \uacc1(20km \uc548 \u2014 \uc548 \ub418\uba74 8km)\uc758 \uae30\ucc28\uc5ed(stationClass 3)\u00b7\uace0\uc18d\ubc84\uc2a4\ud130\ubbf8\ub110(4)\u00b7\uc2dc\uc678\ubc84\uc2a4\ud130\ubbf8\ub110(6)\uc744
 //    pointSearch \ub85c \ucc3e\uc544 \uc885\ub958\ub9c8\ub2e4 \uac00\uae4c\uc6b4 \ub458\uc529 \ubcf4\uc774\uace0, \ub204\ub974\uba74 \uadf8 \uc7a5\uc18c \uce74\ub4dc(\uc5ec\uae30\ub85c \uae38 \uc548\ub0b4\u00b7\ud0dd\uc2dc\u00b7\uc608\ub9e4). 30\uc77c \uc774 \uae30\uae30\uc5d0 \ub454\ub2e4.
+//  \u00b7 \uadf8 \uc5ed\u00b7\ud130\ubbf8\ub110 \uc9dd \uc0ac\uc774\uc758 \uc624\ub298 \ub0a8\uc740 \uc5f4\ucc28\u00b7\ubc84\uc2a4 \uc2dc\uac04\uacfc \uc694\uae08(v4.6 \u2014 \uc544\ub798 \u2018\uc2dc\uac04\ud45c\u00b7\uc694\uae08\u2019)
 const IC_MIN_M = 40000;          // \uc774\ubcf4\ub2e4 \uba3c \uae38(\uace7\uc740 \uac70\ub9ac)\uc774\uba74 \ub300\uc911\uad50\ud1b5 \ud654\uba74\uc5d0 \u2018\uae30\ucc28\u00b7\uace0\uc18d\ubc84\uc2a4\u00b7\uc2dc\uc678\ubc84\uc2a4\u2019 \uce78
 const BOOK = {
   korail: { name: '\ucf54\ub808\uc77c\ud1a1', sub: 'KTX\u00b7ITX\u00b7\ubb34\uad81\ud654', pkg: 'com.korail.talk', ios: 'https://apps.apple.com/kr/app/id1000558562', web: 'https://www.letskorail.com/', webName: '\ucf54\ub808\uc77c' },
@@ -2938,6 +2955,132 @@ async function intercityHubs(p, signal) {
   c.m = Object.fromEntries(Object.entries(c.m).sort((a, b) => b[1].t - a[1].t).slice(0, 40));
   try { localStorage.setItem(HUB_KEY, JSON.stringify(c)); } catch (e) { /* \uaf49 \ucc28\uba74 \ub450\uc9c0 \uc54a\ub294\ub2e4 */ }
   return v;
+}
+
+// \u2500\u2500 \uc2dc\uac04\ud45c\u00b7\uc694\uae08(v4.6, ODsay \ud0a4\uac00 \uc788\uc744 \ub54c) \u2500\u2500
+//  \u00b7 \uae30\ucc28: trainServiceTime(startStationID, endStationID) \u2192 result.station[]
+//    { railName, trainClass(\uae00 \u2014 KTX\u00b7SRT\u00b7ITX-\uc0c8\ub9c8\uc744\u00b7\ubb34\uad81\ud654\u2026), trainNo, departureTime\u00b7arrivalTime(\uaf34\uc740 \ubb38\uc11c\uc5d0 \uc5c6\uc5b4 \u201807:54\u2019\u00b7\u20180754\u2019 \ub2e4 \uc77d\uc74c),
+//      wasteTime(\uae00 \u2014 \u201802:34\u2019\u00b7\ubd84), runDay(\u2018\ud1a0\u2019\u00b7\u2018\uae08\ud1a0\uc77c\u2019\u00b7\u2018\ud1a0\uc77c\u2019\u00b7\ub9e4\uc77c\u2026), generalFare{ weekday, weekend, holiday }, fare{ general }(\ud3c9\uc77c \ud3b8\ub9cc) }
+//  \u00b7 \uace0\uc18d\u00b7\uc2dc\uc678\ubc84\uc2a4: searchInterBusSchedule(startStationID, endStationID, stationClass 4\u00b76 \u2014 ODsay \uac00 \uc608\uc804 expressServiceTime\u00b7
+//    intercityServiceTime \ub300\uc2e0 \uc4f0\ub77c\uace0 \ud558\ub294 \uac83) \u2192 result.schedule[]{ departureTime, wasteTime(\ubd84), busClass(1 \uc77c\ubc18\u00b72 \uc6b0\ub4f1\u00b73 \ud504\ub9ac\ubbf8\uc5c4\u00b7
+//    4~6 \uc2ec\uc57c\u00b77~8 \uc8fc\ub9d0), fare(\uc6d0) }. \uae08\uc694\uc77c \uc790\ub8cc \uae30\uc900. \uc608\uc804 \uaf34(result.station[]\uc758 schedule \uae00 \u201806:00/06:30\u2026\u2019\u00b7normalFare\u00b7specialFare)\ub3c4 \uc77d\ub294\ub2e4
+//  \u00b7 \ucd9c\ubc1c \ucabd \uc5ed(\ud130\ubbf8\ub110) \ub458 \u00d7 \ub3c4\ucc29 \ucabd \ub458\uc744 \uac00\uae4c\uc6b4 \uc9dd\ubd80\ud130 \ubb3c\uc5b4 \ucc98\uc74c \ub098\uc628 \uc9dd\uc744 \uc4f4\ub2e4. \uc9dd\ub9c8\ub2e4 7\uc77c \uc774 \uae30\uae30\uc5d0 \ub454\ub2e4(localStorage \u2018gilnavi.ictt\u2019)
+//  \u00b7 \uc2dc\uac01\uc740 \uc6b4\ud589\uc77c 0\uc2dc\ubd80\ud130 \uc7b0 \ubd84 \u2014 \uc0c8\ubcbd 3\uc2dc \uc804 \ucd9c\ubc1c\uc740 \uc804\ub0a0 \uc6b4\ud589(24\uc2dc\ub300), \uc9c0\ud558\ucca0 \uc2dc\uac04\ud45c(serviceNow)\uc640 \uac19\ub2e4
+// \u20180754\u2019\u00b7\u201807:54\u2019\u00b7\u20187:54\u2019\u00b7754 \u2192 \ubd84(\ubc24 0~2\uc2dc\ub294 24\uc2dc\ub300\ub85c), \ubabb \uc77d\uc73c\uba74 NaN
+function icHm(v) {
+  const s = String(v == null ? '' : v).trim(), m = /^(\d{1,2}):?(\d{2})(?::\d{2})?$/.exec(s);
+  if (!m) return NaN;
+  const H = +m[1], M = +m[2];
+  return M < 60 && H < 30 ? (H < 3 ? H + 24 : H) * 60 + M : NaN;
+}
+// \uac78\ub9ac\ub294 \uc2dc\uac04 \u2192 \ubd84: 154 \u00b7 \u2018154\u2019 \u00b7 \u201802:34\u2019 \u00b7 \u20182\uc2dc\uac04 34\ubd84\u2019
+function icWaste(v) {
+  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : NaN;
+  const s = String(v == null ? '' : v).trim();
+  let m = /^(\d{1,2}):(\d{2})$/.exec(s);
+  if (m) return +m[1] * 60 + +m[2];
+  m = /^(?:(\d+)\s*\uc2dc\uac04)?\s*(?:(\d+)\s*\ubd84)?$/.exec(s);
+  if (m && (m[1] || m[2])) return (+m[1] || 0) * 60 + (+m[2] || 0);
+  return /^\d+$/.test(s) ? +s : NaN;
+}
+// \uc694\uae08 \u2192 \uc6d0: \u201859,800\u2019 \u00b7 59800 \u00b7 \u201859800\uc6d0\u2019, \uc5c6\uc73c\uba74 0
+const icWon = v => { const n = +String(v == null ? '' : v).replace(/[^\d]/g, ''); return isFinite(n) ? n : 0; };
+const IC_DOW = '\uc77c\uc6d4\ud654\uc218\ubaa9\uae08\ud1a0';
+// \uc6b4\ud589\uc77c \uae00\uc5d0 \uadf8\ub0a0\uc774 \ub4dc\ub294\uac00: \ub9e4\uc77c\u00b7\ud3c9\uc77c\u00b7\uc8fc\ub9d0\u00b7\uc6d4~\uae08\u00b7\uc6d4,\uc218,\uae08\u00b7\uc6d4\ud654\uc218\ubaa9\uae08\u00b7\ud1a0\uc77c
+function icRunsOn(runDay, date) {
+  const s = String(runDay || '').replace(/\s/g, '');
+  if (!s || /\ub9e4\uc77c/.test(s)) return true;
+  const d = date.getDay(), c = IC_DOW[d];
+  if (/\ud3c9\uc77c/.test(s)) return d >= 1 && d <= 5;
+  if (/\uc8fc\ub9d0/.test(s)) return d === 0 || d === 6;
+  const r = /([\uc6d4\ud654\uc218\ubaa9\uae08\ud1a0\uc77c])~([\uc6d4\ud654\uc218\ubaa9\uae08\ud1a0\uc77c])/.exec(s);
+  if (r) { const a = (IC_DOW.indexOf(r[1]) + 6) % 7, b = (IC_DOW.indexOf(r[2]) + 6) % 7, x = (d + 6) % 7; return a <= b ? x >= a && x <= b : x >= a || x <= b; }
+  return s.includes(c);
+}
+// trainServiceTime result \u2192 [{ dep, arr, waste, what(KTX 101), cls, srt, fare(\uc77c\ubc18\uc2e4), runDay }] (\ucd9c\ubc1c \ucc28\ub840)
+// \uc694\uae08\uc740 \uadf8\ub0a0(\uc6b4\ud589\uc77c)\uc774 \ud3c9\uc77c\u00b7\ud1a0\uc694\uc77c\u00b7\uc77c\uc694\uc77c(\uacf5\ud734\uc77c)\uc778\uc9c0\uc5d0 \ub530\ub77c generalFare \uc758 weekday\u00b7weekend\u00b7holiday, \uc5c6\uc73c\uba74 fare.general
+function parseTrainTimes(r, date = new Date()) {
+  const list = Array.isArray(r && r.station) ? r.station : [];
+  const dk = dayKindOf(serviceNow(date).day), wk = dk === 'sun' ? ['holiday', 'weekend'] : dk === 'sat' ? ['weekend'] : ['weekday'];
+  return list.map(x => {
+    const dep = icHm(x.departureTime), arr = icHm(x.arrivalTime);
+    let waste = icWaste(x.wasteTime);
+    if (!isFinite(waste) && isFinite(dep) && isFinite(arr)) waste = (arr - dep + 1440) % 1440;
+    const cls = String(x.trainClass || x.railName || '\uc5f4\ucc28').trim();
+    const f = x.fare && typeof x.fare === 'object' ? x.fare : {}, g = x.generalFare && typeof x.generalFare === 'object' ? x.generalFare : {};
+    const fare = wk.map(k => icWon(g[k])).find(Boolean) || icWon(f.general) || icWon(g.weekday) || icWon(typeof x.fare === 'object' ? '' : x.fare);
+    return { dep, arr: isFinite(arr) ? arr : dep + waste, waste, cls, what: [cls, x.trainNo].filter(v => v != null && v !== '').join(' '), srt: /SRT/i.test(cls), fare, runDay: String(x.runDay || '') };
+  }).filter(x => isFinite(x.dep) && isFinite(x.waste)).sort((a, b) => a.dep - b.dep);
+}
+const IC_BUS_CLS = { 1: '\uc77c\ubc18', 2: '\uc6b0\ub4f1', 3: '\ud504\ub9ac\ubbf8\uc5c4', 4: '\uc2ec\uc57c \uc77c\ubc18', 5: '\uc2ec\uc57c \uc6b0\ub4f1', 6: '\uc2ec\uc57c \ud504\ub9ac\ubbf8\uc5c4', 7: '\uc8fc\ub9d0 \ud504\ub9ac\ubbf8\uc5c4', 8: '\uc8fc\ub9d0 \uc2ec\uc57c \ud504\ub9ac\ubbf8\uc5c4' };
+// searchInterBusSchedule result \u2192 [{ dep, arr, waste, what(\uc6b0\ub4f1), fare }] (\ucd9c\ubc1c \ucc28\ub840)
+function parseBusTimes(r) {
+  const out = [];
+  if (Array.isArray(r && r.schedule)) {
+    for (const x of r.schedule) {
+      const dep = icHm(x.departureTime), waste = icWaste(x.wasteTime);
+      if (isFinite(dep)) out.push({ dep, waste: isFinite(waste) ? waste : NaN, what: IC_BUS_CLS[+x.busClass] || String(x.busClassName || x.busClass || '').trim(), fare: icWon(x.fare) });
+    }
+  } else if (Array.isArray(r && r.station)) {     // \uc608\uc804 \uaf34: \ub178\uc120\ub9c8\ub2e4 \uc2dc\uac04\ud45c \uae00
+    for (const x of r.station) {
+      const waste = icWaste(x.wasteTime), fare = icWon(x.normalFare) || icWon(x.specialFare);
+      for (const t of String(x.schedule || '').split(/[\/,\s]+/)) {
+        const dep = icHm(t.replace(/\(.*\)/, ''));
+        if (isFinite(dep)) out.push({ dep, waste, what: /\uc6b0\ub4f1/.test(t) ? '\uc6b0\ub4f1' : '', fare: /\uc6b0\ub4f1/.test(t) ? icWon(x.specialFare) || fare : fare });
+      }
+    }
+  }
+  return out.map(x => ({ ...x, arr: isFinite(x.waste) ? x.dep + x.waste : NaN })).sort((a, b) => a.dep - b.dep);
+}
+// \uc9c0\uae08 \ub4a4\ub85c \ucd9c\ubc1c\ud558\ub294 n \ud3b8 \u2014 \uc624\ub298(\uc6b4\ud589\uc77c) \ub2e4\ub2c8\ub294 \uac83\ub9cc(\uc5f4\ucc28\uc758 \uc6b4\ud589\uc77c). left: \uc624\ub298 \ub0a8\uc740 \ud3b8 \uc218. \ub0a8\uc740 \ud3b8\uc774 \uc5c6\uc73c\uba74 \ub2e4\uc74c \ub0a0 \uccab \ud3b8\uc744 first \ub85c
+function nextRides(list, now = new Date(), n = 4) {
+  const sv = serviceNow(now);
+  const left = list.filter(x => icRunsOn(x.runDay, sv.day) && x.dep >= sv.min);
+  if (left.length) return { list: left.slice(0, n), first: null, left: left.length };
+  const nx = new Date(sv.day.getFullYear(), sv.day.getMonth(), sv.day.getDate() + 1);
+  return { list: [], first: list.find(x => icRunsOn(x.runDay, nx)) || null, left: 0 };
+}
+// \u20182\uc2dc\uac04 30\ubd84\u2019\u00b7\u201845\ubd84\u2019
+const icDur = m => (!isFinite(m) ? '' : m >= 60 ? `${Math.floor(m / 60)}\uc2dc\uac04${m % 60 ? ` ${m % 60}\ubd84` : ''}` : `${m}\ubd84`);
+const ICTT_KEY = 'gilnavi.ictt';
+function icttStore() {
+  try { const j = JSON.parse(localStorage.getItem(ICTT_KEY) || 'null'); if (j && j.v === 1 && j.m) return j; } catch (e) { /* \uc0c8\ub85c */ }
+  return { v: 1, m: {} };
+}
+// \ud55c \uc9dd(a \u2192 b)\uc758 \uc2dc\uac04\ud45c: kind 'rail' | 'exp'(\uace0\uc18d, 4) | 'city'(\uc2dc\uc678, 6). \ub0a0\uac83(result)\uc744 7\uc77c \ubc1b\uc544 \ub454\ub2e4. \ub2e4\ub2c8\ub294 \ud3b8\uc774 \uc5c6\uc73c\uba74 null
+async function pairTimes(kind, a, b, signal) {
+  const k = `${kind}:${a.id}-${b.id}`, hit = icttStore().m[k];
+  let res = hit && Date.now() - hit.t < 7 * HUB_DAY ? hit.r : undefined;
+  if (res === undefined) {
+    let keep = true;
+    try {
+      const j = kind === 'rail' ? await odGet('trainServiceTime', { startStationID: a.id, endStationID: b.id }, signal)
+        : await odGet('searchInterBusSchedule', { startStationID: a.id, endStationID: b.id, stationClass: kind === 'exp' ? 4 : 6 }, signal);
+      res = (j && j.result) || null;
+    } catch (e) {
+      if ((signal && signal.aborted) || ['key', 'quota', 'net'].includes(e.kind)) throw e;
+      res = null;                        // \uc774 \uc9dd\uc740 \ub2e4\ub2c8\ub294 \ud3b8\uc774 \uc5c6\ub2e4(-98\u00b7\uac80\uc0c9 \uacb0\uacfc \uc5c6\uc74c \u2014 \ubc1b\uc544 \ub454\ub2e4). \ub2e4\ub978 \uc624\ub958\ub294 \ubc1b\uc544 \ub450\uc9c0 \uc54a\uace0 \ub2e4\uc74c \uc9dd\uc73c\ub85c
+      keep = e.kind === 'near' || e.kind === 'none';
+    }
+    if (!keep) return null;
+    const c = icttStore();
+    c.m[k] = { t: Date.now(), r: res };
+    c.m = Object.fromEntries(Object.entries(c.m).sort((x, y) => y[1].t - x[1].t).slice(0, 24));
+    try { localStorage.setItem(ICTT_KEY, JSON.stringify(c)); } catch (e) { /* \uaf49 \ucc28\uba74 \ub450\uc9c0 \uc54a\ub294\ub2e4 */ }
+  }
+  const list = res ? (kind === 'rail' ? parseTrainTimes(res) : parseBusTimes(res)) : [];
+  return list.length ? list : null;
+}
+// \ucd9c\ubc1c \ucabd\u00b7\ub3c4\ucc29 \ucabd \uacf3\ub4e4 \u2192 \uac00\uae4c\uc6b4 \uc9dd\ubd80\ud130(\ub450 \uacf3 \uac70\ub9ac \ud569) \ubb3c\uc5b4 \ucc98\uc74c \ub2e4\ub2c8\ub294 \uc9dd { from, to, list } \u2014 \uc5c6\uc73c\uba74 null
+async function icSchedule(kind, os, ds, signal) {
+  const pairs = [];
+  for (const a of os) for (const b of ds) if (a.id !== b.id) pairs.push([a, b]);
+  pairs.sort((x, y) => (x[0].d + x[1].d) - (y[0].d + y[1].d));
+  for (const [a, b] of pairs.slice(0, 4)) {
+    const list = await pairTimes(kind, a, b, signal);
+    if (list) return { from: a, to: b, list };
+  }
+  return null;
 }
 
 // ===== 06-phrase.js =====
@@ -6388,7 +6531,9 @@ function openNaverApp(L) {
 //  \u00b7 ODsay \ud0a4\uac00 \uc788\uc73c\uba74 \ucd9c\ubc1c \ucabd\u00b7\ub3c4\ucc29 \ucabd \uacc1\uc758 \uae30\ucc28\uc5ed\u00b7\uace0\uc18d\ubc84\uc2a4\ud130\ubbf8\ub110\u00b7\uc2dc\uc678\ubc84\uc2a4\ud130\ubbf8\ub110(\uc885\ub958\ub9c8\ub2e4 \uac00\uae4c\uc6b4 \ub458) \u2014 \ub204\ub974\uba74 \uadf8 \uc7a5\uc18c \uce74\ub4dc
 //    (\uadf8 \uce74\ub4dc\uc5d0\uc11c \ub4a4\ub85c \uac00\uba74 \ub2e4\uc2dc \uc774 \uacbd\ub85c \ud654\uba74)
 //  \u00b7 \uacf5\uc2dd \uc608\ub9e4 \uc571\u00b7\ub204\ub9ac\uc9d1 \ub2e8\ucd94(05e-intercity.js). \uae30\ucc28\uc5ed\u00b7\ubc84\uc2a4\ud130\ubbf8\ub110 \uc7a5\uc18c \uce74\ub4dc\uc5d0\ub3c4 \uc608\ub9e4 \ub2e8\ucd94 \uc904(bookingBox)
-const ICV = { key: '', o: null, d: null };       // \uc9c0\uae08 \uce78\uc758 \ucd9c\ubc1c\u00b7\ub3c4\ucc29 \uacc1 { loading, v, err }
+//  \u00b7 \uc2dc\uac04\ud45c\u00b7\uc694\uae08(v4.6): \uc591\ucabd \uacc1\uc744 \ub2e4 \ucc3e\uc73c\uba74 \uae30\ucc28\u00b7\uace0\uc18d\ubc84\uc2a4\u00b7\uc2dc\uc678\ubc84\uc2a4\ub9c8\ub2e4 \uac00\uae4c\uc6b4 \uc5ed(\ud130\ubbf8\ub110) \uc9dd\uc758 \uc624\ub298 \ub0a8\uc740 \ud3b8 \ub137 \u2014 \ucd9c\ubc1c\u00b7\ub3c4\ucc29 \uc2dc\uac01,
+//    \uac78\ub9ac\ub294 \uc2dc\uac04, \uc694\uae08(\uc5f4\ucc28\ub294 \uc77c\ubc18\uc2e4, \ubc84\uc2a4\ub294 \ub4f1\uae09\ubcc4). \uc904\uc744 \ub204\ub974\uba74 \uadf8 \uc608\ub9e4 \uc571(SRT \uc5f4\ucc28\ub294 SRT)
+const ICV = { key: '', o: null, d: null, sch: null };      // \uc9c0\uae08 \uce78\uc758 \ucd9c\ubc1c\u00b7\ub3c4\ucc29 \uacc1 { loading, v, err }, \uc2dc\uac04\ud45c { rail, exp, city }
 function intercityCard(t) {
   const o = t.origin || (S.me ? { lat: S.me.lat, lon: S.me.lon, name: '\ud604\uc7ac \uc704\uce58' } : null), d = t.dest;
   if (!o || !d) return null;
@@ -6396,7 +6541,7 @@ function intercityCard(t) {
   if (dist < IC_MIN_M) return null;
   const key = [o.lat, o.lon, d.lat, d.lon].map(v => (+v).toFixed(3)).join(',');
   if (ICV.key !== key) {
-    ICV.key = key; ICV.o = null; ICV.d = null;
+    ICV.key = key; ICV.o = null; ICV.d = null; ICV.sch = null;
     if (odKey()) { loadHubs('o', o, key); loadHubs('d', d, key); }
   }
   return icBox(o, d, dist);
@@ -6405,8 +6550,24 @@ async function loadHubs(side, p, key) {
   ICV[side] = { loading: true };
   try { const v = await intercityHubs(p); if (ICV.key === key) ICV[side] = { v }; }
   catch (e) { if (ICV.key === key) ICV[side] = { err: e }; }
+  if (ICV.key === key && ICV.o && ICV.o.v && ICV.d && ICV.d.v && !ICV.sch) loadSchedules(key);
+  icRefresh(key);
+}
+// \uc5f4\ub824 \uc788\ub294 \uce78\ub9cc \uc0c8\ub85c \uadf8\ub9b0\ub2e4
+function icRefresh(key) {
   const el = $('#icCard'), t = S.trip;
   if (el && ICV.key === key && t && S.screen === 'preview' && t.mode === 'transit') { const n = intercityCard(t); if (n) el.replaceWith(n); }
+}
+// \uae30\ucc28\u00b7\uace0\uc18d\u00b7\uc2dc\uc678 \uc2dc\uac04\ud45c\ub97c \ud568\uaed8 \ubb3b\uace0, \ud558\ub098 \uc62c \ub54c\ub9c8\ub2e4 \uce78\uc744 \uace0\uce5c\ub2e4
+async function loadSchedules(key) {
+  ICV.sch = { rail: { loading: true }, exp: { loading: true }, city: { loading: true } };
+  const o = ICV.o.v, d = ICV.d.v;
+  await Promise.all([['rail', o.rail, d.rail], ['exp', o.exp, d.exp], ['city', o.city, d.city]].map(async ([k, os, ds]) => {
+    let st;
+    if (!os.length || !ds.length) st = { skip: true };          // \ud55c\ucabd \uacc1\uc5d0 \uadf8\ub7f0 \uc5ed\u00b7\ud130\ubbf8\ub110\uc774 \uc5c6\uc73c\uba74 \uce78\uc744 \ub450\uc9c0 \uc54a\ub294\ub2e4
+    else try { st = { v: await icSchedule(k, os, ds) }; } catch (e) { st = { err: e }; }
+    if (ICV.key === key && ICV.sch) { ICV.sch[k] = st; icRefresh(key); }
+  }));
 }
 function icBox(o, d, dist) {
   const box = h('section', { class: 'iccard', id: 'icCard', 'aria-label': '\uae30\ucc28\u00b7\uace0\uc18d\ubc84\uc2a4\u00b7\uc2dc\uc678\ubc84\uc2a4' },
@@ -6414,6 +6575,8 @@ function icBox(o, d, dist) {
     h('p', { class: 'iccard__sub', text: '\uba3c \uae38\uc740 \uae30\ucc28\ub098 \uace0\uc18d\u00b7\uc2dc\uc678\ubc84\uc2a4\uac00 \ube60\ub97c \uc218 \uc788\uc2b5\ub2c8\ub2e4. \ud45c\ub294 \uacf5\uc2dd \uc571\uc5d0\uc11c \uc608\ub9e4\ud558\uc138\uc694.' }),
     bookingBox(['rail', 'bus'], true));
   if (odKey()) {
+    if (ICV.sch) box.append(...['rail', 'exp', 'city'].map(k => schedBox(k, ICV.sch[k])).filter(Boolean),
+      h('p', { class: 'iccard__note', text: 'ODsay \uc2dc\uac04\ud45c \uae30\uc900(\ubc84\uc2a4\ub294 \uae08\uc694\uc77c \uc790\ub8cc)\uc785\ub2c8\ub2e4. \ub0a8\uc740 \uc88c\uc11d\uacfc \uadf8\ub0a0\uc758 \uc2e4\uc81c \uc6b4\ud589\u00b7\uc694\uae08\uc740 \uc608\ub9e4 \uc571\uc5d0\uc11c \ud655\uc778\ud558\uc138\uc694.' }));
     box.append(hubCol('\ucd9c\ubc1c \ucabd', o.name || '\ucd9c\ubc1c\uc9c0', ICV.o), hubCol('\ub3c4\ucc29 \ucabd', d.label || d.name || '\ub3c4\ucc29\uc9c0', ICV.d));
   } else {
     box.append(h('p', { class: 'iccard__key' }, 'ODsay \ud0a4\ub97c \ub123\uc73c\uba74 \ucd9c\ubc1c\uc9c0\u00b7\ub3c4\ucc29\uc9c0 \uacc1\uc758 \uae30\ucc28\uc5ed\u00b7\ubc84\uc2a4\ud130\ubbf8\ub110\ub3c4 \ucc3e\uc544 \ubcf4\uc5ec \uc90d\ub2c8\ub2e4. ',
@@ -6444,6 +6607,38 @@ function bookingBox(kinds, wide = false) {
     wide ? null : h('span', { class: 'bookrow__t', text: kinds.includes('rail') ? (kinds.includes('bus') ? '\uae30\ucc28\u00b7\ubc84\uc2a4 \uc608\ub9e4' : '\uae30\ucc28 \uc608\ub9e4') : '\uace0\uc18d\u00b7\uc2dc\uc678\ubc84\uc2a4 \uc608\ub9e4' }),
     h('div', { class: 'bookrow__btns' }, ...list.map(b => h('a', { class: 'btn bookbtn', href: b.href, target: b.blank ? '_blank' : null, rel: 'noopener', dataset: { book: b.key } },
       h('b', { text: b.name }), h('small', { text: b.sub })))));
+}
+// \u2500\u2500 \uc2dc\uac04\ud45c(v4.6) \u2500\u2500
+const IC_KIND = { rail: ['\uae30\ucc28', 'subway', 'rail'], exp: ['\uace0\uc18d\ubc84\uc2a4', 'bus', 'bus'], city: ['\uc2dc\uc678\ubc84\uc2a4', 'bus', 'bus'] };
+// \uc904\uc744 \ub204\ub974\uba74 \uc5f4 \uc608\ub9e4: \uc5f4\ucc28\ub294 \ucf54\ub808\uc77c\ud1a1(SRT \uc5f4\ucc28\ub294 SRT), \ubc84\uc2a4\ub294 \ud2f0\uba38\ub2c8GO(\ucef4\ud4e8\ud130\ub294 \uace0\uc18d\ubc84\uc2a4\u00b7\uc2dc\uc678\ubc84\uc2a4 \ub204\ub9ac\uc9d1)
+function rideBooking(kind, x) {
+  const key = kind === 'rail' ? (x.srt ? 'srt' : 'korail') : ENV.mobile ? 'bus' : kind === 'exp' ? 'kobus' : 'txbus';
+  return bookingTargets([kind === 'rail' ? 'rail' : 'bus'], ENV).find(b => b.key === key) || null;
+}
+function schedBox(kind, st) {
+  if (st && st.skip) return null;
+  const [label, icon, tone] = IC_KIND[kind];
+  const head = sub => h('div', { class: 'icsch__t' }, h('span', { class: 'ichub__ic ichub__ic--' + tone, svg: ic(icon, 15) }), h('b', { text: label }), sub ? h('span', { class: 'icsch__pair', text: sub }) : null);
+  const box = h('div', { class: 'icsch', dataset: { kind } });
+  if (!st || st.loading) { box.append(head(''), h('div', { class: 'loading loading--sm' }, h('span', { class: 'spinner spinner--sm' }), `${label} \uc2dc\uac04\ud45c\ub97c \ucc3e\ub294 \uc911\u2026`)); return box; }
+  if (st.err) { box.append(head(''), h('p', { class: 'icsch__msg', text: st.err.msg || `${label} \uc2dc\uac04\ud45c\ub97c \ubc1b\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.` })); return box; }
+  if (!st.v) { box.append(head(''), h('p', { class: 'icsch__msg', text: `\uacc1\uc758 ${kind === 'rail' ? '\uc5ed' : '\ud130\ubbf8\ub110'}\ub07c\ub9ac \ubc14\ub85c \uac00\ub294 ${label}\ub97c \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.` })); return box; }
+  const { from, to, list } = st.v, nx = nextRides(list, new Date(), 4);
+  box.append(head(`${from.name} \u2192 ${to.name}`));
+  if (!nx.list.length) {
+    box.append(h('p', { class: 'icsch__msg', text: `\uc624\ub298 \ub0a8\uc740 ${label}\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.${nx.first ? ` \ub0b4\uc77c \uccab \ud3b8 ${hhmm(nx.first.dep)}${nx.first.what ? ' ' + nx.first.what : ''}.` : ''}` }));
+    return box;
+  }
+  box.append(h('div', { class: 'icsch__rows' }, ...nx.list.map(x => {
+    const b = rideBooking(kind, x);
+    return h('a', { class: 'icrow', href: b ? b.href : null, target: b && b.blank ? '_blank' : null, rel: 'noopener', title: b ? `${b.name}\uc5d0\uc11c \uc608\ub9e4` : null, dataset: { book: b ? b.key : '' },
+      'aria-label': `${hhmm(x.dep)} \ucd9c\ubc1c ${x.what || label}${isFinite(x.arr) ? `, ${hhmm(x.arr)} \ub3c4\ucc29` : ''}${x.fare ? `, ${fmtWon(x.fare)}` : ''}` },
+      h('b', { class: 'icrow__dep num', text: hhmm(x.dep) }),
+      h('span', { class: 'icrow__mid' }, h('span', { class: 'icrow__what', text: x.what || label }),
+        h('small', { class: 'num' }, ...[isFinite(x.arr) ? `${hhmm(x.arr)} \ub3c4\ucc29` : '', icDur(x.waste)].filter(Boolean).flatMap((v, j) => [j ? ' \u00b7 ' : null, h('span', { text: v })]))),
+      h('span', { class: 'icrow__fare num', text: x.fare ? fmtWon(x.fare) : '' }));
+  })), h('p', { class: 'icsch__left', text: `\uc624\ub298 \ub0a8\uc740 ${nx.left}\ud3b8${nx.left > nx.list.length ? ' \u2014 \ub098\uba38\uc9c0\ub294 \uc608\ub9e4 \uc571\uc5d0\uc11c' : ''}` }));
+  return box;
 }
 
 // ===== 13-nav.js =====

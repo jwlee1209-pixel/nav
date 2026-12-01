@@ -249,20 +249,52 @@ function odsayTimetable(id, newFmt = false) {
     [newFmt ? 'WeekList' : 'OrdList']: day(T.ord), SatList: day(T.sat), SunList: day(T.sun) } };
 }
 
-// ODsay 반경 검색(v4.5): 기차역(3)·고속버스터미널(4)·시외버스터미널(6) — 가상의 ‘가온’ 역·터미널을 (x, y) 둘레에 놓는다
+// ODsay 반경 검색(v4.5): 기차역(3)·고속버스터미널(4)·시외버스터미널(6) — 가상의 역·터미널을 (x, y) 둘레에 놓는다.
+// 북위 37도 위(시험 출발지 쪽)는 ‘가온’, 아래(먼 목적지 쪽)는 ‘나래’(번호 +500)
 // 기차역 셋(가장 먼 하나는 버려야), 고속 둘, 시외 하나(같은 것 두 번), 지하철역 하나(버려야)
 function odsayHubs(x, y) {
-  const S = (cls, id, name, dx, dy) => ({ stationClass: cls, stationID: id, stationName: name, x: +(x + dx).toFixed(6), y: +(y + dy).toFixed(6) });
+  const [nm, off] = y >= 37 ? ['가온', 0] : ['나래', 500];
+  const S = (cls, id, name, dx, dy) => ({ stationClass: cls, stationID: id + off, stationName: nm + name, x: +(x + dx).toFixed(6), y: +(y + dy).toFixed(6) });
   return { result: { count: 8, station: [
-    S(3, 3300101, '가온', 0.010, 0.005),
-    S(3, 3300102, '가온남', -0.030, -0.020),
-    S(3, 3300103, '가온북', 0.080, 0.060),
-    S(4, 4000101, '가온고속버스터미널', 0.020, -0.010),
-    S(4, 4000102, '가온센트럴터미널', -0.050, 0.020),
-    S(6, 4100101, '가온시외버스터미널', 0.021, -0.011),
-    S(6, 4100101, '가온시외버스터미널', 0.021, -0.011),
-    S(2, 222, '가온시청', 0.001, 0.001),
+    S(3, 3300101, '', 0.010, 0.005),
+    S(3, 3300102, '남', -0.030, -0.020),
+    S(3, 3300103, '북', 0.080, 0.060),
+    S(4, 4000101, '고속버스터미널', 0.020, -0.010),
+    S(4, 4000102, '센트럴터미널', -0.050, 0.020),
+    S(6, 4100101, '시외버스터미널', 0.021, -0.011),
+    S(6, 4100101, '시외버스터미널', 0.021, -0.011),
+    S(2, 222, '시청', 0.001, 0.001),
   ] } };
 }
+// ODsay 열차 시간표(v4.6, trainServiceTime): 가온역(3300101) → 나래역(3300601)은 열차 없음(-98), 가온역 → 나래남역(3300602)은
+// 05:30부터 22:30까지 30분마다(KTX·무궁화·ITX-새마을 번갈아, 2시간 30분, 시각 꼴은 ‘0530’·‘05:30’ 섞임), 토·일만 다니는 KTX 999(14:40),
+// 매일 SRT 301(15:10, 2시간 25분, 요금 평일 52,600·주말 54,600·공휴일 55,600). 그 밖의 짝은 열차 없음
+function odsayTrainTimes(a, b) {
+  if (!(a === 3300101 && b === 3300602)) return { error: [{ code: '-98', message: '검색 결과가 없습니다.' }] };
+  const kinds = [['KTX', '경부선', '59,800'], ['무궁화', '경부선', '28600'], ['ITX-새마을', '경부선', 42600]];
+  const pad = n => String(n).padStart(2, '0');
+  const station = [];
+  for (let m = 5 * 60 + 30, k = 0; m <= 22 * 60 + 30; m += 30, k++) {
+    const [cls, rail, fare] = kinds[k % 3], dep = m, arr = m + 150;
+    station.push({ railName: rail, trainClass: cls, trainNo: 100 + k, departureTime: k % 2 ? `${pad(Math.floor(dep / 60))}:${pad(dep % 60)}` : `${pad(Math.floor(dep / 60))}${pad(dep % 60)}`,
+      arrivalTime: `${pad(Math.floor(arr / 60) % 24)}:${pad(arr % 60)}`, wasteTime: '02:30', runDay: '매일', fare: { general: fare, special: '', standing: '' } });
+  }
+  station.push({ railName: '경부선', trainClass: 'KTX', trainNo: 999, departureTime: '14:40', arrivalTime: '17:10', wasteTime: '02:30', runDay: '토일', fare: { general: '59,800' } });
+  // SRT(요금은 generalFare 의 평일·주말·공휴일 — 평일 편 fare 없음)
+  station.push({ railName: '경부선', trainClass: 'SRT', trainNo: 301, departureTime: '1510', arrivalTime: '1735', wasteTime: '02:25', runDay: '매일', generalFare: { weekday: '52,600', weekend: '54,600', holiday: '55,600' } });
+  return { result: { count: station.length, startStationID: a, startStationName: '가온', endStationID: b, endStationName: '나래남', station } };
+}
+// ODsay 고속·시외버스 시간표(v4.6, searchInterBusSchedule): 고속(4) 가온고속버스터미널(4000101) → 나래고속버스터미널(4000601)
+// 06:00부터 23:00까지 40분마다(일반·우등·프리미엄 번갈아, 3시간 10분), 시외(6) 가온시외버스터미널 → 나래시외버스터미널은 1시간마다(일반, 3시간 40분)
+function odsayBusTimes(a, b, cls) {
+  const pad = n => String(n).padStart(2, '0'), hhmm = m => `${pad(Math.floor(m / 60))}${pad(m % 60)}`;
+  const schedule = [];
+  if (cls === 4 && a === 4000101 && b === 4000601) {
+    for (let m = 6 * 60, k = 0; m <= 23 * 60; m += 40, k++) schedule.push({ departureTime: hhmm(m), wasteTime: 190, busClass: (k % 3) + 1, fare: [23100, 34000, 44200][k % 3] });
+  } else if (cls === 6 && a === 4100101 && b === 4100601) {
+    for (let m = 6 * 60; m <= 21 * 60; m += 60) schedule.push({ departureTime: hhmm(m), wasteTime: 220, busClass: 1, fare: 21500 });
+  } else return { error: [{ code: '-98', message: '검색 결과가 없습니다.' }] };
+  return { result: { count: schedule.length, stationClass: cls, startStationID: a, endStationID: b, schedule } };
+}
 
-module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs };
+module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes };
