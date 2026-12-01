@@ -73,11 +73,14 @@ function bindUI() {
       if (a === true) { if (S.trip === t && canPass(t)) addPass(t, ll); return; }
       if (a !== 'alt') return;
     }
-    const p0 = { name: '선택한 위치', addr: '주소를 찾는 중…', lat: ll.lat, lon: ll.lng, cat: '' };
+    // 지하철 노선도(v4.3): 누른 곳에 핀을 꽂아 기준점으로 — 카드에 그곳에서 가까운 역, 지도에 고리·점선
+    const tap = !!S.subway;
+    if (tap) setSubPin(ll);
+    const p0 = { name: '선택한 위치', addr: '주소를 찾는 중…', lat: ll.lat, lon: ll.lng, cat: '', tap };
     openPlace(p0);
     try {
       const p = await reversePlace(ll.lng, ll.lat);
-      if (S.place === p0) { S.place = { ...p, name: p.name || '선택한 위치' }; renderSheet(); }
+      if (S.place === p0) { S.place = { ...p, name: p.name || '선택한 위치', tap }; renderSheet(); }
     } catch (e) { /* 이름 없이 둔다 */ }
   };
   MV.onRouteClick = idx => { if (S.screen === 'preview' && S.trip) selectRoute(+idx); };
@@ -137,7 +140,7 @@ function boot() {
       toast('저장된 장소 이름·주소를 한글로 바꿨습니다');
     }).catch(() => { /* 다음에 다시 */ });
   }, 4000);
-  window.__navi = { S, store, MV, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick };
+  window.__navi = { S, store, MV, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

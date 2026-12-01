@@ -84,6 +84,7 @@ function go(screen) {
   $('#app').dataset.screen = screen;
   // 지하철 노선도는 노선도 화면과 거기서 연 장소 카드에서만(다른 화면으로 가면 끈다)
   if (S.subway && screen !== 'subway' && screen !== 'place') { S.subway = false; MV.setSubway(false); }
+  if (screen !== 'place') S.placeBack = null;
   if (screen === 'subway') renderSubbar();
   if (screen !== 'place' && screen !== 'search') { MV.setPlaceMark(null); MV.setHits(null); }
   if (prev === 'trip' && screen !== 'trip') { S.tripView = null; if (screen !== 'preview') { MV.clearRoutes(); MV.setTripMarks(null, [], null); } }
@@ -98,7 +99,11 @@ function go(screen) {
 function back() {
   if (!$('#overlay').hidden) { closeOverlay(); return; }
   if (S.screen === 'guide') { $('#gEnd').click(); return; }
-  if (S.screen === 'place') { if (S.results) go('search'); else if (S.pick && S.trip) go('preview'); else if (S.subway) { go('subway'); refreshSub(true); } else go('home'); return; }
+  if (S.screen === 'place') {
+    if (S.placeBack && S.subway) { const pb = S.placeBack; S.placeBack = null; openPlace(pb, { keepView: true }); return; }      // 역 카드 → 그 역을 고른 장소 카드
+    if (S.results) go('search'); else if (S.pick && S.trip) go('preview'); else if (S.subway) { go('subway'); refreshSub(true); } else go('home');
+    return;
+  }
   if (S.screen === 'subway') { closeSubway(); return; }
   if (S.screen === 'search') { if (S.pick && S.trip && S.pick !== 'home' && S.pick !== 'work') { S.pick = null; go('preview'); } else go('home'); return; }
   if (S.screen === 'preview') { cancelTrip(); return; }
@@ -386,13 +391,18 @@ async function doSearch() {
 }
 
 // ── 장소 카드 ──
-function openPlace(p) {
+// keepView: 지도를 그대로(역 카드에서 뒤로 돌아올 때)
+function openPlace(p, { keepView = false } = {}) {
+  if (p.sub == null) S.placeBack = null;            // 새 장소 카드(역 카드가 아니면) — 역 카드에서 돌아올 곳은 없다
   S.place = p;
   go('place');
-  MV.setPlaceMark(p);
+  MV.setPlaceMark(p.tap && S.subway ? null : p);    // 노선도에서 누른 곳은 빨간 핀이 이미 있다
+  MV.follow = false;
+  if (keepView) return;
+  // 노선도에서 연 장소(누른 곳·내 장소): 그곳과 가까운 역들이 카드에 가리지 않게
+  if (S.subway && p.sub == null) { requestAnimationFrame(() => { measure(); if (S.place === p) subFitAround(p); }); return; }
   // 카드에 가리지 않도록 화면 중심을 살짝 옮긴다(지도 여백 설정은 남기지 않음)
   const offset = innerWidth >= 760 ? [210, 0] : [0, -Math.round((Math.min(innerHeight * 0.45, 360) - 90) / 2)];
-  MV.follow = false;
   MV.map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(MV.map.getZoom(), 15), offset, duration: 600 });
 }
 
@@ -432,6 +442,7 @@ function placeSheet() {
     h('span', { svg: ic('star', 20, fav) }), fav ? '저장됨' : '저장'));
   out.push(acts);
   if (stn != null) out.push(stationTimes(stn));      // 지하철역: 다음 열차(시간표)·실시간은 지도 앱으로(v4.2)
+  else if (S.subway && !pk) out.push(placeStations(p));      // 노선도에서 연 장소: 그곳에서 가까운 역(v4.3)
   if (!pk) {
     out.push(h('div', { class: 'place__more' },
       saved ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnEditSaved', onclick: () => editSaved(p) }, h('span', { svg: ic('edit', 16) }), '이름·메모') : null,

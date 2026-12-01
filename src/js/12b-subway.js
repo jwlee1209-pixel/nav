@@ -1,4 +1,4 @@
-// ───────────────────────── 지하철 노선도 화면(v4.0~v4.2) ─────────────────────────
+// ───────────────────────── 지하철 노선도 화면(v4.0~v4.3) ─────────────────────────
 // 첫 화면 오른쪽 ‘지하철’ 단추 → 지도에 노선·역을 켜고, 아래 목록에 가까운 역(3km 안 6곳)을 거리·걷는 시간과 함께.
 //  · 기준점: 내 위치. 지도를 옮기거나 확대해도 기준점·목록은 그대로 둔다(v4.1 — 예전에는 지도 가운데로 바뀌어
 //    어디서 잰 거리인지 알 수 없었다). 지도의 빈 곳을 누르면 그곳에 빨간 핀을 꽂고 그곳에서 가까운 역을 보여 준다
@@ -8,6 +8,8 @@
 //  · 역(목록·지도·고리)을 누르면 장소 카드(노선 배지, 기준점에서 거리, 여기로 길 안내·걸어서·저장). 핀 기준이면 ‘걸어서’는
 //    핀에서 그 역까지 걷는 길. 뒤로 가면 노선도로, 노선도에서 뒤로 가면 끈다.
 //  · 역 카드 아래에 다음 열차(v4.2, 시간표 — 07i-subtime.js)와 실시간 도착을 볼 지도 앱 단추.
+//  · 지도를 길게 누르면(v4.3) 그곳 장소 카드(주소·여기로 길 안내·저장)와 함께 그곳에서 가까운 역 4곳 — 그곳이 핀 기준점이 된다.
+//    내 장소(집·회사·즐겨찾기) 카드도 그곳에서 가까운 역. 그 목록에서 연 역 카드는 그 장소에서 재고, 뒤로 가면 그 카드로.
 //  · 다른 화면(검색·경로·안내)으로 가면 노선도를 끈다(go).
 const SUBV = { basis: null, list: [], key: '', waitFit: false, pin: null };
 function openSubway() {
@@ -27,17 +29,22 @@ function closeSubway() {
 // 내 위치와 가까운 역(3km 안 셋까지)이 한눈에 보이게
 function subFit() {
   SUBV.waitFit = false;
-  const me = S.me, near = nearStations(me, { n: 3 }).filter(x => x.d <= SUB_NEAR_M);
-  MV.follow = false;
-  if (!near.length) { MV.map.easeTo({ center: [me.lon, me.lat], zoom: Math.max(MV.map.getZoom(), 14), duration: 600 }); return; }
-  MV.fit([[me.lon, me.lat], ...near.map(x => [subSt(x.i)[1], subSt(x.i)[2]])], { duration: 600, padding: subPad() });
+  subFitAround(S.me);
   S.mapMoved = false;
 }
-// 맞출 때 둘레: 위쪽 칸 아래로 고리 위 ‘거리 · 분’, 아래 목록 위로 동그라미 밑 역 이름이 들어갈 만큼
+// c(내 위치·누른 곳·장소)와 가까운 역(3km 안 셋까지)이 한눈에 보이게. 3km 안에 역이 없으면 그곳으로만
+function subFitAround(c) {
+  const near = nearStations(c, { n: 3 }).filter(x => x.d <= SUB_NEAR_M);
+  MV.follow = false;
+  if (!near.length) { MV.map.easeTo({ center: [c.lon, c.lat], zoom: Math.max(MV.map.getZoom(), 14), duration: 600 }); return; }
+  MV.fit([[c.lon, c.lat], ...near.map(x => [subSt(x.i)[1], subSt(x.i)[2]])], { duration: 600, padding: subPad() });
+}
+// 맞출 때 둘레: 위쪽 칸(노선도 칸·검색 칸) 아래로 고리 위 ‘거리 · 분’, 아래 목록 위로 동그라미 밑 역 이름이 들어갈 만큼
 function subPad() {
   const p = MV.overviewPad();
   if (innerWidth >= 760) return { ...p, top: p.top + 24, bottom: p.bottom + 24 };
-  const bar = $('#subbar').getBoundingClientRect().bottom || 70, sh = $('#sheet').offsetHeight || innerHeight * 0.4;
+  const topEl = ['#subbar', '#top'].map(q => $(q)).find(e => e && e.offsetParent);
+  const bar = (topEl && topEl.getBoundingClientRect().bottom) || 70, sh = $('#sheet').offsetHeight || innerHeight * 0.4;
   let top = bar + 44, bottom = sh + 48;
   if (top + bottom > innerHeight - 120) { const k = (innerHeight - 120) / (top + bottom); top *= k; bottom *= k; }
   return { top, bottom, left: 44, right: 44 };
@@ -96,11 +103,44 @@ function lineBadges(i) {
     return h('span', { class: 'lbadge' + (l[1].length > 1 ? ' lbadge--wide' : ''), style: `--c:${l[2]};color:${inkOn(l[2])}`, title: l[0], text: l[1] });
   }));
 }
-function openStation(i) { STT.day = null; openPlace(stationPlace(i)); }      // 역 카드를 새로 열면 시간표 요일은 오늘로
+// 역 카드 열기. 장소 카드(누른 곳·내 장소)에서 열면 뒤로 가기로 그 카드로 돌아간다(S.placeBack — 역 카드에서 다른 역을 열어도 그대로)
+function openStation(i) {
+  const cur = S.screen === 'place' ? S.place : null;
+  S.placeBack = cur ? (cur.sub == null ? cur : S.placeBack || null) : null;
+  STT.day = null;                                   // 역 카드를 새로 열면 시간표 요일은 오늘로
+  openPlace(stationPlace(i));
+}
 // 장소 카드(지하철역): 핀 기준이면 핀에서 잰 거리와 핀에서 걷는 길. 내 위치 기준이면 null
+// 장소 카드의 ‘가까운 지하철역’에서 연 역(v4.3)은 그 장소에서 잰다(누른 곳 · 집 · 가온카페 …)
 function stationFrom() {
-  const b = S.subway ? SUBV.basis : null;
+  if (!S.subway) return null;
+  const pb = S.placeBack;
+  if (pb) {
+    const nm = pb.tap ? '누른 곳' : (pb.label || pb.name || '이곳');
+    return { p: { lat: pb.lat, lon: pb.lon }, me: false, name: nm, origin: { name: pb.tap ? '지도에서 누른 곳' : nm, lat: pb.lat, lon: pb.lon } };
+  }
+  const b = SUBV.basis;
   return b && !b.me ? { ...b, name: subFrom(b), origin: { name: b.auto ? '지도의 핀 위치' : '지도에서 누른 곳', lat: b.p.lat, lon: b.p.lon } } : null;
+}
+// 가까운 역 목록 한 줄: 노선 배지 · 역 이름·노선 · 거리·걸어서 몇 분(누르면 역 카드)
+function subItem(x, from) {
+  return h('li', { class: 'item subitem', tabindex: '0', role: 'button', 'aria-label': `${subName(x.i)}, ${subLinesText(x.i)}, ${from}에서 ${fmtDistStr(x.d)}, 걸어서 약 ${subWalkMin(x.d)}분`,
+    onclick: () => openStation(x.i), onkeydown: e => { if (e.key === 'Enter') openStation(x.i); } },
+    lineBadges(x.i),
+    h('span', { class: 'item__txt' }, h('div', { class: 'item__name', text: subName(x.i) }), h('div', { class: 'item__addr', text: subLinesText(x.i) })),
+    h('span', { class: 'subitem__d num' }, h('b', { text: fmtDistStr(x.d) }), h('small', { text: `걸어서 ${subWalkMin(x.d)}분` })));
+}
+// 노선도에서 연 장소 카드(지도를 길게 누른 곳·내 장소, v4.3): 그곳에서 가까운 역 4곳(3km 안 — 없으면 가장 가까운 한 곳).
+// 지도에도 그곳에서 고리·거리·점선을 그린다(누른 곳은 핀 기준이라 refreshSub 가 이미 그렸다)
+function placeStations(p) {
+  const list = nearStations(p, { n: 4 }), from = p.tap ? '누른 곳' : '이곳';
+  if (!p.tap) MV.setSubNear(list, p);
+  const box = h('section', { class: 'plstations', id: 'plStations', 'aria-label': '가까운 지하철역' },
+    h('div', { class: 'sec-head subhead' }, h('h3', { text: '가까운 지하철역' }),
+      h('span', { class: 'subhead__b' }, h('span', { class: 'muted subbasis' }, p.tap ? h('i', { class: 'subpin', 'aria-hidden': 'true' }) : null, `${from}에서`))));
+  if (list.length === 1 && list[0].d > SUB_NEAR_M) box.append(h('p', { class: 'recline', text: `${from}에서 3km 안에 지하철역이 없습니다. 가장 가까운 역은 ${fmtDistStr(list[0].d)} 떨어져 있습니다.` }));
+  box.append(h('ul', { class: 'list' }, ...list.map(x => subItem(x, from))));
+  return box;
 }
 function renderSubbar() {
   $('#subbar').replaceChildren(h('div', { class: 'plan__row' },
@@ -114,15 +154,7 @@ function subwaySheet() {
       h('span', { class: 'muted subbasis', id: 'subBasis' }, b && !b.me ? h('i', { class: 'subpin', 'aria-hidden': 'true' }) : null, from ? from + '에서' : ''),
       b && !b.me && S.me ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'subToMe', onclick: () => subToMe(true) }, h('span', { svg: ic('locate', 16) }), '내 위치로') : null)));
   if (b && list.length === 1 && list[0].d > SUB_NEAR_M) out.push(h('p', { class: 'recline', text: `${from}에서 3km 안에 지하철역이 없습니다. 가장 가까운 역은 ${fmtDistStr(list[0].d)} 떨어져 있습니다.` }));
-  const ul = h('ul', { class: 'list' });
-  for (const x of list) {
-    ul.append(h('li', { class: 'item subitem', tabindex: '0', role: 'button', 'aria-label': `${subName(x.i)}, ${subLinesText(x.i)}, ${from}에서 ${fmtDistStr(x.d)}, 걸어서 약 ${subWalkMin(x.d)}분`,
-      onclick: () => openStation(x.i), onkeydown: e => { if (e.key === 'Enter') openStation(x.i); } },
-      lineBadges(x.i),
-      h('span', { class: 'item__txt' }, h('div', { class: 'item__name', text: subName(x.i) }), h('div', { class: 'item__addr', text: subLinesText(x.i) })),
-      h('span', { class: 'subitem__d num' }, h('b', { text: fmtDistStr(x.d) }), h('small', { text: `걸어서 ${subWalkMin(x.d)}분` }))));
-  }
-  out.push(ul);
+  out.push(h('ul', { class: 'list' }, ...list.map(x => subItem(x, from))));
   const D = SUBWAY_DATA.date;
   out.push(h('p', { class: 'note', text: `수도권·부산·대구·대전·광주의 도시철도 ${SUBWAY_DATA.lines.length}개 노선입니다. 걷는 시간은 곧은 거리에 돌아가는 길을 더해 어림했습니다. 노선은 역과 역을 곧게 이어 그려 실제 선로와 조금 다릅니다. 자료: 국토교통부 「도시철도 전체노선」(${D.route}) · 국가철도공단 「전체 도시철도역사정보」(${D.stations}).` }));
   return out.filter(Boolean);

@@ -4,6 +4,8 @@
 //  · v4.1: 지도를 옮겨도 기준·목록은 그대로. 빈 곳을 누르면 그곳에 핀(지도는 그대로), 그곳에서 가까운 역(부산 서면)·점선,
 //    역 카드도 핀에서 잰 거리, ‘내 위치로’·오른쪽 ‘내 위치’ 단추로 핀 빼기, 핀에서 걸어서 → 출발지가 누른 곳인 도보 경로
 //  · 위치를 모르면 지도 가운데에 핀 → 위치가 잡히면 내 위치 기준으로
+//  · v4.3: 노선도에서 지도를 길게 누르면 장소 카드 + 그곳에서 가까운 역(그곳이 핀 기준), 카드의 역 → 역 카드(누른 곳에서) → 뒤로 → 그 카드,
+//    내 장소 카드도 ‘이곳에서’, 노선도 밖에서는 예전 카드
 //  · 걸어서 가기 → 도보 경로(노선도 끔), 노선도 닫기, 밤 지도, 320px 화면
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -221,6 +223,82 @@ const gap = (a, b) => Math.hypot((a[0] - b[0]) * 88000, (a[1] - b[1]) * 111000);
   const sub3 = await page.evaluate(() => [window.__navi.S.subway, window.__navi.S.trip.origin]);
   t('걸어서 → 내 위치에서 도보 경로, 노선도는 끔', () => { assert.strictEqual(v3, 'none'); assert.deepStrictEqual(sub3, [false, null]); });
   await page.click('#plan .icon-btn[aria-label="뒤로"]');
+  await page.waitForFunction(() => window.__navi.S.screen === 'home');
+
+  // 10-2. 노선도에서 지도를 길게 누르면(v4.3) 그곳 장소 카드 + 그곳에서 가까운 역, 그곳이 핀 기준점
+  await page.click('#btnSubway');
+  await page.waitForFunction(() => window.__navi.S.screen === 'subway');
+  await page.waitForSelector('.subitem');
+  await page.waitForTimeout(900);
+  const lp = await screenOf(page, TAP2);
+  await page.mouse.click(lp.x, lp.y, { button: 'right' });
+  await page.waitForFunction(() => window.__navi.S.screen === 'place' && document.querySelector('#plStations'), null, { timeout: 5000 });
+  await page.waitForTimeout(900);
+  const P1 = await page.evaluate(() => ({
+    from: document.querySelector('#plStations .subbasis').textContent, pinIcon: !!document.querySelector('#plStations .subpin'),
+    items: [...document.querySelectorAll('#plStations .subitem')].map(x => [x.querySelector('.item__name').textContent, x.querySelector('.subitem__d b').textContent]),
+    acts: [...document.querySelectorAll('.place__acts .btn')].map(b => b.textContent), red: document.querySelectorAll('.pin--tap').length, blue: document.querySelectorAll('.pin--place').length,
+    pin: window.__navi.SUBV.pin && [window.__navi.SUBV.pin.lon, window.__navi.SUBV.pin.lat], sub: window.__navi.S.subway }));
+  t('길게 누르기: 장소 카드(여기로 길 안내·저장) + ‘가까운 지하철역 · 누른 곳에서’ 4곳(종각역부터)', () => {
+    assert.strictEqual(P1.from, '누른 곳에서'); assert(P1.pinIcon);
+    assert.strictEqual(P1.items.length, 4); assert.strictEqual(P1.items[0][0], '종각역');
+    assert(meters(P1.items[0][1]) > 250 && meters(P1.items[0][1]) < 420, P1.items[0][1]);
+    assert.deepStrictEqual(P1.acts.slice(0, 2), ['여기로 길 안내', '저장']);
+    assert(P1.sub);
+  });
+  t('누른 곳에 빨간 핀 하나(파란 장소 핀은 겹쳐 그리지 않음), 그곳이 기준점(1픽셀 안)', () => { assert.deepStrictEqual([P1.red, P1.blue], [1, 0]); assert(gap(P1.pin, TAP2) < 6, JSON.stringify(P1.pin)); });
+  const near10 = await page.evaluate(() => window.__navi.MV.map.getSource('subnear').serialize().data.features);
+  t('지도: 누른 곳에서 종각역까지 점선·가까운 역 고리', () => {
+    const ln = near10.find(f => f.geometry.type === 'LineString');
+    assert(ln && gap(ln.geometry.coordinates[0], P1.pin) < 0.01);
+    assert.strictEqual(near10.filter(f => f.geometry.type === 'Point')[0].properties.name, '종각');
+  });
+  const vis10 = await page.evaluate(ll => { const M = window.__navi.MV.map, r = M.getCanvas().getBoundingClientRect(), sh = document.querySelector('#sheet').getBoundingClientRect().top, top = document.querySelector('#top').getBoundingClientRect().bottom;
+    const on = c => { const p = M.project(c); return r.top + p.y > top && r.top + p.y < sh && p.x > 0 && p.x < r.width; };
+    const st = window.__navi.MV.map.getSource('subnear').serialize().data.features.filter(f => f.geometry.type === 'Point').slice(0, 3).map(f => f.geometry.coordinates);
+    return [on(ll), ...st.map(on)]; }, TAP2);
+  t('지도: 누른 곳과 가까운 역 셋이 카드에 가리지 않게', () => assert.deepStrictEqual(vis10, [true, true, true, true]));
+  await page.screenshot({ path: path.join(OUT, 'subway-5-press.png') });
+  const placeName10 = await page.textContent('.place__name');
+  // 카드의 역 → 역 카드(누른 곳에서 잰 거리) → 뒤로 → 그 장소 카드 → 뒤로 → 노선도(핀 그대로)
+  await page.click('#plStations .subitem >> nth=0');
+  await page.waitForFunction(() => window.__navi.S.screen === 'place' && document.querySelector('.place__name').textContent === '종각역');
+  const metaP = await page.textContent('.place__meta');
+  t('카드의 역 → 역 카드: ‘누른 곳에서 …m · 걸어서 약 …분’', () => assert(/^지하철역 · 누른 곳에서 \d+m · 걸어서 약 \d+분$/.test(metaP), metaP));
+  await page.click('#qClear');
+  await page.waitForFunction(n => window.__navi.S.screen === 'place' && document.querySelector('.place__name').textContent === n && document.querySelector('#plStations'), placeName10, { timeout: 4000 });
+  const back10 = await page.evaluate(() => [document.querySelectorAll('.pin--tap').length, document.querySelectorAll('.pin--place').length]);
+  t('뒤로 → 누른 곳 카드(빨간 핀만)', () => assert.deepStrictEqual(back10, [1, 0]));
+  await page.click('#qClear');
+  await page.waitForFunction(() => window.__navi.S.screen === 'subway');
+  const b10b = await basisOf(page);
+  const L10 = await items(page);
+  t('한 번 더 뒤로 → 노선도, 기준은 누른 곳(종각역부터)', () => { assert.strictEqual(b10b, '누른 곳에서'); assert.strictEqual(L10[0].name, '종각역'); });
+  // 내 장소 카드(노선도에서): ‘이곳에서’ 가까운 역, 그 목록의 역 카드는 그 장소에서 잰다
+  const CAFE = { name: '가온카페', addr: '', lat: F.P.A[1] - 0.0015, lon: F.P.A[0] - 0.0035 };
+  await page.evaluate(p => window.__navi.openPlace(p), CAFE);
+  await page.waitForSelector('#plStations');
+  const C1 = await page.evaluate(() => [document.querySelector('#plStations .subbasis').textContent, document.querySelector('#plStations .subitem .item__name').textContent, document.querySelectorAll('.pin--place').length]);
+  t('내 장소 카드: ‘이곳에서’ 가까운 역(시청역부터), 파란 장소 핀', () => assert.deepStrictEqual(C1, ['이곳에서', '시청역', 1]));
+  await page.click('#plStations .subitem >> nth=0');
+  await page.waitForFunction(() => document.querySelector('.place__name').textContent === '시청역');
+  const metaC = await page.textContent('.place__meta');
+  t('그 목록의 역 카드: ‘가온카페에서 …m’', () => assert(/^지하철역 · 가온카페에서 \d+m · 걸어서 약 \d+분$/.test(metaC), metaC));
+  await page.click('#qClear');
+  await page.waitForFunction(() => document.querySelector('.place__name').textContent === '가온카페');
+  await page.click('#qClear');
+  await page.waitForFunction(() => window.__navi.S.screen === 'subway');
+  await page.click('#subBack');
+  await page.waitForFunction(() => window.__navi.S.screen === 'home');
+  // 노선도를 끈 첫 화면에서 길게 누르면 예전처럼(가까운 역 없음)
+  await page.evaluate(ll => window.__navi.MV.map.jumpTo({ center: ll, zoom: 15, offset: [0, -150] }), TAP2);
+  await page.waitForTimeout(400);
+  const hp = await screenOf(page, TAP2);
+  await page.mouse.click(hp.x, hp.y, { button: 'right' });
+  await page.waitForFunction(() => window.__navi.S.screen === 'place');
+  const H1 = await page.evaluate(() => [!!document.querySelector('#plStations'), document.querySelectorAll('.pin--tap').length, document.querySelectorAll('.pin--place').length]);
+  t('노선도 밖에서 길게 누르기: 예전 장소 카드(가까운 역 없음, 파란 핀)', () => assert.deepStrictEqual(H1, [false, 0, 1]));
+  await page.click('#qClear');
   await page.waitForFunction(() => window.__navi.S.screen === 'home');
 
   // 11. 노선도 닫기

@@ -562,3 +562,6 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .stway__wait--end { font-size: 14px; color: var(--text-3); }
 .stway__more { grid-column: 1 / -1; font-size: 12.5px; color: var(--text-2); }
 .handoff--st { margin-top: 8px; }
+/* 노선도에서 연 장소 카드: 그곳에서 가까운 역(v4.3) */
+.plstations { margin: 14px 0 2px; }
+.plstations .subhead h3 { margin: 0; font-size: 16px; }

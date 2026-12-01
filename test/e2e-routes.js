@@ -323,7 +323,8 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   const v7 = vreq.length;
   await page.click('.chip--work');
   await page.waitForSelector('.favwait');
-  ok(/즐겨찾는 경로 ‘단골길’도 찾는 중/.test(await page.textContent('.favwait')), '보통 3가지를 먼저 보여 주고 이어서: ' + (await page.textContent('.favwait')));
+  // 즐겨찾는 경로는 단골길 → 큰길로 차례로 찾는다. 시험 기계가 바쁘면 읽기 전에 단골길을 이미 끝냈을 수 있어 둘 다 받는다
+  ok(/즐겨찾는 경로 ‘(단골길|큰길로)’도 찾는 중/.test(await page.textContent('.favwait')), '보통 3가지를 먼저 보여 주고 이어서: ' + (await page.textContent('.favwait')));
   await page.waitForFunction(() => { const t = window.__navi.S.trip; return t && !t.loading && t.favWait === null && t.routes.length; }, null, { timeout: 20000 });
   await page.waitForTimeout(300);
   let L7 = await listOf();
