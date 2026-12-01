@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v4.1">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v4.2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -571,6 +571,26 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .subhead__b { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12.5px; }
 .subbasis { display: inline-flex; align-items: center; gap: 4px; }
 .subpin { display: inline-block; width: 11px; height: 14px; background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 44'%3E%3Cpath d='M17 43S3 27 3 16a14 14 0 0 1 28 0c0 11-14 27-14 27z' fill='%23E8453C' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='17' cy='16' r='5.5' fill='%23fff'/%3E%3C/svg%3E"); }
+/* \c5ed  \ce74 \b4dc : \b2e4 \c74c  \c5f4 \cc28 (v4.2) \2014  \b178 \c120 \b9c8 \b2e4  \bb36 \c74c , \bc29 \ba74 \b9c8 \b2e4  \b0a8 \c740  \c2dc \ac04 (\d06c \ac8c )\acfc  \c2dc \ac01 \b7 \d589 \c120 \c9c0 (\c791 \ac8c ) */
+.sttimes { margin: 16px 0 2px; }
+.sttimes__head { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.sttimes__head h3 { margin: 0; font-size: 16px; }
+.sttimes__day { font-size: 12.5px; color: var(--text-3); }
+.sttimes__head .seg { margin-left: auto; padding: 3px; border-radius: 10px; flex-wrap: nowrap; }
+.sttimes__head .seg button { min-height: 30px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
+.sttimes__msg { margin: 0 2px 10px; font-size: 13.5px; color: var(--text-2); }
+.sttimes__btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.stline { padding: 10px 12px 3px; border-radius: 14px; background: var(--surface-2); margin-bottom: 8px; }
+.stline__name { display: flex; align-items: center; gap: 8px; font-size: 14.5px; margin-bottom: 2px; }
+.stline__msg { margin: 4px 0 9px; font-size: 13px; color: var(--text-3); }
+.stway { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; padding: 7px 0 8px; border-top: 1px solid var(--line); }
+.stline__name + .stway { border-top: 0; }
+.stway__name { font-weight: 700; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stway__wait { font-weight: 800; font-size: 16px; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stway__wait--now { color: var(--danger); }
+.stway__wait--end { font-size: 14px; color: var(--text-3); }
+.stway__more { grid-column: 1 / -1; font-size: 12.5px; color: var(--text-2); }
+.handoff--st { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -704,7 +724,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '4.1';
+const APP_VERSION = '4.2';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -3875,6 +3895,205 @@ function stationPlace(i) {
   return { name: subName(i), cat: '\uc9c0\ud558\ucca0\uc5ed', addr: subLinesText(i), lat: s[2], lon: s[1], sub: i };
 }
 
+// ===== 07i-subtime.js =====
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc9c0\ud558\ucca0 \uc5f4\ucc28 \uc2dc\uac04(v4.2) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \ub178\uc120\ub3c4\uc5d0\uc11c \uc5f0 \uc5ed \uce74\ub4dc\uc5d0 \ub178\uc120\u00b7\ubc29\uba74\ub9c8\ub2e4 \ub2e4\uc74c \uc5f4\ucc28\ub97c \uc2dc\uac04\ud45c\ub85c \ubcf4\uc5ec \uc900\ub2e4(\uc2e4\uc2dc\uac04\uc774 \uc544\ub2c8\ub2e4).
+//  \u00b7 \uc65c \uc2dc\uac04\ud45c\uc778\uac00: \uc11c\uc6b8\uc2dc \uc2e4\uc2dc\uac04 \ub3c4\ucc29 API(swopenAPI.seoul.go.kr)\ub294 http \uc804\uc6a9\uc774\uace0 CORS \uba38\ub9ac\uae00\uc774 \uc5c6\uc5b4 \uc774 \uc571(https)\uc5d0\uc11c
+//    \ubc14\ub85c \ubd80\ub97c \uc218 \uc5c6\ub2e4(\uc911\uacc4 \uc11c\ubc84\uac00 \uc788\uc5b4\uc57c \ud55c\ub2e4). \ubd80\uc0b0\u00b7\ub300\uad6c\u00b7\ub300\uc804\u00b7\uad11\uc8fc\ub294 \uc2e4\uc2dc\uac04 \uc790\ub8cc\uac00 \uacf5\uac1c\ub418\uc5b4 \uc788\uc9c0 \uc54a\ub2e4.
+//    \uadf8\ub798\uc11c ODsay \ud0a4(\ub300\uc911\uad50\ud1b5 \uae38\ucc3e\uae30\uc640 \uac19\uc740 \ud0a4)\ub85c \uc2dc\uac04\ud45c\ub97c \ubc1b\uace0, \uc2e4\uc2dc\uac04\uc740 \uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\uc758 \uc5ed \ud654\uba74\uc73c\ub85c \ub118\uae34\ub2e4.
+//  \u00b7 \uc694\uccad: pointSearch(\uc5ed \uc790\ub9ac \ub458\ub808 600m\uc758 \uc9c0\ud558\ucca0\uc5ed \u2192 \ub178\uc120\ubcc4 ODsay \uc5ed \ubc88\ud638. \uc774\ub984\uc774 \uac19\uc740 \uc5ed\ub9cc, \uc5c6\uc73c\uba74 200m \uc548)
+//    \u2192 subwayTimeTable(\uc5ed \ubc88\ud638, \uae09\ud589 \ud3ec\ud568). \ubabb \ubc1b\uac70\ub098 \uc77d\uc9c0 \ubabb\ud558\uba74 \uc0c8 \ud615\uc2dd searchSubwaySchedule \ub85c \ud55c \ubc88 \ub354.
+//  \u00b7 \uc2dc\uac04\ud45c: \ud3c9\uc77c(OrdList \u2014 \uc0c8 \ud615\uc2dd\uc740 WeekList)\u00b7\ud1a0\uc694\uc77c(SatList)\u00b7\ud734\uc77c(SunList) \u00d7 \ubc29\uba74 up/down \u00d7 \uc2dc(Idx 5~25 \u2014 24\u00b725 \ub294 \ubc24 0\u00b71\uc2dc)\ub9c8\ub2e4
+//    \u201834(\uc131\uc218) 52(\uc131\uc218)\u2019 \uaf34(\ubd84(\ud589\uc120\uc9c0)). \uae09\ud589\uc740 expList, \ud2b9\uae09\uc740 expSPList.
+//  \u00b7 \uc624\ub298\uc774 \ud3c9\uc77c\u00b7\ud1a0\uc694\uc77c\u00b7\ud734\uc77c \uc911 \ubb34\uc5c7\uc778\uc9c0: \uc0c8\ubcbd 3\uc2dc \uc804\uc740 \uc804\ub0a0 \uc6b4\ud589(\uc2dc\uac04\ud45c\uc758 24\u00b725\uc2dc)\uc73c\ub85c \ubcf8\ub2e4. \ud734\uc77c\uc740 \uc77c\uc694\uc77c\uacfc \ub0a0\uc9dc\uac00 \uc815\ud574\uc9c4 \uacf5\ud734\uc77c,
+//    2026~2027\ub144\uc758 \uc124\u00b7\ucd94\uc11d\u00b7\ubd80\ucc98\ub2d8\uc624\uc2e0\ub0a0\u00b7\ub300\uccb4\uacf5\ud734\uc77c\u00b7\uc120\uac70\uc77c. \uadf8 \ubc16\uc758 \ub0a0(\uc784\uc2dc\uacf5\ud734\uc77c, 2028\ub144\ubd80\ud130\uc758 \uc74c\ub825 \uacf5\ud734\uc77c)\uc740 \uc5ed \uce74\ub4dc\uc5d0\uc11c \u2018\ud734\uc77c\u2019\uc744 \uace0\ub978\ub2e4.
+//  \u00b7 \ubc1b\uc544 \ub454 \uac83: \uc5ed \ubc88\ud638\ub294 30\uc77c, \uc2dc\uac04\ud45c\ub294 7\uc77c \uc774 \uae30\uae30\uc5d0(localStorage \u2018gilnavi.subtt\u2019 \u2014 \uc2dc\uac04\ud45c 24\uac1c\u00b7\uc5ed 200\uacf3\uae4c\uc9c0, \uc571 \ubc31\uc5c5\uc5d0\ub294 \ub123\uc9c0 \uc54a\uc74c).
+const DAY_KO = { ord: '\ud3c9\uc77c', sat: '\ud1a0\uc694\uc77c', sun: '\ud734\uc77c' };
+// \ub0a0\uc9dc\uac00 \ud574\ub9c8\ub2e4 \uac19\uc740 \uacf5\ud734\uc77c(\uc2e0\uc815\u00b7\uc0bc\uc77c\uc808\u00b7\uc5b4\ub9b0\uc774\ub0a0\u00b7\ud604\ucda9\uc77c\u00b7\uad11\ubcf5\uc808\u00b7\uac1c\ucc9c\uc808\u00b7\ud55c\uae00\ub0a0\u00b7\uc131\ud0c4\uc808)
+const KR_FIXED_HOLI = ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'];
+// \ud574\ub9c8\ub2e4 \ub2e4\ub978 \uacf5\ud734\uc77c: \uc124\u00b7\ucd94\uc11d \uc5f0\ud734, \ubd80\ucc98\ub2d8\uc624\uc2e0\ub0a0, \ub300\uccb4\uacf5\ud734\uc77c, \uc120\uac70\uc77c
+const KR_HOLI = new Set([
+  '2026-02-16', '2026-02-17', '2026-02-18', '2026-03-02', '2026-05-24', '2026-05-25', '2026-06-03', '2026-08-17',
+  '2026-09-24', '2026-09-25', '2026-09-26', '2026-10-05',
+  '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-05-13', '2027-08-16', '2027-09-14', '2027-09-15', '2027-09-16',
+  '2027-10-04', '2027-10-11', '2027-12-27',
+]);
+const ymdOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// \uadf8\ub0a0 \uc6b4\ud589 \uc2dc\uac04\ud45c: 'ord' \ud3c9\uc77c \u00b7 'sat' \ud1a0\uc694\uc77c \u00b7 'sun' \uc77c\uc694\uc77c\u00b7\uacf5\ud734\uc77c
+function dayKindOf(d) {
+  const s = ymdOf(d);
+  if (d.getDay() === 0 || KR_HOLI.has(s) || KR_FIXED_HOLI.includes(s.slice(5))) return 'sun';
+  return d.getDay() === 6 ? 'sat' : 'ord';
+}
+// \uc9c0\uae08 \uc6b4\ud589\uc77c\uacfc \uadf8\ub0a0 0\uc2dc\ubd80\ud130 \uc7b0 \ubd84(\uc0c8\ubcbd 3\uc2dc \uc804\uc740 \uc804\ub0a0 \uc6b4\ud589 \u2014 0\uc2dc 30\ubd84\uc774\uba74 24\u00d760+30)
+function serviceNow(now = new Date()) {
+  const H = now.getHours(), late = H < 3;
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (late ? 1 : 0));
+  const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+  return { day, kind: dayKindOf(day), nextKind: dayKindOf(next), min: (late ? H + 24 : H) * 60 + now.getMinutes() + now.getSeconds() / 60 };
+}
+
+// \ud55c \uc2dc\uac04 \uce78\uc758 \uae00 \u201834(\uc131\uc218) 52(\uc131\uc218)\u2019 \u2192 [[\ubd84, \ud589\uc120\uc9c0], \u2026](\ubd84\uc740 \uc6b4\ud589\uc77c 0\uc2dc\ubd80\ud130). \u201805:34(\uc131\uc218)\u2019 \uaf34\ub3c4 \uc77d\ub294\ub2e4
+function parseTtList(s, hour) {
+  const out = [];
+  String(s || '').replace(/(?:(\d{1,2}):)?(\d{1,2})\s*\(([^)]*)\)/g, (_, hh, mm, dest) => {
+    let H = hh != null ? +hh : +hour;
+    if (H < 4) H += 24;                            // \ubc24 0~3\uc2dc(\u201800:10\u2019\u00b7Idx 0)\ub294 \uc6b4\ud589\uc77c\uc758 24\uc2dc\ub300
+    if (isFinite(H) && +mm < 60) out.push([H * 60 + +mm, dest.trim()]);
+    return '';
+  });
+  return out;
+}
+// \uc2dc\uac04\ud45c \uc751\ub2f5\uc758 result \u2192 { id, name, type, lane, upWay, downWay, ord|sat|sun: { up: [[\ubd84, \ud589\uc120\uc9c0, 0 \ubcf4\ud1b5\u00b71 \uae09\ud589\u00b72 \ud2b9\uae09], \u2026], down } }
+// \uc5f4\ucc28\uac00 \ud558\ub098\ub3c4 \uc5c6\uc73c\uba74 null
+function parseTimetable(r) {
+  if (!r || typeof r !== 'object') return null;
+  const dir = node => {
+    const seen = new Map();
+    for (const t of (node && Array.isArray(node.time) ? node.time : [])) {
+      for (const [k, kind] of [['list', 0], ['expList', 1], ['expSPList', 2]]) {
+        for (const [m, dest] of parseTtList(t[k], t.Idx)) {
+          const key = m + '|' + dest;
+          if (!seen.has(key) || seen.get(key)[2] < kind) seen.set(key, [m, dest, kind]);     // \uac19\uc740 \uc5f4\ucc28\uac00 \ub450 \ubc88 \ub098\uc624\uba74 \uae09\ud589 \ucabd
+        }
+      }
+    }
+    return [...seen.values()].sort((a, b) => a[0] - b[0]);
+  };
+  const day = node => (node ? { up: dir(node.up), down: dir(node.down) } : { up: [], down: [] });
+  const tt = { id: +r.stationID, name: String(r.stationName || ''), type: +r.type, lane: String(r.laneName || ''),
+    upWay: String(r.upWay || '').trim(), downWay: String(r.downWay || '').trim(),
+    ord: day(r.OrdList || r.WeekList), sat: day(r.SatList), sun: day(r.SunList) };
+  const n = ['ord', 'sat', 'sun'].reduce((s, k) => s + tt[k].up.length + tt[k].down.length, 0);
+  return n ? tt : null;
+}
+// \uc9c0\uae08(\uc6b4\ud589\uc77c \ubd84) \ub4a4 \uc5f4\ucc28 n \uac1c \u2014 \uadf8 \ubd84 \uc548\uc758 \uc5f4\ucc28\ub294 \uc544\uc9c1 \ub0a8\uc740 \uac83\uc73c\ub85c
+const nextTrains = (list, min, n = 3) => (list || []).filter(x => x[0] + 1 > min).slice(0, n);
+// \ub0a8\uc740 \uc2dc\uac04 \u2018\uace7 \ub3c4\ucc29\u2019\u00b7\u20183\ubd84 \ub4a4\u2019\u00b7\u20181\uc2dc\uac04 5\ubd84 \ub4a4\u2019
+function waitText(t, min) {
+  const d = Math.floor(t - min);
+  if (d < 1) return '\uace7 \ub3c4\ucc29';
+  return d < 60 ? `${d}\ubd84 \ub4a4` : `${Math.floor(d / 60)}\uc2dc\uac04${d % 60 ? ` ${d % 60}\ubd84` : ''} \ub4a4`;
+}
+// \uc6b4\ud589\uc77c \ubd84 \u2192 \u201814:27\u2019(24\uc2dc \ub118\uc73c\uba74 \u201800:10\u2019)
+const hhmm = m => { const v = Math.round(m) % 1440; return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
+// \ubc29\uba74 \uc774\ub984: ODsay \uc758 upWay\u00b7downWay(\u2018\uc131\uc218 \ubc29\uba74\u2019 \ub4f1). \ube44\uc5c8\uc73c\uba74 \uc0c1\ud589\u00b7\ud558\ud589
+function wayLabel(s, w) {
+  const v = String(s || '').trim();
+  if (!v) return w === 'up' ? '\uc0c1\ud589' : '\ud558\ud589';
+  return /(\ubc29\uba74|\ubc29\ud5a5|\uc21c\ud658|\ud589)$/.test(v) ? v.replace(/\ubc29\uba74$/, ' \ubc29\uba74').replace(/\s{2,}/g, ' ') : v + ' \ubc29\uba74';
+}
+
+// ODsay \ub178\uc120 \ubc88\ud638(subwayCode\u00b7type) \u2192 \uc774 \uc571 \ub178\uc120 \uc774\ub984
+const OD_LINE = {
+  1: '1\ud638\uc120', 2: '2\ud638\uc120', 3: '3\ud638\uc120', 4: '4\ud638\uc120', 5: '5\ud638\uc120', 6: '6\ud638\uc120', 7: '7\ud638\uc120', 8: '8\ud638\uc120', 9: '9\ud638\uc120',
+  21: '\uc778\ucc9c1\ud638\uc120', 22: '\uc778\ucc9c2\ud638\uc120', 31: '\ub300\uc804 1\ud638\uc120', 41: '\ub300\uad6c 1\ud638\uc120', 42: '\ub300\uad6c 2\ud638\uc120', 43: '\ub300\uad6c 3\ud638\uc120', 51: '\uad11\uc8fc 1\ud638\uc120',
+  71: '\ubd80\uc0b0 1\ud638\uc120', 72: '\ubd80\uc0b0 2\ud638\uc120', 73: '\ubd80\uc0b0 3\ud638\uc120', 74: '\ubd80\uc0b0 4\ud638\uc120', 78: '\ub3d9\ud574\uc120', 79: '\ubd80\uc0b0\uae40\ud574\uacbd\uc804\ucca0',
+  100: '\uc218\uc778\ubd84\ub2f9\uc120', 101: '\uacf5\ud56d\ucca0\ub3c4', 102: '\uc778\ucc9c\uacf5\ud56d \uc790\uae30\ubd80\uc0c1', 104: '\uacbd\uc758\uc911\uc559\uc120', 107: '\uc5d0\ubc84\ub77c\uc778', 108: '\uacbd\ucd98\uc120', 109: '\uc2e0\ubd84\ub2f9\uc120',
+  110: '\uc758\uc815\ubd80\uacbd\uc804\ucca0', 112: '\uacbd\uac15\uc120', 113: '\uc6b0\uc774\uc2e0\uc124\uc120', 114: '\uc11c\ud574\uc120', 115: '\uae40\ud3ec\uace8\ub4dc\ub77c\uc778', 116: '\uc218\uc778\ubd84\ub2f9\uc120', 117: '\uc2e0\ub9bc\uc120',
+};
+const odSquash = s => String(s || '').replace(/[\s.\u00b7]/g, '');
+// \ub178\uc120 \ubc88\ud638\u00b7\uc774\ub984\uc73c\ub85c \uc774 \uc571 \ub178\uc120(SUBWAY_DATA.lines)\uc758 \ucc28\ub840. \ubaa8\ub974\uba74 -1
+function odLineIdx(type, laneName) {
+  const L = SUBWAY_DATA.lines, nm = OD_LINE[+type];
+  let li = nm ? L.findIndex(l => l[0] === nm) : -1;
+  if (li < 0 && laneName) { const s = odSquash(lineShort(laneName)); li = L.findIndex(l => odSquash(l[0]) === s); }
+  return li;
+}
+// \uc5ed \uc774\ub984 \uacac\uc8fc\uae30: \uad04\ud638\u00b7\u2018\uc5ed\u2019\u00b7\ub744\uc5b4\uc4f0\uae30\ub97c \ube80\ub2e4(\u2018\ucd1d\uc2e0\ub300\uc785\uad6c(\uc774\uc218)\u2019 \u2192 \u2018\ucd1d\uc2e0\ub300\uc785\uad6c\u2019, \u2018\uc11c\uc6b8\uc5ed\u2019 \u2192 \u2018\uc11c\uc6b8\u2019)
+const stKey = n => odSquash(String(n || '').replace(/\(.*?\)/g, '').replace(/\uc5ed$/, ''));
+// pointSearch \uacb0\uacfc \u2192 \uc5ed i \uc758 \ub178\uc120\ubcc4 ODsay \uc5ed [{ id, type, lane, li, d }] \u2014 \uc774\ub984\uc774 \uac19\uc740 \uac83(\uc5c6\uc73c\uba74 200m \uc548), \ub178\uc120\ub9c8\ub2e4 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uac83,
+// \uc774 \uc5ed\uc758 \ub178\uc120 \ucc28\ub840\ub300\ub85c
+function pickOdStations(list, i) {
+  const s = subSt(i), key = stKey(s[0]);
+  const subs = (Array.isArray(list) ? list : []).filter(x => x && +x.stationClass === 2 && x.stationID != null)
+    .map(x => ({ id: +x.stationID, type: +x.type, lane: String(x.laneName || ''), name: String(x.stationName || ''), d: hav([s[1], s[2]], [+x.x, +x.y]) }))
+    .filter(x => isFinite(x.d));
+  let pick = subs.filter(x => stKey(x.name) === key);
+  if (!pick.length) pick = subs.filter(x => x.d <= 200);
+  const by = new Map();
+  for (const x of pick) { const k = x.type || x.lane; if (!by.has(k) || x.d < by.get(k).d) by.set(k, x); }
+  const order = li => { const k = s[3].indexOf(li); return k < 0 ? 99 : k; };
+  return [...by.values()].map(x => ({ id: x.id, type: x.type, lane: x.lane, li: odLineIdx(x.type, x.lane), d: Math.round(x.d) }))
+    .sort((a, b) => order(a.li) - order(b.li) || a.d - b.d);
+}
+
+// \uc2e4\uc2dc\uac04 \ub3c4\ucc29\uc740 \uc9c0\ub3c4 \uc571\uc758 \uc5ed \ud654\uba74\uc73c\ub85c: \uce74\uce74\uc624\ub9f5 \uac80\uc0c9(\uc571\uc740 \uc5ed \uc790\ub9ac \uac00\uae4c\uc774\uc5d0\uc11c), \ub124\uc774\ubc84 \uc9c0\ub3c4 \uac80\uc0c9.
+// \uc218\ub3c4\uad8c \ubc16\uc740 \u2018\ubd80\uc0b0 \uc11c\uba74\uc5ed\u2019\ucc98\ub7fc \ub3c4\uc2dc \uc774\ub984\uc744 \ubd99\uc5ec \ucc3e\ub294\ub2e4
+function stationLinks(i, appUrl = 'https://jwlee1209-pixel.github.io/nav/') {
+  const s = subSt(i), region = subLine(s[3][0])[3];
+  const q = (region === '\uc218\ub3c4\uad8c' ? '' : region + ' ') + subName(i), Q = encodeURIComponent(q), A = encodeURIComponent(appUrl);
+  const p = `${s[2].toFixed(6)},${s[1].toFixed(6)}`;
+  const kakaoWeb = `https://map.kakao.com/link/search/${Q}`;
+  return {
+    q, kakaoWeb,
+    kakaoApp: `kakaomap://search?q=${Q}&p=${p}`,
+    kakaoIntent: `intent://search?q=${Q}&p=${p}#Intent;scheme=kakaomap;package=net.daum.android.map;S.browser_fallback_url=${encodeURIComponent(kakaoWeb)};end`,
+    naverWeb: `https://map.naver.com/p/search/${Q}`,
+    naverApp: `nmap://search?query=${Q}&appname=${A}`,
+    naverIntent: `intent://search?query=${Q}&appname=${A}#Intent;scheme=nmap;package=com.nhn.android.nmap;end`,
+    naverStore: 'https://apps.apple.com/kr/app/id311867728',
+  };
+}
+
+// \u2500\u2500 ODsay \uc5d0\uc11c \ubc1b\uae30(\uc774 \uae30\uae30\uc5d0 \ubc1b\uc544 \ub454\ub2e4) \u2500\u2500
+const SUBTT_KEY = 'gilnavi.subtt', TT_DAY = 864e5;
+function ttStore() {
+  try { const j = JSON.parse(localStorage.getItem(SUBTT_KEY) || 'null'); if (j && j.v === 1 && j.st && j.tt) return j; } catch (e) { /* \uc0c8\ub85c */ }
+  return { v: 1, st: {}, tt: {} };
+}
+function ttSave(c) {
+  const keep = (o, n) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1].t - a[1].t).slice(0, n));
+  c.tt = keep(c.tt, 24); c.st = keep(c.st, 200);
+  try { localStorage.setItem(SUBTT_KEY, JSON.stringify(c)); } catch (e) { /* \uaf49 \ucc28\uba74 \ub450\uc9c0 \uc54a\ub294\ub2e4 */ }
+}
+async function odGet(api, params, signal) {
+  const key = odKey();
+  if (!key) throw Object.assign(new Error('no-key'), { kind: 'key', msg: 'ODsay \ud0a4\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.' });
+  const qs = Object.entries({ lang: 0, ...params }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  let j;
+  try { j = await fetchJSON(`${ODSAY}${api}?${qs}&apiKey=${encodeURIComponent(key)}`, { timeout: 12000, signal }); }
+  catch (e) {
+    if (signal && signal.aborted) throw e;
+    if (e.data && e.data.error) throw Object.assign(new Error('odsay'), odsayErr(e.data));
+    throw Object.assign(new Error('net'), { kind: 'net', msg: 'ODsay \uc11c\ubc84\uc5d0 \uc5f0\uacb0\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc778\ud130\ub137 \uc5f0\uacb0\uacfc \uc124\uc815 \u2192 \ub300\uc911\uad50\ud1b5\uc758 \ud0a4\u00b7\ub4f1\ub85d \uc8fc\uc18c\ub97c \ud655\uc778\ud558\uc138\uc694.' });
+  }
+  if (j && j.error) throw Object.assign(new Error('odsay'), odsayErr(j));
+  return j;
+}
+// \uc5ed i \u2192 \ub178\uc120\ubcc4 ODsay \uc5ed \ubc88\ud638(30\uc77c \ubc1b\uc544 \ub460)
+async function odStationsOf(i, signal) {
+  const hit = ttStore().st[i];
+  if (hit && Date.now() - hit.t < 30 * TT_DAY && Array.isArray(hit.v)) return hit.v;
+  const s = subSt(i);
+  const j = await odGet('pointSearch', { x: s[1].toFixed(6), y: s[2].toFixed(6), radius: 600, stationClass: 2 }, signal);
+  const v = pickOdStations(j && j.result && j.result.station, i);
+  const c = ttStore(); c.st[i] = { t: Date.now(), v }; ttSave(c);
+  return v;
+}
+// ODsay \uc5ed \ubc88\ud638 \u2192 \uc2dc\uac04\ud45c(7\uc77c \ubc1b\uc544 \ub460). \uc608\uc804 \ud615\uc2dd\uc73c\ub85c \ubabb \uc77d\uc73c\uba74 \uc0c8 \ud615\uc2dd\uc73c\ub85c
+async function odTimetable(id, signal) {
+  const hit = ttStore().tt[id];
+  if (hit && Date.now() - hit.t < 7 * TT_DAY && hit.v) return hit.v;
+  let v = null, err = null;
+  for (const api of ['subwayTimeTable', 'searchSubwaySchedule']) {
+    try { v = parseTimetable((await odGet(api, { stationID: id, showExpressTime: 1 }, signal) || {}).result); }
+    catch (e) { if ((signal && signal.aborted) || e.kind === 'key' || e.kind === 'quota' || e.kind === 'net') throw e; err = e; }
+    if (v) break;
+  }
+  if (!v) throw err || Object.assign(new Error('none'), { kind: 'none', msg: '\uc2dc\uac04\ud45c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.' });
+  const c = ttStore(); c.tt[id] = { t: Date.now(), v }; ttSave(c);
+  return v;
+}
+// \uc5ed i \uc758 \ub178\uc120\ubcc4 \uc2dc\uac04\ud45c [{ id, li, lane, tt } \ub610\ub294 { \u2026, err }]. \ud0a4\u00b7\ud638\ucd9c \uc218\u00b7\uc5f0\uacb0 \ubb38\uc81c\ub294 \ud1b5\uc9f8\ub85c \uc624\ub958
+async function stationTimetables(i, signal) {
+  const ids = await odStationsOf(i, signal);
+  return Promise.all(ids.map(async x => {
+    try { return { ...x, tt: await odTimetable(x.id, signal) }; }
+    catch (e) { if ((signal && signal.aborted) || e.kind === 'key' || e.kind === 'quota' || e.kind === 'net') throw e; return { ...x, err: e }; }
+  }));
+}
+
 // ===== 08-voice.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc74c\uc131 \uc548\ub0b4(\ube0c\ub77c\uc6b0\uc800 \ub0b4\uc7a5 \uc74c\uc131) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const Voice = {
@@ -4965,6 +5184,7 @@ function placeSheet() {
     onclick: e => { const on = toggleFav(p); e.currentTarget.replaceChildren(h('span', { svg: ic('star', 20, on) }), on ? '\uc800\uc7a5\ub428' : '\uc800\uc7a5'); toast(on ? '\uc990\uaca8\ucc3e\uae30\uc5d0 \ub123\uc5c8\uc2b5\ub2c8\ub2e4' : '\uc990\uaca8\ucc3e\uae30\uc5d0\uc11c \ube90\uc2b5\ub2c8\ub2e4'); refreshPts(); } },
     h('span', { svg: ic('star', 20, fav) }), fav ? '\uc800\uc7a5\ub428' : '\uc800\uc7a5'));
   out.push(acts);
+  if (stn != null) out.push(stationTimes(stn));      // \uc9c0\ud558\ucca0\uc5ed: \ub2e4\uc74c \uc5f4\ucc28(\uc2dc\uac04\ud45c)\u00b7\uc2e4\uc2dc\uac04\uc740 \uc9c0\ub3c4 \uc571\uc73c\ub85c(v4.2)
   if (!pk) {
     out.push(h('div', { class: 'place__more' },
       saved ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnEditSaved', onclick: () => editSaved(p) }, h('span', { svg: ic('edit', 16) }), '\uc774\ub984\u00b7\uba54\ubaa8') : null,
@@ -5654,7 +5874,7 @@ function transitSheet(t) {
 }
 
 // ===== 12b-subway.js =====
-// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc9c0\ud558\ucca0 \ub178\uc120\ub3c4 \ud654\uba74(v4.0, v4.1) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc9c0\ud558\ucca0 \ub178\uc120\ub3c4 \ud654\uba74(v4.0~v4.2) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 // \uccab \ud654\uba74 \uc624\ub978\ucabd \u2018\uc9c0\ud558\ucca0\u2019 \ub2e8\ucd94 \u2192 \uc9c0\ub3c4\uc5d0 \ub178\uc120\u00b7\uc5ed\uc744 \ucf1c\uace0, \uc544\ub798 \ubaa9\ub85d\uc5d0 \uac00\uae4c\uc6b4 \uc5ed(3km \uc548 6\uacf3)\uc744 \uac70\ub9ac\u00b7\uac77\ub294 \uc2dc\uac04\uacfc \ud568\uaed8.
 //  \u00b7 \uae30\uc900\uc810: \ub0b4 \uc704\uce58. \uc9c0\ub3c4\ub97c \uc62e\uae30\uac70\ub098 \ud655\ub300\ud574\ub3c4 \uae30\uc900\uc810\u00b7\ubaa9\ub85d\uc740 \uadf8\ub300\ub85c \ub454\ub2e4(v4.1 \u2014 \uc608\uc804\uc5d0\ub294 \uc9c0\ub3c4 \uac00\uc6b4\ub370\ub85c \ubc14\ub00c\uc5b4
 //    \uc5b4\ub514\uc11c \uc7b0 \uac70\ub9ac\uc778\uc9c0 \uc54c \uc218 \uc5c6\uc5c8\ub2e4). \uc9c0\ub3c4\uc758 \ube48 \uacf3\uc744 \ub204\ub974\uba74 \uadf8\uacf3\uc5d0 \ube68\uac04 \ud540\uc744 \uaf42\uace0 \uadf8\uacf3\uc5d0\uc11c \uac00\uae4c\uc6b4 \uc5ed\uc744 \ubcf4\uc5ec \uc900\ub2e4
@@ -5663,6 +5883,7 @@ function transitSheet(t) {
 //  \u00b7 \uc9c0\ub3c4: \uac00\uae4c\uc6b4 \uc5ed\uc5d0 \uace0\ub9ac\uc640 \uc5ed \uc774\ub984\u00b7\u2018350m \u00b7 5\ubd84\u2019, \uae30\uc900\uc810\uc5d0\uc11c \uac00\uc7a5 \uac00\uae4c\uc6b4 \uc5ed\uae4c\uc9c0 \uc810\uc120.
 //  \u00b7 \uc5ed(\ubaa9\ub85d\u00b7\uc9c0\ub3c4\u00b7\uace0\ub9ac)\uc744 \ub204\ub974\uba74 \uc7a5\uc18c \uce74\ub4dc(\ub178\uc120 \ubc30\uc9c0, \uae30\uc900\uc810\uc5d0\uc11c \uac70\ub9ac, \uc5ec\uae30\ub85c \uae38 \uc548\ub0b4\u00b7\uac78\uc5b4\uc11c\u00b7\uc800\uc7a5). \ud540 \uae30\uc900\uc774\uba74 \u2018\uac78\uc5b4\uc11c\u2019\ub294
 //    \ud540\uc5d0\uc11c \uadf8 \uc5ed\uae4c\uc9c0 \uac77\ub294 \uae38. \ub4a4\ub85c \uac00\uba74 \ub178\uc120\ub3c4\ub85c, \ub178\uc120\ub3c4\uc5d0\uc11c \ub4a4\ub85c \uac00\uba74 \ub048\ub2e4.
+//  \u00b7 \uc5ed \uce74\ub4dc \uc544\ub798\uc5d0 \ub2e4\uc74c \uc5f4\ucc28(v4.2, \uc2dc\uac04\ud45c \u2014 07i-subtime.js)\uc640 \uc2e4\uc2dc\uac04 \ub3c4\ucc29\uc744 \ubcfc \uc9c0\ub3c4 \uc571 \ub2e8\ucd94.
 //  \u00b7 \ub2e4\ub978 \ud654\uba74(\uac80\uc0c9\u00b7\uacbd\ub85c\u00b7\uc548\ub0b4)\uc73c\ub85c \uac00\uba74 \ub178\uc120\ub3c4\ub97c \ub048\ub2e4(go).
 const SUBV = { basis: null, list: [], key: '', waitFit: false, pin: null };
 function openSubway() {
@@ -5751,7 +5972,7 @@ function lineBadges(i) {
     return h('span', { class: 'lbadge' + (l[1].length > 1 ? ' lbadge--wide' : ''), style: `--c:${l[2]};color:${inkOn(l[2])}`, title: l[0], text: l[1] });
   }));
 }
-function openStation(i) { openPlace(stationPlace(i)); }
+function openStation(i) { STT.day = null; openPlace(stationPlace(i)); }      // \uc5ed \uce74\ub4dc\ub97c \uc0c8\ub85c \uc5f4\uba74 \uc2dc\uac04\ud45c \uc694\uc77c\uc740 \uc624\ub298\ub85c
 // \uc7a5\uc18c \uce74\ub4dc(\uc9c0\ud558\ucca0\uc5ed): \ud540 \uae30\uc900\uc774\uba74 \ud540\uc5d0\uc11c \uc7b0 \uac70\ub9ac\uc640 \ud540\uc5d0\uc11c \uac77\ub294 \uae38. \ub0b4 \uc704\uce58 \uae30\uc900\uc774\uba74 null
 function stationFrom() {
   const b = S.subway ? SUBV.basis : null;
@@ -5781,6 +6002,112 @@ function subwaySheet() {
   const D = SUBWAY_DATA.date;
   out.push(h('p', { class: 'note', text: `\uc218\ub3c4\uad8c\u00b7\ubd80\uc0b0\u00b7\ub300\uad6c\u00b7\ub300\uc804\u00b7\uad11\uc8fc\uc758 \ub3c4\uc2dc\ucca0\ub3c4 ${SUBWAY_DATA.lines.length}\uac1c \ub178\uc120\uc785\ub2c8\ub2e4. \uac77\ub294 \uc2dc\uac04\uc740 \uace7\uc740 \uac70\ub9ac\uc5d0 \ub3cc\uc544\uac00\ub294 \uae38\uc744 \ub354\ud574 \uc5b4\ub9bc\ud588\uc2b5\ub2c8\ub2e4. \ub178\uc120\uc740 \uc5ed\uacfc \uc5ed\uc744 \uace7\uac8c \uc774\uc5b4 \uadf8\ub824 \uc2e4\uc81c \uc120\ub85c\uc640 \uc870\uae08 \ub2e4\ub985\ub2c8\ub2e4. \uc790\ub8cc: \uad6d\ud1a0\uad50\ud1b5\ubd80 \u300c\ub3c4\uc2dc\ucca0\ub3c4 \uc804\uccb4\ub178\uc120\u300d(${D.route}) \u00b7 \uad6d\uac00\ucca0\ub3c4\uacf5\ub2e8 \u300c\uc804\uccb4 \ub3c4\uc2dc\ucca0\ub3c4\uc5ed\uc0ac\uc815\ubcf4\u300d(${D.stations}).` }));
   return out.filter(Boolean);
+}
+
+// \u2500\u2500 \uc5ed \uce74\ub4dc: \ub2e4\uc74c \uc5f4\ucc28(v4.2) \u2500\u2500
+// \ub178\uc120\u00b7\ubc29\uba74\ub9c8\ub2e4 \ub2e4\uc74c \uc5f4\ucc28(\uc2dc\uac04\ud45c \uae30\uc900)\uc640 \uadf8 \ub4a4 \ub450 \ub300, \ud3c9\uc77c\u00b7\ud1a0\u00b7\ud734\uc77c \uace0\ub974\uae30, \uc2e4\uc2dc\uac04\uc740 \uc9c0\ub3c4 \uc571(\uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4)\uc73c\ub85c.
+// \ubc1b\ub294 \ub3d9\uc548\u00b7\ubc1b\uc740 \ub4a4\uc5d0\ub294 \uc774 \uce78(#stTimes)\ub9cc \ub2e4\uc2dc \uadf8\ub9ac\uace0, \uce74\ub4dc\ub97c \uc5f0 \ub3d9\uc548 20\ucd08\ub9c8\ub2e4 \ub0a8\uc740 \uc2dc\uac04\uc744 \uace0\uce5c\ub2e4(subTimesTick).
+const STT = { i: null, data: null, err: null, loading: false, day: null, timer: 0, ctl: null };
+function stationTimes(i) {
+  if (STT.i !== i) {
+    if (STT.ctl) STT.ctl.abort();
+    Object.assign(STT, { i, data: null, err: null, loading: false, day: null, ctl: null });
+    if (odKey()) loadStationTimes(i);
+  }
+  if (!STT.timer) STT.timer = setInterval(subTimesTick, 20000);
+  return timesBox(i);
+}
+async function loadStationTimes(i) {
+  const ctl = new AbortController();
+  if (STT.ctl) STT.ctl.abort();
+  STT.ctl = ctl; STT.loading = true; STT.err = null;
+  try { const v = await stationTimetables(i, ctl.signal); if (STT.i === i) STT.data = v; }
+  catch (e) { if (ctl.signal.aborted) return; if (STT.i === i) STT.err = e; }
+  finally { if (STT.ctl === ctl) { STT.loading = false; STT.ctl = null; } }
+  subTimesTick();
+}
+// \uc5f4\ub9b0 \uc5ed \uce74\ub4dc\uc758 \uc5f4\ucc28 \uce78\ub9cc \ub2e4\uc2dc \uadf8\ub9b0\ub2e4(\uce74\ub4dc\uac00 \ub2eb\ud614\uc73c\uba74 \uc2dc\uacc4\ub97c \uba48\ucd98\ub2e4)
+function subTimesTick() {
+  const open = S.screen === 'place' && S.place && S.place.sub != null && S.place.sub === STT.i;
+  if (!open) { clearInterval(STT.timer); STT.timer = 0; return; }
+  const el = $('#stTimes');
+  if (el) el.replaceWith(timesBox(STT.i));
+}
+function timesBox(i) {
+  const sv = serviceNow(), kind = STT.day || sv.kind;
+  const box = h('section', { class: 'sttimes', id: 'stTimes', 'aria-label': '\ub2e4\uc74c \uc5f4\ucc28' });
+  box.append(h('div', { class: 'sttimes__head' },
+    h('h3', { text: '\ub2e4\uc74c \uc5f4\ucc28' }),
+    h('span', { class: 'sttimes__day', id: 'stDay', text: `\uc2dc\uac04\ud45c \u00b7 ${DAY_KO[kind]}` }),
+    seg([['ord', '\ud3c9\uc77c'], ['sat', '\ud1a0'], ['sun', '\ud734\uc77c']], kind, k => { STT.day = k === sv.kind ? null : k; subTimesTick(); }, '\uc2dc\uac04\ud45c \uc694\uc77c')));
+  if (!odKey()) {
+    box.append(h('p', { class: 'sttimes__msg', text: 'ODsay \ud0a4\ub97c \ub123\uc73c\uba74 \ub178\uc120\u00b7\ubc29\uba74\ub9c8\ub2e4 \ub2e4\uc74c \uc5f4\ucc28\ub97c \uc2dc\uac04\ud45c\ub85c \ubcf4\uc5ec \uc90d\ub2c8\ub2e4(\ub300\uc911\uad50\ud1b5 \uae38\ucc3e\uae30\uc5d0 \uc4f0\ub294 \ud0a4\uc640 \uac19\uc2b5\ub2c8\ub2e4).' }),
+      h('button', { class: 'btn btn--sm', type: 'button', id: 'stKey', onclick: openTransitKey, text: 'ODsay \ud0a4 \ub123\uae30' }));
+  } else if (STT.err) {
+    box.append(h('p', { class: 'sttimes__msg', text: STT.err.kind === 'key' || STT.err.kind === 'quota' || STT.err.kind === 'net' ? STT.err.msg : '\uc2dc\uac04\ud45c\ub97c \ubc1b\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.' }),
+      h('div', { class: 'sttimes__btns' },
+        h('button', { class: 'btn btn--sm', type: 'button', id: 'stRetry', text: '\ub2e4\uc2dc \ubc1b\uae30', onclick: () => { loadStationTimes(i); subTimesTick(); } }),
+        STT.err.kind === 'key' || STT.err.kind === 'net' ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openTransitKey, text: '\ud0a4 \ud655\uc778\ud558\uae30' }) : null));
+  } else if (!STT.data) {
+    box.append(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '\uc2dc\uac04\ud45c\ub97c \ubc1b\ub294 \uc911\u2026'));
+  } else if (!STT.data.length) {
+    box.append(h('p', { class: 'sttimes__msg', text: '\uc774 \uc5ed\uc758 \uc2dc\uac04\ud45c\ub97c \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc9c0\ub3c4 \uc571\uc5d0\uc11c \ubcf4\uc138\uc694.' }));
+  } else {
+    for (const ln of STT.data) box.append(lineTimes(ln, kind, sv));
+    box.append(h('p', { class: 'note', text: '\uc2dc\uac04\ud45c \uae30\uc900\uc774\ub77c \uc2e4\uc81c\uc640 \uba87 \ubd84 \ub2e4\ub97c \uc218 \uc788\uc2b5\ub2c8\ub2e4.' }));
+  }
+  box.append(realtimeBox(i));
+  return box;
+}
+// \ud55c \ub178\uc120: \ubc29\uba74\ub9c8\ub2e4 \u2018\uccad\ub7c9\ub9ac \ubc29\uba74 \u00b7 3\ubd84 \ub4a4\u2019 + \u201814:27 \uad11\uc6b4\ub300\ud589 \u00b7 \ub2e4\uc74c 14:33, 14:39 \uae09\ud589\u2019. \uc5f4\ucc28\uac00 \ub05d\ub0ac\uc73c\uba74 \ub2e4\uc74c \uc6b4\ud589\uc77c \uccab\ucc28
+function lineTimes(ln, kind, sv) {
+  const l = ln.li >= 0 ? subLine(ln.li) : null;
+  const el = h('div', { class: 'stline' }, h('div', { class: 'stline__name' },
+    l ? h('span', { class: 'lbadge' + (l[1].length > 1 ? ' lbadge--wide' : ''), style: `--c:${l[2]};color:${inkOn(l[2])}`, 'aria-hidden': 'true', text: l[1] }) : null,
+    h('b', { text: l ? l[0] : (lineShort(ln.lane) || '\uc9c0\ud558\ucca0') })));
+  if (ln.err || !ln.tt) { el.append(h('p', { class: 'stline__msg', text: '\uc774 \ub178\uc120\uc740 \uc2dc\uac04\ud45c\ub97c \ubc1b\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.' })); return el; }
+  const day = ln.tt[kind], tag = x => (x[2] === 1 ? ' \uae09\ud589' : x[2] === 2 ? ' \ud2b9\uae09' : '');
+  let rows = 0;
+  for (const w of ['up', 'down']) {
+    const list = day[w];
+    if (!list.length) continue;
+    rows++;
+    const way = wayLabel(ln.tt[w + 'Way'], w), nx = nextTrains(list, sv.min, 3);
+    if (!nx.length) {
+      const first = ln.tt[STT.day ? kind : sv.nextKind][w][0] || list[0];
+      el.append(h('div', { class: 'stway' }, h('span', { class: 'stway__name', text: way }),
+        h('span', { class: 'stway__wait stway__wait--end', text: '\uc624\ub298 \uc5f4\ucc28 \ub05d' }),
+        h('span', { class: 'stway__more num', text: `\uccab\ucc28 ${hhmm(first[0])} ${first[1]}\ud589${tag(first)}` })));
+      continue;
+    }
+    const [a, ...rest] = nx;
+    const more = `${hhmm(a[0])} ${a[1]}\ud589${tag(a)}` + (rest.length ? ` \u00b7 \ub2e4\uc74c ${rest.map(x => hhmm(x[0]) + (x[1] !== a[1] ? ` ${x[1]}\ud589` : '') + tag(x)).join(', ')}` : '');
+    el.append(h('div', { class: 'stway' },
+      h('span', { class: 'stway__name', text: way }),
+      h('span', { class: 'stway__wait' + (a[0] - sv.min < 1 ? ' stway__wait--now' : ''), text: waitText(a[0], sv.min) }),
+      h('span', { class: 'stway__more num', text: more })));
+  }
+  if (!rows) el.append(h('p', { class: 'stline__msg', text: `${DAY_KO[kind]} \uc2dc\uac04\ud45c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.` }));
+  return el;
+}
+// \uc2e4\uc2dc\uac04 \ub3c4\ucc29: \uce74\uce74\uc624\ub9f5(\uc548\ub4dc\ub85c\uc774\ub4dc\ub294 \uc571 \u2014 \uc5c6\uc73c\uba74 \uc6f9)\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4(\ud734\ub300\ud3f0\uc740 \uc571 \u2014 \uc5c6\uc73c\uba74 \uc2a4\ud1a0\uc5b4, \ucef4\ud4e8\ud130\ub294 \uc6f9)
+function realtimeBox(i) {
+  const L = stationLinks(i, APP_URL), dot = () => h('span', { class: 'handoff__dot', 'aria-hidden': 'true' });
+  const kakao = h('a', { class: 'btn handoff__kakao', id: 'stKakao', href: ENV.android ? L.kakaoIntent : L.kakaoWeb, target: ENV.android ? null : '_blank', rel: 'noopener' }, dot(), '\uce74\uce74\uc624\ub9f5');
+  const naver = ENV.mobile
+    ? h('button', { class: 'btn handoff__naver', id: 'stNaver', type: 'button', onclick: () => openNaverApp(L) }, dot(), '\ub124\uc774\ubc84 \uc9c0\ub3c4')
+    : h('a', { class: 'btn handoff__naver', id: 'stNaver', href: L.naverWeb, target: '_blank', rel: 'noopener' }, dot(), '\ub124\uc774\ubc84 \uc9c0\ub3c4');
+  return h('div', { class: 'handoff handoff--st' },
+    h('div', { class: 'handoff__txt' }, h('b', { text: '\uc2e4\uc2dc\uac04 \ub3c4\ucc29\uc740 \uc9c0\ub3c4 \uc571\uc5d0\uc11c' }), h('span', { text: '\uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\uc5d0\uc11c \uc774 \uc5ed\uc744 \ucc3e\uc544 \uc5f4\ucc28\uac00 \uc9c0\uae08 \uc5b4\ub514\ucbe4 \uc624\ub294\uc9c0 \ubd05\ub2c8\ub2e4.' })),
+    h('div', { class: 'handoff__btns' }, kakao, naver));
+}
+function openNaverApp(L) {
+  if (ENV.android) { location.href = L.naverIntent; return; }
+  let gone = false;
+  const hide = () => { gone = true; };
+  document.addEventListener('visibilitychange', hide, { once: true });
+  location.href = L.naverApp;
+  setTimeout(() => { document.removeEventListener('visibilitychange', hide); if (!gone && document.visibilityState === 'visible') location.href = L.naverStore; }, 1600);
 }
 
 // ===== 13-nav.js =====
@@ -6299,6 +6626,7 @@ function closeOverlay() {
   if (S.screen === 'home') { renderChips(); renderSheet(); }
   // \ub300\uc911\uad50\ud1b5 \ud0a4\ub97c \ubc14\uafe8\uc73c\uba74 \uc9c0\uae08 \uacbd\ub85c \ud654\uba74\uc744 \uc0c8 \ud0a4\ub85c \ub2e4\uc2dc \ucc3e\ub294\ub2e4
   if (S.screen === 'preview') { if (S.trip && S.trip.mode === 'transit' && S.trip.tr && S.trip.tr.stale) computeRoutes(); else renderSheet(); }
+  if (S.screen === 'place') renderSheet(true);      // \uc5ed \uce74\ub4dc: \ud0a4\ub97c \ub123\uc5c8\uc73c\uba74 \uc5f4\ucc28 \uc2dc\uac04\uc744 \ubc1b\ub294\ub2e4
 }
 
 const seg = (opts, val, onPick, label) => {
@@ -7193,7 +7521,7 @@ function openTransitKey() {
   const inp = document.getElementById('odsayKey');
   if (inp) { inp.scrollIntoView({ block: 'center' }); try { inp.focus({ preventScroll: true }); } catch (e) { /* \ubb34\uc2dc */ } }
 }
-function keyChanged() { _trCache.clear(); if (S.trip && S.trip.tr) S.trip.tr.stale = true; }
+function keyChanged() { _trCache.clear(); if (S.trip && S.trip.tr) S.trip.tr.stale = true; STT.i = null; }      // \uc5ed \uce74\ub4dc\uc758 \uc5f4\ucc28 \uc2dc\uac04\ub3c4 \uc0c8 \ud0a4\ub85c
 function transitGroup(st) {
   const msg = h('span', { class: 'muted', id: 'odsayMsg', style: 'font-size:12.5px;display:block', 'aria-live': 'polite', text: st.odsayKey ? '\ud0a4\uac00 \uc800\uc7a5\ub418\uc5b4 \uc788\uc2b5\ub2c8\ub2e4.' : '' });
   const inp = h('input', { class: 'field field--wide', type: 'text', id: 'odsayKey', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'ODsay \ud0a4 \ubd99\uc5ec\ub123\uae30', value: st.odsayKey, 'aria-label': 'ODsay \ub300\uc911\uad50\ud1b5 API \ud0a4',
@@ -7210,7 +7538,7 @@ function transitGroup(st) {
   return h('section', { class: 'group' }, h('h2', { text: '\ub300\uc911\uad50\ud1b5' }),
     h('div', { class: 'row' },
       h('div', { class: 'row__label' }, h('b', { text: 'ODsay \ub300\uc911\uad50\ud1b5 API \ud0a4' }),
-        h('span', null, '\ub123\uc73c\uba74 \uacbd\ub85c \ud654\uba74\uc758 \u2018\ub300\uc911\uad50\ud1b5\u2019\uc5d0\uc11c \ubc84\uc2a4\u00b7\uc9c0\ud558\ucca0 \uae38(\ud658\uc2b9\u00b7\uc694\uae08\u00b7\uac78\ub9ac\ub294 \uc2dc\uac04)\uc744 \uc774 \uc571 \uc548\uc5d0\uc11c \ucc3e\uace0, \uc548\ub0b4 \uc911\uc5d0 \ud0c8 \uacf3\u00b7\ub0b4\ub9b4 \uacf3\uc744 \uc54c\ub824 \uc90d\ub2c8\ub2e4. \uc5c6\uc73c\uba74 \ucd9c\ubc1c\u00b7\ub3c4\ucc29\uc744 \uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\ub85c \ub118\uae41\ub2c8\ub2e4. ',
+        h('span', null, '\ub123\uc73c\uba74 \uacbd\ub85c \ud654\uba74\uc758 \u2018\ub300\uc911\uad50\ud1b5\u2019\uc5d0\uc11c \ubc84\uc2a4\u00b7\uc9c0\ud558\ucca0 \uae38(\ud658\uc2b9\u00b7\uc694\uae08\u00b7\uac78\ub9ac\ub294 \uc2dc\uac04)\uc744 \uc774 \uc571 \uc548\uc5d0\uc11c \ucc3e\uace0, \uc548\ub0b4 \uc911\uc5d0 \ud0c8 \uacf3\u00b7\ub0b4\ub9b4 \uacf3\uc744 \uc54c\ub824 \uc90d\ub2c8\ub2e4. \uc9c0\ud558\ucca0 \ub178\uc120\ub3c4\uc758 \uc5ed \uce74\ub4dc\uc5d0\ub294 \ub2e4\uc74c \uc5f4\ucc28(\uc2dc\uac04\ud45c)\ub97c \ubcf4\uc5ec \uc90d\ub2c8\ub2e4. \uc5c6\uc73c\uba74 \uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\ub85c \ub118\uae41\ub2c8\ub2e4. ',
           h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }),
           `\uc5d0\uc11c \uac00\uc785\ud558\uace0 \uc560\ud50c\ub9ac\ucf00\uc774\uc158\uc744 \ub4f1\ub85d\ud560 \ub54c \ud50c\ub7ab\ud3fc\uc740 Web, URI \uc5d0 ${vwDomain()} \ub97c \uc801\uc73c\uc138\uc694. \ubb34\ub8cc \uccb4\ud5d8\uc740 \ud558\ub8e8 \ud638\ucd9c \uc218\uac00 \uc815\ud574\uc838 \uc788\uc2b5\ub2c8\ub2e4. \ud0a4\ub294 \uc774 \uae30\uae30\uc5d0\ub9cc \uc800\uc7a5\ub429\ub2c8\ub2e4.`)),
       h('div', { style: 'flex:1 1 100%;display:flex;gap:8px;align-items:center' }, inp, test),
@@ -7357,7 +7685,7 @@ function boot() {
       toast('\uc800\uc7a5\ub41c \uc7a5\uc18c \uc774\ub984\u00b7\uc8fc\uc18c\ub97c \ud55c\uae00\ub85c \ubc14\uafe8\uc2b5\ub2c8\ub2e4');
     }).catch(() => { /* \ub2e4\uc74c\uc5d0 \ub2e4\uc2dc */ });
   }, 4000);
-  window.__navi = { S, store, MV, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe };
+  window.__navi = { S, store, MV, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

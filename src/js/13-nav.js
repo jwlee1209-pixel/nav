@@ -513,6 +513,7 @@ function closeOverlay() {
   if (S.screen === 'home') { renderChips(); renderSheet(); }
   // 대중교통 키를 바꿨으면 지금 경로 화면을 새 키로 다시 찾는다
   if (S.screen === 'preview') { if (S.trip && S.trip.mode === 'transit' && S.trip.tr && S.trip.tr.stale) computeRoutes(); else renderSheet(); }
+  if (S.screen === 'place') renderSheet(true);      // 역 카드: 키를 넣었으면 열차 시간을 받는다
 }
 
 const seg = (opts, val, onPick, label) => {

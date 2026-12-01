@@ -431,6 +431,7 @@ function placeSheet() {
     onclick: e => { const on = toggleFav(p); e.currentTarget.replaceChildren(h('span', { svg: ic('star', 20, on) }), on ? '저장됨' : '저장'); toast(on ? '즐겨찾기에 넣었습니다' : '즐겨찾기에서 뺐습니다'); refreshPts(); } },
     h('span', { svg: ic('star', 20, fav) }), fav ? '저장됨' : '저장'));
   out.push(acts);
+  if (stn != null) out.push(stationTimes(stn));      // 지하철역: 다음 열차(시간표)·실시간은 지도 앱으로(v4.2)
   if (!pk) {
     out.push(h('div', { class: 'place__more' },
       saved ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnEditSaved', onclick: () => editSaved(p) }, h('span', { svg: ic('edit', 16) }), '이름·메모') : null,

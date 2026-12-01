@@ -148,7 +148,7 @@ function openTransitKey() {
   const inp = document.getElementById('odsayKey');
   if (inp) { inp.scrollIntoView({ block: 'center' }); try { inp.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }
 }
-function keyChanged() { _trCache.clear(); if (S.trip && S.trip.tr) S.trip.tr.stale = true; }
+function keyChanged() { _trCache.clear(); if (S.trip && S.trip.tr) S.trip.tr.stale = true; STT.i = null; }      // 역 카드의 열차 시간도 새 키로
 function transitGroup(st) {
   const msg = h('span', { class: 'muted', id: 'odsayMsg', style: 'font-size:12.5px;display:block', 'aria-live': 'polite', text: st.odsayKey ? '키가 저장되어 있습니다.' : '' });
   const inp = h('input', { class: 'field field--wide', type: 'text', id: 'odsayKey', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'ODsay 키 붙여넣기', value: st.odsayKey, 'aria-label': 'ODsay 대중교통 API 키',
@@ -165,7 +165,7 @@ function transitGroup(st) {
   return h('section', { class: 'group' }, h('h2', { text: '대중교통' }),
     h('div', { class: 'row' },
       h('div', { class: 'row__label' }, h('b', { text: 'ODsay 대중교통 API 키' }),
-        h('span', null, '넣으면 경로 화면의 ‘대중교통’에서 버스·지하철 길(환승·요금·걸리는 시간)을 이 앱 안에서 찾고, 안내 중에 탈 곳·내릴 곳을 알려 줍니다. 없으면 출발·도착을 카카오맵·네이버 지도로 넘깁니다. ',
+        h('span', null, '넣으면 경로 화면의 ‘대중교통’에서 버스·지하철 길(환승·요금·걸리는 시간)을 이 앱 안에서 찾고, 안내 중에 탈 곳·내릴 곳을 알려 줍니다. 지하철 노선도의 역 카드에는 다음 열차(시간표)를 보여 줍니다. 없으면 카카오맵·네이버 지도로 넘깁니다. ',
           h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }),
           `에서 가입하고 애플리케이션을 등록할 때 플랫폼은 Web, URI 에 ${vwDomain()} 를 적으세요. 무료 체험은 하루 호출 수가 정해져 있습니다. 키는 이 기기에만 저장됩니다.`)),
       h('div', { style: 'flex:1 1 100%;display:flex;gap:8px;align-items:center' }, inp, test),

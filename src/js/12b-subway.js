@@ -1,4 +1,4 @@
-// ───────────────────────── 지하철 노선도 화면(v4.0, v4.1) ─────────────────────────
+// ───────────────────────── 지하철 노선도 화면(v4.0~v4.2) ─────────────────────────
 // 첫 화면 오른쪽 ‘지하철’ 단추 → 지도에 노선·역을 켜고, 아래 목록에 가까운 역(3km 안 6곳)을 거리·걷는 시간과 함께.
 //  · 기준점: 내 위치. 지도를 옮기거나 확대해도 기준점·목록은 그대로 둔다(v4.1 — 예전에는 지도 가운데로 바뀌어
 //    어디서 잰 거리인지 알 수 없었다). 지도의 빈 곳을 누르면 그곳에 빨간 핀을 꽂고 그곳에서 가까운 역을 보여 준다
@@ -7,6 +7,7 @@
 //  · 지도: 가까운 역에 고리와 역 이름·‘350m · 5분’, 기준점에서 가장 가까운 역까지 점선.
 //  · 역(목록·지도·고리)을 누르면 장소 카드(노선 배지, 기준점에서 거리, 여기로 길 안내·걸어서·저장). 핀 기준이면 ‘걸어서’는
 //    핀에서 그 역까지 걷는 길. 뒤로 가면 노선도로, 노선도에서 뒤로 가면 끈다.
+//  · 역 카드 아래에 다음 열차(v4.2, 시간표 — 07i-subtime.js)와 실시간 도착을 볼 지도 앱 단추.
 //  · 다른 화면(검색·경로·안내)으로 가면 노선도를 끈다(go).
 const SUBV = { basis: null, list: [], key: '', waitFit: false, pin: null };
 function openSubway() {
@@ -95,7 +96,7 @@ function lineBadges(i) {
     return h('span', { class: 'lbadge' + (l[1].length > 1 ? ' lbadge--wide' : ''), style: `--c:${l[2]};color:${inkOn(l[2])}`, title: l[0], text: l[1] });
   }));
 }
-function openStation(i) { openPlace(stationPlace(i)); }
+function openStation(i) { STT.day = null; openPlace(stationPlace(i)); }      // 역 카드를 새로 열면 시간표 요일은 오늘로
 // 장소 카드(지하철역): 핀 기준이면 핀에서 잰 거리와 핀에서 걷는 길. 내 위치 기준이면 null
 function stationFrom() {
   const b = S.subway ? SUBV.basis : null;
@@ -125,4 +126,110 @@ function subwaySheet() {
   const D = SUBWAY_DATA.date;
   out.push(h('p', { class: 'note', text: `수도권·부산·대구·대전·광주의 도시철도 ${SUBWAY_DATA.lines.length}개 노선입니다. 걷는 시간은 곧은 거리에 돌아가는 길을 더해 어림했습니다. 노선은 역과 역을 곧게 이어 그려 실제 선로와 조금 다릅니다. 자료: 국토교통부 「도시철도 전체노선」(${D.route}) · 국가철도공단 「전체 도시철도역사정보」(${D.stations}).` }));
   return out.filter(Boolean);
+}
+
+// ── 역 카드: 다음 열차(v4.2) ──
+// 노선·방면마다 다음 열차(시간표 기준)와 그 뒤 두 대, 평일·토·휴일 고르기, 실시간은 지도 앱(카카오맵·네이버 지도)으로.
+// 받는 동안·받은 뒤에는 이 칸(#stTimes)만 다시 그리고, 카드를 연 동안 20초마다 남은 시간을 고친다(subTimesTick).
+const STT = { i: null, data: null, err: null, loading: false, day: null, timer: 0, ctl: null };
+function stationTimes(i) {
+  if (STT.i !== i) {
+    if (STT.ctl) STT.ctl.abort();
+    Object.assign(STT, { i, data: null, err: null, loading: false, day: null, ctl: null });
+    if (odKey()) loadStationTimes(i);
+  }
+  if (!STT.timer) STT.timer = setInterval(subTimesTick, 20000);
+  return timesBox(i);
+}
+async function loadStationTimes(i) {
+  const ctl = new AbortController();
+  if (STT.ctl) STT.ctl.abort();
+  STT.ctl = ctl; STT.loading = true; STT.err = null;
+  try { const v = await stationTimetables(i, ctl.signal); if (STT.i === i) STT.data = v; }
+  catch (e) { if (ctl.signal.aborted) return; if (STT.i === i) STT.err = e; }
+  finally { if (STT.ctl === ctl) { STT.loading = false; STT.ctl = null; } }
+  subTimesTick();
+}
+// 열린 역 카드의 열차 칸만 다시 그린다(카드가 닫혔으면 시계를 멈춘다)
+function subTimesTick() {
+  const open = S.screen === 'place' && S.place && S.place.sub != null && S.place.sub === STT.i;
+  if (!open) { clearInterval(STT.timer); STT.timer = 0; return; }
+  const el = $('#stTimes');
+  if (el) el.replaceWith(timesBox(STT.i));
+}
+function timesBox(i) {
+  const sv = serviceNow(), kind = STT.day || sv.kind;
+  const box = h('section', { class: 'sttimes', id: 'stTimes', 'aria-label': '다음 열차' });
+  box.append(h('div', { class: 'sttimes__head' },
+    h('h3', { text: '다음 열차' }),
+    h('span', { class: 'sttimes__day', id: 'stDay', text: `시간표 · ${DAY_KO[kind]}` }),
+    seg([['ord', '평일'], ['sat', '토'], ['sun', '휴일']], kind, k => { STT.day = k === sv.kind ? null : k; subTimesTick(); }, '시간표 요일')));
+  if (!odKey()) {
+    box.append(h('p', { class: 'sttimes__msg', text: 'ODsay 키를 넣으면 노선·방면마다 다음 열차를 시간표로 보여 줍니다(대중교통 길찾기에 쓰는 키와 같습니다).' }),
+      h('button', { class: 'btn btn--sm', type: 'button', id: 'stKey', onclick: openTransitKey, text: 'ODsay 키 넣기' }));
+  } else if (STT.err) {
+    box.append(h('p', { class: 'sttimes__msg', text: STT.err.kind === 'key' || STT.err.kind === 'quota' || STT.err.kind === 'net' ? STT.err.msg : '시간표를 받지 못했습니다.' }),
+      h('div', { class: 'sttimes__btns' },
+        h('button', { class: 'btn btn--sm', type: 'button', id: 'stRetry', text: '다시 받기', onclick: () => { loadStationTimes(i); subTimesTick(); } }),
+        STT.err.kind === 'key' || STT.err.kind === 'net' ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openTransitKey, text: '키 확인하기' }) : null));
+  } else if (!STT.data) {
+    box.append(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '시간표를 받는 중…'));
+  } else if (!STT.data.length) {
+    box.append(h('p', { class: 'sttimes__msg', text: '이 역의 시간표를 찾지 못했습니다. 지도 앱에서 보세요.' }));
+  } else {
+    for (const ln of STT.data) box.append(lineTimes(ln, kind, sv));
+    box.append(h('p', { class: 'note', text: '시간표 기준이라 실제와 몇 분 다를 수 있습니다.' }));
+  }
+  box.append(realtimeBox(i));
+  return box;
+}
+// 한 노선: 방면마다 ‘청량리 방면 · 3분 뒤’ + ‘14:27 광운대행 · 다음 14:33, 14:39 급행’. 열차가 끝났으면 다음 운행일 첫차
+function lineTimes(ln, kind, sv) {
+  const l = ln.li >= 0 ? subLine(ln.li) : null;
+  const el = h('div', { class: 'stline' }, h('div', { class: 'stline__name' },
+    l ? h('span', { class: 'lbadge' + (l[1].length > 1 ? ' lbadge--wide' : ''), style: `--c:${l[2]};color:${inkOn(l[2])}`, 'aria-hidden': 'true', text: l[1] }) : null,
+    h('b', { text: l ? l[0] : (lineShort(ln.lane) || '지하철') })));
+  if (ln.err || !ln.tt) { el.append(h('p', { class: 'stline__msg', text: '이 노선은 시간표를 받지 못했습니다.' })); return el; }
+  const day = ln.tt[kind], tag = x => (x[2] === 1 ? ' 급행' : x[2] === 2 ? ' 특급' : '');
+  let rows = 0;
+  for (const w of ['up', 'down']) {
+    const list = day[w];
+    if (!list.length) continue;
+    rows++;
+    const way = wayLabel(ln.tt[w + 'Way'], w), nx = nextTrains(list, sv.min, 3);
+    if (!nx.length) {
+      const first = ln.tt[STT.day ? kind : sv.nextKind][w][0] || list[0];
+      el.append(h('div', { class: 'stway' }, h('span', { class: 'stway__name', text: way }),
+        h('span', { class: 'stway__wait stway__wait--end', text: '오늘 열차 끝' }),
+        h('span', { class: 'stway__more num', text: `첫차 ${hhmm(first[0])} ${first[1]}행${tag(first)}` })));
+      continue;
+    }
+    const [a, ...rest] = nx;
+    const more = `${hhmm(a[0])} ${a[1]}행${tag(a)}` + (rest.length ? ` · 다음 ${rest.map(x => hhmm(x[0]) + (x[1] !== a[1] ? ` ${x[1]}행` : '') + tag(x)).join(', ')}` : '');
+    el.append(h('div', { class: 'stway' },
+      h('span', { class: 'stway__name', text: way }),
+      h('span', { class: 'stway__wait' + (a[0] - sv.min < 1 ? ' stway__wait--now' : ''), text: waitText(a[0], sv.min) }),
+      h('span', { class: 'stway__more num', text: more })));
+  }
+  if (!rows) el.append(h('p', { class: 'stline__msg', text: `${DAY_KO[kind]} 시간표가 없습니다.` }));
+  return el;
+}
+// 실시간 도착: 카카오맵(안드로이드는 앱 — 없으면 웹)·네이버 지도(휴대폰은 앱 — 없으면 스토어, 컴퓨터는 웹)
+function realtimeBox(i) {
+  const L = stationLinks(i, APP_URL), dot = () => h('span', { class: 'handoff__dot', 'aria-hidden': 'true' });
+  const kakao = h('a', { class: 'btn handoff__kakao', id: 'stKakao', href: ENV.android ? L.kakaoIntent : L.kakaoWeb, target: ENV.android ? null : '_blank', rel: 'noopener' }, dot(), '카카오맵');
+  const naver = ENV.mobile
+    ? h('button', { class: 'btn handoff__naver', id: 'stNaver', type: 'button', onclick: () => openNaverApp(L) }, dot(), '네이버 지도')
+    : h('a', { class: 'btn handoff__naver', id: 'stNaver', href: L.naverWeb, target: '_blank', rel: 'noopener' }, dot(), '네이버 지도');
+  return h('div', { class: 'handoff handoff--st' },
+    h('div', { class: 'handoff__txt' }, h('b', { text: '실시간 도착은 지도 앱에서' }), h('span', { text: '카카오맵·네이버 지도에서 이 역을 찾아 열차가 지금 어디쯤 오는지 봅니다.' })),
+    h('div', { class: 'handoff__btns' }, kakao, naver));
+}
+function openNaverApp(L) {
+  if (ENV.android) { location.href = L.naverIntent; return; }
+  let gone = false;
+  const hide = () => { gone = true; };
+  document.addEventListener('visibilitychange', hide, { once: true });
+  location.href = L.naverApp;
+  setTimeout(() => { document.removeEventListener('visibilitychange', hide); if (!gone && document.visibilityState === 'visible') location.href = L.naverStore; }, 1600);
 }

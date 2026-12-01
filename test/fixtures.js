@@ -207,4 +207,46 @@ function odsayPaths() {
   ] } };
 }
 
-module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS };
+// ODsay 지하철 시간표(v4.2) 시험 자료 — 서울 시청역(1호선 132·2호선 201)의 가상 시간표
+// 반경 검색: 같은 이름·노선의 더 먼 역(999)·이름이 다른 역(을지로입구)·버스 정류장은 골라내야 한다
+function odsayPoint() {
+  return { result: { count: 5, station: [
+    { stationClass: 2, stationName: '시청', stationID: 132, type: 1, laneName: '수도권 1호선', laneCity: '수도권', x: 126.977088, y: 37.565771 },
+    { stationClass: 2, stationName: '시청', stationID: 201, type: 2, laneName: '수도권 2호선', laneCity: '수도권', x: 126.975360, y: 37.563585 },
+    { stationClass: 2, stationName: '을지로입구', stationID: 202, type: 2, laneName: '수도권 2호선', laneCity: '수도권', x: 126.982661, y: 37.566015 },
+    { stationClass: 2, stationName: '시청', stationID: 999, type: 1, laneName: '수도권 1호선', laneCity: '수도권', x: 126.985000, y: 37.570000 },
+    { stationClass: 1, stationName: '시청앞', stationID: 5555, type: 11, x: 126.977000, y: 37.566000 },
+  ] } };
+}
+// 시(5~24시)마다 분 목록 → [{ Idx, list: '3(광운대) 9(청량리) …' }]. dest(분, 그 시간의 차례) 로 행선지, exp(시) 는 급행 글
+function ttHours(mins, dest, exp) {
+  const out = [];
+  for (let H = 5; H <= 24; H++) {
+    const t = { Idx: H, list: mins.map((m, k) => `${m}(${dest(m, k)})`).join(' ') };
+    const e = exp && exp(H);
+    if (e) t.expList = e;
+    out.push(t);
+  }
+  return out;
+}
+const every = (start, step) => { const a = []; for (let m = start; m < 60; m += step) a.push(m); return a; };
+// 시간표: 평일 1호선 상행 6분마다(:03, :09 … 광운대·청량리 번갈아), 하행 6분마다(:01 … 인천) + 7~20시 :28 천안 급행.
+// 토요일 8분마다, 휴일 10분마다. 2호선은 평일 5분·토 7분·휴일 9분. newFmt 면 새 형식(WeekList)
+function odsayTimetable(id, newFmt = false) {
+  const T = {
+    132: { stationName: '시청', type: 1, laneName: '수도권 1호선', upWay: '청량리방면', downWay: '서울역 방면',
+      ord: { up: ttHours(every(3, 6), (m, k) => (k % 2 ? '청량리' : '광운대')), down: ttHours(every(1, 6), () => '인천', H => (H >= 7 && H <= 20 ? '28(천안)' : '')) },
+      sat: { up: ttHours(every(5, 8), () => '광운대'), down: ttHours(every(2, 8), () => '인천') },
+      sun: { up: ttHours(every(4, 10), () => '청량리'), down: ttHours(every(6, 10), () => '인천') } },
+    201: { stationName: '시청', type: 2, laneName: '수도권 2호선', upWay: '내선순환', downWay: '외선순환',
+      ord: { up: ttHours(every(2, 5), () => '성수'), down: ttHours(every(4, 5), () => '신도림') },
+      sat: { up: ttHours(every(2, 7), () => '성수'), down: ttHours(every(4, 7), () => '신도림') },
+      sun: { up: ttHours(every(2, 9), () => '성수'), down: ttHours(every(4, 9), () => '신도림') } },
+  }[id];
+  if (!T) return { error: { code: '-99', msg: '검색결과가 없습니다.' } };
+  const day = d => ({ up: { time: d.up }, down: { time: d.down } });
+  return { result: { stationName: T.stationName, stationID: id, type: T.type, laneName: T.laneName, laneCity: '수도권', upWay: T.upWay, downWay: T.downWay,
+    [newFmt ? 'WeekList' : 'OrdList']: day(T.ord), SatList: day(T.sat), SunList: day(T.sun) } };
+}
+
+module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS, odsayPoint, odsayTimetable };

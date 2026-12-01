@@ -199,6 +199,16 @@ async function install(context, opt = {}) {
       : F.odsayPaths();
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   });
+  // ODsay 지하철 시간표(v4.2): 반경 검색·역 시간표(시험 키만). opt.odsayOldTt === false 면 예전 형식 시간표가 오류 → 새 형식으로
+  await context.route(/api\.odsay\.com\/v1\/api\/(pointSearch|subwayTimeTable|searchSubwaySchedule)/, r => {
+    const u = new URL(r.request().url()), q = k => u.searchParams.get(k), api = u.pathname.split('/').pop();
+    log.push(`odsay-${api} ` + (api === 'pointSearch' ? `${q('x')},${q('y')} r=${q('radius')} c=${q('stationClass')}` : `id=${q('stationID')} exp=${q('showExpressTime')}`));
+    const body = q('apiKey') !== (opt.odsayKey || 'TEST/key+=') ? { error: [{ code: '500', message: '[ApiKeyAuthFailed] ApiKey authentication failed.' }] }
+      : api === 'pointSearch' ? F.odsayPoint()
+      : api === 'subwayTimeTable' && opt.odsayOldTt === false ? { error: [{ code: '-8', message: '필수 입력값 형식 및 범위 오류' }] }
+      : F.odsayTimetable(+q('stationID'), api === 'searchSubwaySchedule');
+    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  });
   await context.route(/routing\.openstreetmap\.de\/routed-(car|foot)/, r => {
     log.push('osrm ' + (/routed-foot/.test(r.request().url()) ? 'foot ' : '') + r.request().url().split('?')[1]);
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(F.osrmResponse()) });
