@@ -69,7 +69,7 @@ function bindUI() {
     const t = S.trip;
     if (S.screen === 'preview' && canPass(t)) {
       if (t.pass && t.pass.length) { addPass(t, ll); return; }
-      const a = await ask(`길게 누른 곳을 지나가는 길을 찾을까요? 여러 곳을 누르면 누른 차례대로 모두 지나는 ${passWord(t)}을 찾습니다. (예: 그 고속도로를 타는 길)`, { ok: '지나는 곳 넣기', alt: '장소 보기' });
+      const a = await ask(`길게 누른 곳을 지나가는 길을 찾을까요? 여러 곳을 누르면 누른 차례대로 모두 지나는 ${passWord(t)}을 찾습니다. (예: 그 고속도로를 타는 길) 넣은 곳은 지도의 번호를 누르면 뺄 수 있습니다.`, { ok: '지나는 곳 넣기', alt: '장소 보기' });
       if (a === true) { if (S.trip === t && canPass(t)) addPass(t, ll); return; }
       if (a !== 'alt') return;
     }
@@ -84,6 +84,8 @@ function bindUI() {
     } catch (e) { /* 이름 없이 둔다 */ }
   };
   MV.onRouteClick = idx => { if (S.screen === 'preview' && S.trip) selectRoute(+idx); };
+  // 지도의 지나는 곳 번호를 누르면 그곳을 뺀다(v5.1 — 알림의 ‘되돌리기’로 되돌림). 안내 중에는 그대로
+  MV.onPassClick = p => { const t = S.trip; if (S.screen === 'preview' && t && t.pass && t.pass.includes(p)) removePass(t, p); };
   MV.onSubClick = i => { if (S.subway && (S.screen === 'subway' || S.screen === 'place')) openStation(i); };
   MV.onSubTap = ll => { if (S.subway && S.screen === 'subway') setSubPin(ll); };      // 노선도에서 지도의 빈 곳 → 그곳에 핀
   MV.onHitClick = i => { if (S.results && S.results.items[i]) openPlace(S.results.items[i]); };

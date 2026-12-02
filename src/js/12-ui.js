@@ -48,9 +48,12 @@ const S = {
 
 // ── 알림·확인 창 ──
 let _toastT = 0;
-function toast(msg, ms = 2600) {
+// act: { label, fn } — 알림 오른쪽 단추(예: ‘되돌리기’). 누르면 알림을 닫고 fn
+function toast(msg, ms = 2600, act = null) {
   const t = $('#toast');
-  t.textContent = msg;
+  t.replaceChildren(h('span', { class: 'toast__msg', text: msg }));
+  t.classList.toggle('toast--act', !!act);
+  if (act) t.append(h('button', { class: 'toast__act', type: 'button', text: act.label, onclick: () => { clearTimeout(_toastT); t.classList.remove('show'); act.fn(); } }));
   t.classList.add('show');
   clearTimeout(_toastT);
   _toastT = setTimeout(() => t.classList.remove('show'), ms);
@@ -800,6 +803,7 @@ function drawRoutes(t) {
 //    그것도 없으면 가장 가까운 길 — 의 다음 곳(마지막 곳은 도착지) 쪽(±90°) 차로를 지난다. 진출입로에는 붙이지 않는다.
 //    찾은 단계는 기억해 두고, 새로 넣은 곳만 큰길부터 한 단계씩 내려 본다
 //  · 아래 목록의 ‘지나는 곳’ 칸: 차례·길 이름, 하나씩 빼기(×), 초기화. 경로 옵션·출발지를 바꾸면 남긴 곳들로 다시 찾는다
+//  · 지도의 번호(v5.1)를 누르면 그곳을 뺀다(×와 같음). 뺄 때는 알림에 ‘되돌리기’ — 잘못 눌렀으면 그 자리·차례 그대로 되돌린다
 const PASS_MAX = 10;
 function canPass(t) {
   return !!(t && (t.mode || 'car') === 'car' && !t.stops.length && !t.follow && t.pool && t.routes.length && !t.loading);
@@ -820,7 +824,8 @@ function addPass(t, ll) {
   t.pass.push({ lat, lon, reach: clamp(24 * MV.mPerPx(lat), 40, 1500), lvl: null, name: '', wait: true });
   passRoute(t);
 }
-async function passRoute(t) {
+// quiet: 빼고 남은 곳들로 다시 찾을 때 — ‘찾는 중’·‘넣었습니다’ 알림을 내지 않는다(‘뺐습니다 · 되돌리기’ 알림을 가리지 않게, 못 찾으면 알림)
+async function passRoute(t, { quiet = false } = {}) {
   const pts = tripPoints();
   if (!pts || pts.length !== 2 || !canPass(t) || !t.pass || !t.pass.length) return;
   if (t.passCtl) t.passCtl.abort();
@@ -832,7 +837,7 @@ async function passRoute(t) {
   t.passBusy = true; t.passErr = '';
   passMarks(t);
   if (S.screen === 'preview') renderSheet(true);
-  toast(n > 1 ? `${n}곳을 차례대로 지나는 ${passWord(t)}을 찾는 중…` : `그곳을 지나는 ${passWord(t)}을 찾는 중…`, 2500);
+  if (!quiet) toast(n > 1 ? `${n}곳을 차례대로 지나는 ${passWord(t)}을 찾는 중…` : `그곳을 지나는 ${passWord(t)}을 찾는 중…`, 2500);
   const heading = !t.origin && S.me && Date.now() - S.me.t < 10000 && S.me.speed > 2 && S.me.heading != null ? S.me.heading : null;
   const LV = [{ min_road_class: 'trunk', exclude_ramp: true }, { min_road_class: 'primary', exclude_ramp: true }];
   const loc = (p, i, lvl) => {
@@ -879,8 +884,13 @@ async function passRoute(t) {
       // 목록에서도 그 길과 바로 아래 ‘지나는 곳’ 칸이 보이게
       for (const el of [document.querySelector('.rcard[aria-pressed="true"]'), document.querySelector('.pass')]) if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
     }
-    const what = n > 1 ? `${n}곳을 차례대로` : josa(passName(seq[0]), '을/를');
-    toast(shown ? `${what} 지나는 ${passWord(t)}은 목록에 있던 길입니다` : `${what} 지나는 ${passWord(t)}을 넣었습니다`, 3200);
+    if (!quiet) {
+      const what = n > 1 ? `${n}곳을 차례대로` : josa(passName(seq[0]), '을/를');
+      // 처음 넣었을 때 한 번: 번호를 누르면 뺄 수 있다고
+      const tip = S.passTip ? '' : '. 지도의 번호를 누르면 뺄 수 있습니다';
+      S.passTip = true;
+      toast((shown ? `${what} 지나는 ${passWord(t)}은 목록에 있던 길입니다` : `${what} 지나는 ${passWord(t)}을 넣었습니다`) + tip, tip ? 4500 : 3200);
+    }
   } catch (e) {
     if (!alive()) return;
     t.passBusy = false;
@@ -908,13 +918,26 @@ function clearPass(t, msg = '지나는 곳을 모두 지웠습니다') {
   if (S.screen === 'preview') { renderSheet(true); if (t.routes.length) drawRoutes(t); }
   if (msg) toast(msg, 2500);
 }
-// 하나 빼기: 남은 곳들로 다시 찾는다
+// 하나 빼기(칸의 × · 지도의 번호): 남은 곳들로 조용히 다시 찾고, 알림은 ‘② 청계천로를 뺐습니다 · 되돌리기’ 하나(5초)
+const circNum = k => (k >= 1 && k <= 20 ? String.fromCharCode(0x2460 + k - 1) : k + '.');
 function removePass(t, p) {
   if (!t.pass || !t.pass.includes(p)) return;
-  if (t.pass.length === 1) { clearPass(t, `${josa(passName(p), '을/를')} 뺐습니다`); return; }
-  t.pass = t.pass.filter(x => x !== p);
-  if (canPass(t)) passRoute(t);
-  else { passMarks(t); if (S.screen === 'preview') renderSheet(true); }
+  const i = t.pass.indexOf(p), k = p.wait ? 0 : t.pass.slice(0, i + 1).filter(x => !x.wait).length;   // 지도·칸의 번호
+  if (t.pass.length === 1) clearPass(t, null);
+  else {
+    t.pass = t.pass.filter(x => x !== p);
+    if (canPass(t)) passRoute(t, { quiet: true });
+    else { passMarks(t); if (S.screen === 'preview') renderSheet(true); }
+  }
+  toast(`${k ? circNum(k) + ' ' : ''}${josa(passName(p), '을/를')} 뺐습니다`, 5000, { label: '되돌리기', fn: () => undoPass(t, p, i) });
+}
+// 되돌리기: 뺀 곳을 그 차례에 다시 넣고(찾아 둔 길 단계 그대로) 다시 찾는다
+function undoPass(t, p, i) {
+  if (S.trip !== t || !canPass(t)) return;
+  t.pass = t.pass || [];
+  if (t.pass.includes(p) || t.pass.length >= PASS_MAX) return;
+  t.pass.splice(Math.min(i, t.pass.length), 0, p);
+  passRoute(t);
 }
 // 아래 목록 위 ‘지나는 곳’ 칸
 function passPanel(t) {
@@ -1010,7 +1033,7 @@ function previewSheet() {
     const fr = t.follow && t.routes.find(x => x.follow);
     if (fr) notes.push(`기록한 길 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 기록한 길까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 기록한 길로 되돌아가게 다시 찾습니다.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '기록한 길과 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 기록한 길입니다.' }));
-    if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 누른 차례대로 모두 지나는 길을 지금 경로 옵션으로(추천이면 최적 길) 찾아 목록에 넣고, ‘초기화’로 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다.');
+    if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 누른 차례대로 모두 지나는 길을 지금 경로 옵션으로(추천이면 최적 길) 찾아 목록에 넣습니다. 넣은 곳은 지도의 번호를 누르면 빠지고(알림의 ‘되돌리기’로 되돌림), ‘초기화’로 모두 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다.');
     if (!t.follow && !t.stops.length) notes.push('안내 중 길을 벗어나면 고른 경로로 되돌아가게 다시 찾습니다(2.5 km 넘게 벗어났거나 되돌아가는 데 훨씬 오래 걸리면 새 경로).');
     const live = !walk && t.routes.some(r => r.p && r.p.tknown > 0);
     if (walk) notes.push(`걷는 시간은 시속 ${WALK_KMH}km로 계산했습니다. 보도·횡단보도 자료가 없는 곳은 차도 옆으로 안내할 수 있으니 실제 길을 보며 걸으세요.`);

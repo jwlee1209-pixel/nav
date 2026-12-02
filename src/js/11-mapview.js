@@ -5,7 +5,7 @@ const MV = {
   veh: null, vehEl: null, vehPos: null, vehHdg: 0,
   follow: false, guideCam: false, headingUp: true, tilt: true,
   anim: null, zoomNow: 16.5, pad: { top: 0, bottom: 0, left: 0, right: 0 },
-  onLongPress: null, onUserMove: null, onRouteClick: null, onPtClick: null,
+  onLongPress: null, onUserMove: null, onRouteClick: null, onPtClick: null, onPassClick: null,
 
   init(el, theme, view) {
     this.theme = theme;
@@ -234,15 +234,33 @@ const MV = {
     const el = h('div', { class: 'pin pin--' + kind, 'aria-hidden': 'true' }, label ? h('span', { text: label }) : null);
     return new maplibregl.Marker({ element: el, anchor: kind === 'origin' || kind === 'stop' || kind === 'via' || kind === 'pass' ? 'center' : 'bottom' }).setLngLat(lonlat).addTo(this.map);
   },
-  // pass: 지도를 길게 눌러 넣은 ‘지나는 곳’ — 지나는 차례 번호(찾는 중인 곳은 번호 없이 흐린 고리)
+  // pass: 지도를 길게 눌러 넣은 ‘지나는 곳’ — 지나는 차례 번호(찾는 중인 곳은 번호 없이 흐린 고리). 누르면 그곳을 뺀다(v5.1, onPassClick)
   setTripMarks(origin, stops, dest, pass = []) {
     const m = this.marks;
     if (m.origin) m.origin.remove(); if (m.dest) m.dest.remove(); m.stops.forEach(x => x.remove()); (m.pass || []).forEach(x => x.remove());
     m.origin = origin ? this.pin('origin', [origin.lon, origin.lat]) : null;
     m.stops = (stops || []).map((s, i) => this.pin('stop', [s.lon, s.lat], String(i + 1)));
     let k = 0;
-    m.pass = (pass || []).map(p => this.pin(p.wait ? 'via' : 'pass', [p.lon, p.lat], p.wait ? '' : String(++k)));
+    m.pass = (pass || []).map(p => {
+      const n = p.wait ? 0 : ++k, mk = this.pin(p.wait ? 'via' : 'pass', [p.lon, p.lat], n ? String(n) : '');
+      this.passTap(mk.getElement(), p, n);
+      return mk;
+    });
     m.dest = dest ? this.pin('dest', [dest.lon, dest.lat]) : null;
+  },
+  // 지나는 곳 표시를 누르면(손가락·마우스·키보드) onPassClick(p). 지도의 누르기(경로 고르기)·길게 누르기(곳 넣기)·끌기로 번지지 않게 막는다
+  passTap(el, p, n) {
+    el.classList.add('is-tap');
+    el.removeAttribute('aria-hidden');
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.setAttribute('aria-label', `${n ? n + '번 ' : '찾는 중인 '}지나는 곳${p.name ? ' ' + p.name : ''} 빼기`);
+    const stop = e => e.stopPropagation();
+    for (const ev of ['mousedown', 'touchstart', 'pointerdown', 'dblclick']) el.addEventListener(ev, stop, { passive: true });
+    el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
+    const go = e => { e.preventDefault(); e.stopPropagation(); if (this.onPassClick) this.onPassClick(p); };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
   },
   setPlaceMark(p) {
     if (this.marks.place) { this.marks.place.remove(); this.marks.place = null; }

@@ -42,7 +42,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await sleep(900);
   };
-  const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(50); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(900); };
+  // 누른 뒤 지도가 다시 맞추기(0.7초)를 마칠 때까지(여러 시험을 함께 돌려 느릴 때도 — 최대 4초)
+  const tap = async (x, y) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(50); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(900);
+    await page.waitForFunction(() => !window.__navi.MV.map.isMoving(), null, { timeout: 4000 }).catch(() => {});
+  };
   const st = () => ev(() => {
     const p = document.getElementById('plan').getBoundingClientRect(), g = document.getElementById('planGrip').getBoundingClientRect();
     const m = window.__navi.MV.map, c = m.getCenter();

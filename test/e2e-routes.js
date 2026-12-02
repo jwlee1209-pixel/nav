@@ -3,7 +3,7 @@
 //  ② 지도를 길게 눌러 지나는 곳(v3.7·v3.8): 처음엔 묻기 → 그곳을 지나는 최적 길을 목록 끝에 넣고 고름
 //     (요청: through·다음 곳 쪽 ±90°·경로 옵션 그대로, 고속도로 → 큰길 차례로), 지도에 번호, 목록 아래 ‘지나는 곳’ 칸
 //  ③ 둘째 곳부터는 묻지 않고 넣어 모두 지나는 길 하나로(앞서 찾은 길은 바꿈) — 누른 차례대로, 모두 지나는 길이 없으면 넣지 않음
-//  ④ 하나 빼기(×)·초기화, 10곳까지
+//  ④ 하나 빼기(×)·초기화, 10곳까지, 지도의 번호를 눌러 빼기(v5.1)·알림의 ‘되돌리기’
 //  ⑤ 지나는 곳 길로 안내, 안내를 시작하면 찾던 요청은 그만
 //  ⑥ 취소·장소 보기, 경로 옵션(무료도로·최단거리)도 지나는 길에, 옵션을 바꿔도 지나는 곳은 남아 다시 찾음, 도보는 지우고 묻지 않음
 //  ⑦ 즐겨찾는 경로(v3.0): 이 길에 맞는 것은 이어서 찾아 3가지 뒤에(‘★ 이름’), 보이던 길과 같으면 표시만, 그 길로 안내
@@ -145,14 +145,14 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   await press(AT.row10);
   await page.waitForSelector('#dlgAlt');
   const btns = await page.$$eval('#dialog button', a => a.map(x => x.textContent));
-  ok(/지나가는 길을 찾을까요/.test(await page.textContent('#dialog')) && /여러 곳을 누르면 누른 차례대로 모두 지나는 최적 길/.test(await page.textContent('#dialog')) && btns.join() === '취소,장소 보기,지나는 곳 넣기', '묻기: ' + btns.join(' · '));
+  ok(/지나가는 길을 찾을까요/.test(await page.textContent('#dialog')) && /여러 곳을 누르면 누른 차례대로 모두 지나는 최적 길/.test(await page.textContent('#dialog')) && /넣은 곳은 지도의 번호를 누르면 뺄 수 있습니다/.test(await page.textContent('#dialog')) && btns.join() === '취소,장소 보기,지나는 곳 넣기', '묻기: ' + btns.join(' · '));
   await page.click('#dialog .btn--primary');
   await page.waitForFunction(re => new RegExp(re).test(document.getElementById('toast').textContent), DONE.source, { timeout: 10000 });
   await page.waitForTimeout(250);
   let Lv = await listOf();
   ok(keysOf(Lv) === 'easy,main,hwy,row10(돈화문로)' && (await sel()) === 3, `목록 끝에 넣고 고름: ${keysOf(Lv)}`);
   ok(Lv[3].tags === 'via' && /돈화문로 지나감/.test(await cardText(3)) && (await page.getAttribute('.rcard >> nth=3', 'aria-pressed')) === 'true', '카드: 돈화문로 지나감(고른 표시)');
-  ok(/^돈화문로를 지나는 최적 길을 넣었습니다$/.test(await page.textContent('#toast')), '알림: ' + (await page.textContent('#toast')));
+  ok(/^돈화문로를 지나는 최적 길을 넣었습니다\. 지도의 번호를 누르면 뺄 수 있습니다$/.test(await page.textContent('#toast')), '알림(처음 한 번은 번호를 누르면 뺀다고): ' + (await page.textContent('#toast')));
   const q2 = vreq.slice(k2).map(x => x.q).filter(q => thrOf(q).length);
   const loc = q2[q2.length - 1].locations[1];
   ok(loc.type === 'through' && loc.heading_tolerance === 90 && near(loc, AT.row10), '요청: 누른 곳이 지나는 점(through, 허용 ±90°)');
@@ -215,25 +215,89 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   await page.screenshot({ path: path.join(OUT, 'routes-3-pass2-map.png') });
 
   console.log('④ 하나 빼기·초기화·10곳까지');
+  // 빼고 남은 곳으로는 조용히 다시 찾는다(알림은 ‘뺐습니다 · 되돌리기’ 하나) — 다 찾을 때까지
+  const passIdle = n => page.waitForFunction(n => { const t = window.__navi.S.trip; return t && !t.passBusy && (t.pass || []).length === n && (!n || t.routes.some(r => r.via && r.via.n === n)); }, n, { timeout: 10000 });
+  const toastIs = async re => { const x = await page.textContent('#toast'); return re.test(x) ? true : (console.log('  알림:', x), false); };
   let k4 = vreq.length;
   await page.click('.pass__x[aria-label="돈화문로 빼기"]');
-  await page.waitForFunction(re => new RegExp(re).test(document.getElementById('toast').textContent), DONE.source, { timeout: 10000 });
+  await passIdle(1);
   await page.waitForTimeout(250);
   let q4 = vreq.slice(k4).map(x => x.q);
   Lv = await listOf();
   ok(q4.length === 1 && thrOf(q4[0]).length === 1 && near(thrOf(q4[0])[0], Z2) && clsOf(thrOf(q4[0])[0]) === 'primary', '①을 빼면 남은 곳(찾아 둔 단계)으로 한 번 다시 찾음');
-  ok((await chips()).join() === '1청계천로' && (await pins()).map(x => x.n).join() === '1' && keysOf(Lv).endsWith('(청계천로)') && Lv.length === 4 && /^청계천로를 지나는 최적 길을 넣었습니다$/.test(await page.textContent('#toast')), `남은 곳이 ①로: ① 청계천로, ${keysOf(Lv)}`);
+  ok((await chips()).join() === '1청계천로' && (await pins()).map(x => x.n).join() === '1' && keysOf(Lv).endsWith('(청계천로)') && Lv.length === 4 && await toastIs(/^① 돈화문로를 뺐습니다되돌리기$/), `남은 곳이 ①로: ① 청계천로, ${keysOf(Lv)} — 알림은 ‘① 돈화문로를 뺐습니다 · 되돌리기’`);
   k4 = vreq.length;
   await page.click('.pass__x[aria-label="청계천로 빼기"]');
   await page.waitForTimeout(400);
   Lv = await listOf();
-  ok(vreq.length === k4 && keysOf(Lv) === 'easy,main,hwy' && !(await page.$('.pass')) && /^청계천로를 뺐습니다$/.test(await page.textContent('#toast')), '마지막 곳을 빼면 초기화와 같음(요청 없음)');
+  ok(vreq.length === k4 && keysOf(Lv) === 'easy,main,hwy' && !(await page.$('.pass')) && await toastIs(/^① 청계천로를 뺐습니다되돌리기$/), '마지막 곳을 빼면 초기화와 같음(요청 없음)');
   await ev(() => { const t = window.__navi.S.trip; t.pass = Array.from({ length: 10 }, (_, i) => ({ lat: 37.574, lon: 126.98 + i * 0.001, reach: 50, lvl: 2, name: '곳' + i })); });
   k4 = vreq.length;
   await press(AT.row10);
   await page.waitForFunction(() => /까지 넣을 수/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
   ok(/^지나는 곳은 10곳까지 넣을 수 있습니다$/.test(await page.textContent('#toast')) && vreq.length === k4 && (await ev(() => window.__navi.S.trip.pass.length)) === 10, '10곳이 차면 더 넣지 않음(알림)');
   await ev(() => { window.__navi.S.trip.pass = []; });
+
+  console.log('④-2 지도의 번호를 눌러 빼기·되돌리기(v5.1)');
+  // 지도의 번호(지나는 곳 표시)를 누른다 — 위쪽 칸·아래 목록에 가려지지 않게 그곳을 가운데로
+  const pinAt = async ([lon, lat]) => {
+    await ev(p => window.__navi.MV.map.jumpTo({ center: p }), [lon, lat]);
+    await page.waitForTimeout(300);
+    return page.evaluateHandle(([lon, lat]) => window.__navi.MV.marks.pass.find(m => { const q = m.getLngLat(); return Math.abs(q.lng - lon) < 1e-4 && Math.abs(q.lat - lat) < 1e-4; }).getElement(), [lon, lat]);
+  };
+  const thrs = k => vreq.slice(k).map(x => x.q).filter(q => thrOf(q).length);
+  await passAt(Z1);
+  await passAt(Z2);
+  let pe = await pinAt(Z2);
+  const pAttr = await pe.evaluate(e => ({ role: e.getAttribute('role'), label: e.getAttribute('aria-label'), tab: e.tabIndex, pe: getComputedStyle(e).pointerEvents, hit: (() => { const r = e.getBoundingClientRect(), x = r.right + 8, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t === e ? true : (t ? t.className || t.tagName : 'none') + ' @' + Math.round(x) + ',' + Math.round(y) + ' r=' + JSON.stringify([Math.round(r.left), Math.round(r.top), Math.round(r.width)]); })() }));
+  ok(pAttr.role === 'button' && pAttr.tab === 0 && pAttr.pe === 'auto' && pAttr.label === '2번 지나는 곳 청계천로 빼기' && pAttr.hit === true, `번호는 누를 수 있는 단추(‘${pAttr.label}’, 둘레 8px 바깥까지 누름) ${JSON.stringify(pAttr)}`);
+  let k5 = vreq.length;
+  await pe.click();
+  await passIdle(1);
+  await page.waitForTimeout(250);
+  let q5 = thrs(k5);
+  Lv = await listOf();
+  ok(q5.length === 1 && thrOf(q5[0]).length === 1 && near(thrOf(q5[0])[0], Z1) && (await chips()).join() === '1돈화문로' && (await pins()).map(x => x.n).join() === '1' && keysOf(Lv).endsWith('(돈화문로)') && (await sel()) === 3,
+    `②를 누르면 그곳을 빼고 남은 곳으로 다시 찾음: ${keysOf(Lv)}`);
+  ok(await toastIs(/^② 청계천로를 뺐습니다되돌리기$/) && (await page.$eval('#toast', e => e.classList.contains('toast--act') && getComputedStyle(e).pointerEvents === 'auto')), '알림: ② 청계천로를 뺐습니다 · 되돌리기(누를 수 있음)');
+  ok((await ev(() => window.__navi.S.trip.pass.length)) === 1 && !(await page.$('#dlgAlt')), '번호를 누른 것은 지도 길게 누르기·경로 고르기로 번지지 않음');
+  await page.screenshot({ path: path.join(OUT, 'routes-3b-pass-undo.png') });
+  k5 = vreq.length;
+  await page.click('#toast .toast__act');
+  await passIdle(2);
+  await page.waitForTimeout(250);
+  q5 = thrs(k5);
+  pn = await pins();
+  ok(q5.length === 1 && thrOf(q5[0]).length === 2 && near(thrOf(q5[0])[0], Z1) && near(thrOf(q5[0])[1], Z2) && clsOf(thrOf(q5[0])[1]) === 'primary', '되돌리기: 그 차례(②)에 다시 넣고, 찾아 둔 단계(큰길)로 한 번에 다시 찾음');
+  ok((await chips()).join() === '1돈화문로,2청계천로' && pn.map(x => x.n).join() === '1,2' && near(pn[1], Z2) && await toastIs(/^2곳을 차례대로 지나는 최적 길을 넣었습니다$/) && !(await page.$eval('#toast', e => e.classList.contains('toast--act'))), '되돌린 뒤: ① 돈화문로 ② 청계천로, 알림은 넣었습니다(단추 없음)');
+  // 오른쪽 클릭(길게 누르기)은 번호 위에서 하면 아무것도 하지 않음, 키보드 Enter 로도 뺌
+  pe = await pinAt(Z1);
+  k5 = vreq.length;
+  await pe.click({ button: 'right' });
+  await page.waitForTimeout(500);
+  ok(vreq.length === k5 && (await ev(() => window.__navi.S.trip.pass.length)) === 2 && !(await page.$('#dlgAlt')), '번호 위에서 길게 누르기(오른쪽 클릭)는 곳을 더 넣지 않음');
+  await pe.focus();
+  await page.keyboard.press('Enter');
+  await passIdle(1);
+  await page.waitForTimeout(250);
+  ok((await chips()).join() === '1청계천로' && await toastIs(/^① 돈화문로를 뺐습니다되돌리기$/), '키보드: 번호에서 Enter 로 ① 빼기');
+  // 남은 하나를 빼면 초기화와 같음(요청 없음) — 되돌리면 다시 넣고 찾음
+  pe = await pinAt(Z2);
+  k5 = vreq.length;
+  await pe.click();
+  await passIdle(0);
+  await page.waitForTimeout(250);
+  Lv = await listOf();
+  ok(vreq.length === k5 && keysOf(Lv) === 'easy,main,hwy' && !(await page.$('.pass')) && !(await pins()).length && await toastIs(/^① 청계천로를 뺐습니다되돌리기$/), '하나 남은 ①을 누르면 모두 지운 것과 같음(요청 없음)');
+  await page.click('#toast .toast__act');
+  await passIdle(1);
+  await page.waitForTimeout(250);
+  ok((await chips()).join() === '1청계천로' && (await pins()).map(x => x.n).join() === '1' && keysOf(await listOf()).endsWith('(청계천로)'), '되돌리면 다시 넣고 그 길을 찾음');
+  // 알림이 사라진 뒤에는 누를 수 없음(지도를 가리지 않게)
+  await page.waitForFunction(() => !document.getElementById('toast').classList.contains('show'), null, { timeout: 8000 });
+  ok(await page.$eval('#toast', e => getComputedStyle(e).pointerEvents === 'none'), '알림이 사라지면 그 자리는 지도를 가리지 않음');
+  await page.click('#btnPassClear');
+  await page.waitForTimeout(300);
 
   console.log('⑤ 지나는 곳 길로 안내');
   await passAt(Z1);
@@ -420,7 +484,8 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   const l9 = q9[0] && q9[0].locations[1];
   ok(q9.length === 1 && l9.search_filter.min_road_class === 'trunk' && l9.search_cutoff >= 150 && l9.search_cutoff <= 220, `넓게 볼 때(확대 13): ${l9 && l9.search_cutoff} m 안의 고속도로·자동차전용도로를 찾음`);
   let L9 = await listOf();
-  ok(/^도시고속화도로를 지나는 최적 길은 목록에 있던 길입니다$/.test(r.toast) && keysOf(L9).includes('hwy(도시고속화도로)') && !keysOf(L9).includes('side'), `옆 작은 길(고가옆길)을 지나며 나갔다 들어오지 않고 도시고속화도로를 타는 길: ${keysOf(L9)}`);
+  // (페이지를 새로 연 뒤 처음 넣은 곳이라 ‘번호를 누르면 뺄 수 있다’는 말이 한 번 붙는다)
+  ok(/^도시고속화도로를 지나는 최적 길은 목록에 있던 길입니다\. 지도의 번호를 누르면 뺄 수 있습니다$/.test(r.toast) && keysOf(L9).includes('hwy(도시고속화도로)') && !keysOf(L9).includes('side'), `옆 작은 길(고가옆길)을 지나며 나갔다 들어오지 않고 도시고속화도로를 타는 길: ${keysOf(L9)} — 알림: ${r.toast}`);
   await page.click('#btnPassClear');
   await ev(p => window.__navi.MV.map.jumpTo({ center: p, zoom: 17 }), SIDE);
   await page.waitForTimeout(500);
