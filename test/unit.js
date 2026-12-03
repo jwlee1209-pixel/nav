@@ -745,3 +745,99 @@ process.exitCode = fails ? 1 : 0;
   console.log(fails ? `\n${fails}개 실패` : '\n차선 안내 통과');
   process.exitCode = fails ? 1 : 0;
 }
+
+// ── 터널을 나와 안내와 다른 길로(v5.4): 빨리 다시 찾기, 가지 않은 길 ──
+{
+  console.log('\n터널을 나와 다른 길로');
+  const B1 = rv.steps[1].at, PB1 = X.pointAt(rv.coords, rv.cum, B1), app = X.pointAt(rv.coords, rv.cum, B1 - 20).brg;
+  // 회전(B1: 종로로 우회전)으로 달려가다 gap 구간은 위치 없음(터널, gap 이 없으면 터널 없음). 터널을 나와 lag 초 뒤 GPS 가 돌아오고,
+  // 회전 지점에서 접근 방향 기준 turn° 쪽으로 간다(-90 = 왼쪽: 안내와 반대). acc(s)·net(s, acc): GPS 가 돌아온 뒤 s초의 정확도,
+  // 그 위치가 속도·방향 없는 망(와이파이·기지국) 위치인가
+  function exitRun({ gap = [B1 - 700, B1 - 150], lag = 0, acc = () => 8, net = () => false, turn = -90 } = {}) {
+    const said = [], evs = [];
+    const g = new X.Guide(rv, { speak: txt => said.push(txt), event: (n, d) => evs.push({ n, d, t }), settings: () => ({}), mode: 'car' });
+    let t = 1e12, S = 0, turnT = null, exitT = null;
+    for (let k = 0; k < 400 && !evs.some(e => e.n === 'offroute'); k++) {
+      const sp = Math.abs(S - B1) < 40 ? 6 : 13.9;
+      S += sp; t += 1000;
+      let p, hd;
+      if (S <= B1) { const pa = X.pointAt(rv.coords, rv.cum, S); p = pa.p; hd = pa.brg; }
+      else { if (turnT == null) turnT = t; p = X.offsetPt(PB1.p, app + turn, S - B1); hd = (app + turn + 360) % 360; }
+      if (gap && S >= gap[0] && S < gap[1]) { g.tick(t); continue; }
+      if (gap && S >= gap[1] && exitT == null) exitT = t;
+      if (gap && t - exitT < lag * 1000) { g.tick(t); continue; }
+      const s = gap ? (t - exitT) / 1000 : 0, a = gap ? acc(s) : 8, nw = gap && net(s, a);
+      g.update({ lon: p[0], lat: p[1], acc: a, speed: nw ? null : sp, heading: nw ? null : hd, t });
+    }
+    const off = evs.find(e => e.n === 'offroute');
+    return { g, said, off: off && off.d, after: off && turnT ? (off.t - turnT) / 1000 : null };
+  }
+  const base = exitRun({ gap: null });
+  const cases = [['터널 없음', base], ['GPS 바로', exitRun()], ['회전 60m 앞에서 나와 8초 뒤 GPS', exitRun({ gap: [B1 - 700, B1 - 60], lag: 8 })], ['회전 지점에서 나와 3초 뒤 GPS', exitRun({ gap: [B1 - 700, B1], lag: 3 })]];
+  console.log('    회전 뒤 다시 찾기까지:', cases.map(([k, r]) => `${k} ${r.after}초`).join(' · '));
+  t('터널을 나와 안내와 반대쪽으로 돌면: 터널이 없을 때처럼 회전 뒤 6초 안에 다시 찾기', () => {
+    assert(base.after != null && base.after <= 6, base.after);
+    cases.forEach(([k, r]) => assert(r.after != null && r.after <= base.after + 1, `${k}: ${r.after}초`));
+  });
+  t('정확도가 오락가락(40m 와 속도 없는 70m 망 위치 번갈아): 기다린 위치로 늦추지 않고 12초 안(예전 16초)', () => {
+    const r = exitRun({ acc: s => (Math.floor(s) % 2 ? 70 : 40), net: (s, a) => a > 50 });
+    assert(r.after != null && r.after <= 12, r.after);
+  });
+  t('위성 위치(속도·방향이 있음)는 정확도 100m 까지 믿음: 터널 뒤 40초 동안 65m 여도 15초 안(예전 31초)', () => {
+    const r = exitRun({ acc: s => (s < 40 ? 65 : 10) });
+    assert(r.after != null && r.after <= 15, r.after);
+  });
+  t('와이파이 위치(65m, 속도 없음)만 20초 와도 10초 안', () => {
+    const r = exitRun({ acc: s => (s < 20 ? 65 : 10), net: (s, a) => a > 50 });
+    assert(r.after != null && r.after <= 10, r.after);
+  });
+  t('가지 않은 길: 회전으로 들어가는 길 30m 지점(경로 위) — 반대쪽으로 돌았을 때도, 직진으로 지나쳤을 때도', () => {
+    for (const r of [cases[1][1], exitRun({ turn: 0 }), base]) {
+      const sk = r.off && r.off.skip;
+      assert(sk && sk.turn && Math.abs(sk.at - (B1 + 30)) < 2, JSON.stringify(sk));
+      assert(X.nearestOnLine(rv.coords, [sk.lon, sk.lat]).d < 1);
+    }
+  });
+  // GPS 가 경로 옆으로 흐름(진행 방향은 경로 그대로): 이탈로는 보더라도 가지 않은 길은 없다
+  function driftRun({ tunnel = false, n = 30, side = 90 } = {}) {
+    const evs = [];
+    const g = new X.Guide(rv, { speak: () => {}, event: (e, d) => evs.push({ e, d }), settings: () => ({}), mode: 'car' });
+    let t = 1e12, S = 0;
+    for (let k = 0; k < 120 && S < rv.cum[rv.cum.length - 1] - 100; k++) {
+      S += 13.9; t += 1000;
+      const pa = X.pointAt(rv.coords, rv.cum, S);
+      if (tunnel && k >= 10 && k < 16) { g.tick(t); continue; }                        // 6초 끊김
+      const off = k >= (tunnel ? 16 : 10) && k < (tunnel ? 16 : 10) + n;            // 그 뒤 n번 옆으로 흐른 위치
+      const q = off ? X.offsetPt(pa.p, pa.brg + 90, side) : pa.p;
+      g.update({ lon: q[0], lat: q[1], acc: 15, speed: 13.9, heading: pa.brg, t });
+    }
+    return evs.filter(x => x.e === 'offroute').map(x => x.d);
+  }
+  t('GPS 가 옆으로 흘러도(진행 방향은 경로와 같음) 가지 않은 길은 없음', () => {
+    const o = driftRun();
+    assert(o.length && o[0].skip === null, JSON.stringify(o[0]));
+  });
+  t('터널을 막 나와 흔들리는 위치(진행 방향은 경로와 같음)는 예전처럼 더 지켜봄: 4번으로는 다시 찾지 않음(터널 없으면 찾음)', () => {
+    assert.strictEqual(driftRun({ tunnel: true, n: 4, side: 70 }).length, 0);
+    assert.strictEqual(driftRun({ tunnel: false, n: 4, side: 70 }).length, 1);
+  });
+  t('벗어나는 중에 온 흐린 위치(70m): 정확도+30m 보다 가까우면 세지 않고 그 자리, 멀면 이탈로 셈', () => {
+    const g = new X.Guide(rv, { speak: () => {}, event: () => {}, settings: () => ({}), mode: 'car' });
+    let t = 1e12;
+    for (let d = 0; d <= 300; d += 14) { const q = X.pointAt(rv.coords, rv.cum, d); g.update({ lon: q.p[0], lat: q.p[1], acc: 6, speed: 14, heading: q.brg, t: t += 1000 }); }
+    const q = X.pointAt(rv.coords, rv.cum, 314);
+    const o1 = X.offsetPt(q.p, q.brg + 90, 60);
+    g.update({ lon: o1[0], lat: o1[1], acc: 8, speed: 14, heading: q.brg + 60, t: t += 1000 });
+    assert.strictEqual(g.offN, 1);
+    const near = X.offsetPt(q.p, q.brg + 90, 80), far = X.offsetPt(q.p, q.brg + 90, 130);
+    const s1 = g.update({ lon: near[0], lat: near[1], acc: 70, speed: null, heading: null, t: t += 1000 });
+    assert(g.offN === 1 && X.hav(s1.p, o1) < 1, '가까운 흐린 위치는 그 자리');
+    g.update({ lon: far[0], lat: far[1], acc: 70, speed: null, heading: null, t: t += 1000 });
+    assert.strictEqual(g.offN, 2, '먼 흐린 위치는 이탈로 셈');
+    const w = X.offsetPt(q.p, q.brg + 90, 900);
+    g.update({ lon: w[0], lat: w[1], acc: 400, speed: null, heading: null, t: t += 1000 });
+    assert.strictEqual(g.offN, 2, '아주 흐린 위치(400m)는 예전처럼 그 자리');
+  });
+  console.log(fails ? `\n${fails}개 실패` : '\n터널 뒤 다른 길 통과');
+  process.exitCode = fails ? 1 : 0;
+}

@@ -281,6 +281,11 @@ async function install(context, opt = {}) {
     if (opt.valhallaDown) return r.fulfill({ status: 503, body: 'down' });
     log.push('valhalla-costing ' + req.costing);
     if (req.turn_lanes) log.push('valhalla-turn_lanes');
+    // 가지 않은 길 빼기(v5.4): 빼는 점을 적어 두고, opt.excludeFail 이면 실제 서버가 지금 있는 길을 뺐을 때처럼 442
+    if (req.exclude_locations) {
+      log.push('valhalla-exclude ' + JSON.stringify(req.exclude_locations));
+      if (opt.excludeFail) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 442, error: 'No path could be found for input', status_code: 400, status: 'Bad Request' }) });
+    }
     let res = valhallaAnswer(req, log);
     // 차선 안내(v5.3) 시험: opt.lanes 면 좌회전(15)·우회전(10)마다 차로를 붙여 돌려준다(캐시된 가짜 길은 건드리지 않게 복사)
     if (opt.lanes && req.turn_lanes && res && res.trip) {

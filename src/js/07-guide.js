@@ -11,6 +11,9 @@ function distTrend(h) {
   return den > 0 ? (n * std - st * sd) / den : null;
 }
 
+// 가지 않은 길을 볼 안내(v5.4): 길을 고르는 곳 — 회전·진출로·출구·갈림길(유턴·회전교차로·합류는 빼고)
+const SKIP_KINDS = new Set(['turn', 'ramp', 'exit', 'fork']);
+
 class Guide {
   constructor(route, o) {
     this.r = route;
@@ -85,13 +88,19 @@ class Guide {
   }
 
   // 믿을 수 없는 위치: 정확도가 나쁘거나(터널 안의 기지국 위치 등), 그사이 갈 수 없을 만큼 멀리 튄 위치
-  // 돌려주는 값: false = 믿음, true = 경로를 따라 추정, 'hold' = 그 자리에서 기다림
-  weakFix(p, acc, now) {
+  // 돌려주는 값: false = 믿음, true = 경로를 따라 추정, 'hold' = 그 자리에서 기다림, 'weakoff' = 경로에서 확실히 멀 때만 이탈 쪽으로 셈
+  weakFix(p, acc, now, fix = {}) {
     if (this.W || !this.matched || this.arrived) return false;
     // 정확한 위치로 경로 밖을 지켜보는 중(정말 벗어나는 중일 수 있다)이거나 다시 찾는 중에 흐린 위치가 오면
     // 추정하지도, 그 위치로 옮기지도 않는다
     const off = this.offN > 0 || this.rerouting;
-    if (acc > 50) { this.farN = 0; return off ? 'hold' : true; }
+    // 위성 위치(속도·방향이 함께 온다 — 기지국·와이파이로 잡은 위치에는 없다)는 정확도 100m 까지 믿는다(v5.4): 터널을 나와 위성이
+    // 덜 잡힌 동안에도 회전을 했는지·다른 길로 갔는지 알 수 있게. 예전에는 50m 보다 나쁘면 모두 버리고 경로를 따라 추정만 해,
+    // 그동안 다른 길로 돌아도 차는 경로 위 회전 지점에서 기다렸다(멀리 튄 위치는 아래에서 그대로 거른다)
+    const sat = acc <= 100 && isFinite(fix.speed) && fix.speed > 1 && fix.heading != null && isFinite(fix.heading);
+    // 벗어나는 중에 온 조금 흐린 위치(정확도 100m 안)는 경로에서 확실히 멀면 이탈 쪽으로 센다(weakOff) — 터널을 막 나와
+    // 정확도가 오락가락할 때 그런 위치마다 기다리면 다시 찾기가 한참 늦어진다
+    if (acc > 50 && !sat) { this.farN = 0; return off ? (acc <= 100 && !this.rerouting ? 'weakoff' : 'hold') : true; }
     if (off) { this.farN = 0; return false; }   // 그때 먼 위치는 예전처럼 이탈 쪽으로 센다
     const g = this.good;
     const exp = pointAt(this.r.coords, this.r.cum, this.d).p;   // 지금 있을 것으로 보는 곳(추정 중이면 추정 위치)
@@ -136,8 +145,11 @@ class Guide {
   update(fix) {
     const p = [fix.lon, fix.lat];
     const now = fix.t || Date.now();
-    const wk = this.weakFix(p, fix.acc || 10, now);
-    if (wk === 'hold') { this.graceUntil = now + 10000; return this.after(now, { on: false, shown: this.shownP || p, p, acc: fix.acc || 10 }); }
+    const wk = this.weakFix(p, fix.acc || 10, now, fix);
+    if (wk === 'weakoff') { const st = this.weakOff(p, fix, now); if (st) return st; }
+    // 흐린 위치는 그 자리에서 기다린다. 기다린 것만으로 이탈 판정을 더 늦추지는 않는다(v5.4 — 예전에는 그때마다 10초씩 늦춰
+    // 터널을 나와 정확도가 오락가락하면 다른 길로 돌아도 한참 다시 찾지 않았다)
+    if (wk === 'hold' || wk === 'weakoff') return this.after(now, { on: false, shown: this.shownP || p, p, acc: fix.acc || 10 });
     if (wk) return this.dead(now, fix.acc || 10, p);
     let v = fix.speed;
     if ((v == null || !isFinite(v)) && this.lastFix) {
@@ -157,14 +169,17 @@ class Guide {
 
     const acc = fix.acc || 10;
     const m = this.match(p, hd, v);
-    const thr = W ? clamp(acc + 15, 25, 50) : clamp(acc + 20, 30, 70);
+    // 진행 방향이 곁의 경로와 크게 다르면(안내와 다른 쪽으로 돌았다) 조금 더 가까이에서도 경로 밖으로 본다(v5.4)
+    const thr = W ? clamp(acc + 15, 25, 50) : this.awayDir(m, hd, v) ? clamp(acc + 10, 22, 70) : clamp(acc + 20, 30, 70);
     // 도보: 경로 위라도 거꾸로 걷는 중이면(가장 멀리 간 곳보다 40m 넘게 뒤로) 경로 밖처럼 다룬다
     const rev = W && !!m && this.wrongWay(m, hd, v);
     const on = !!m && m.dist <= thr && !rev;
     let shown = p, routeBrg = null, near = false, link = null;
     // 믿을 만한 위치가 다시 들어오면 추정을 끝낸다. 경로 밖이면 잠깐 지켜본 뒤 이탈로 본다
     const wasCoast = !!this.coast;
-    if (this.coast) { this.coast = null; this.graceUntil = now + 10000; this.backAt = now; }
+    // 이탈 판정을 늦추는 것은 정말 끊겼다 돌아왔을 때(3초 넘게 추정)만 — 흐린 위치 하나로 잠깐 추정한 것까지 늦추면
+    // 정확도가 오락가락할 때마다 늦춤이 이어진다(v5.4)
+    if (this.coast) { if (now - this.coast.t0 >= 3000) this.graceUntil = now + 10000; this.coast = null; this.backAt = now; }
     if (on) {
       if (this.rerouting && this.matched) { this.rerouting = false; this.ev('backon'); }
       this.d = m.along;
@@ -208,17 +223,8 @@ class Guide {
         }
         link = [p, pointAt(this.r.coords, this.r.cum, near ? this.d : m.along).p];
       }
-    } else if (acc <= (W ? 40 : 60) && !this.arrived) {
-      this.offN++;
-      if (!this.offT) this.offT = now;
-      // 걸을 때는 GPS 가 조금만 흔들려도 길을 벗어난 것처럼 보이므로 더 오래 지켜본다. 터널을 막 나왔을 때도 조금 더
-      const grace = now < this.graceUntil;
-      const needN = W ? 4 : grace ? 5 : 3, needT = W ? 6000 : grace ? 5000 : 2500;
-      if (!this.rerouting && this.offN >= needN && now - this.offT >= needT && now - this.lastReroute > (W ? 12000 : 8000)) {
-        this.rerouting = true; this.lastReroute = now;
-        this.say('경로를 벗어나 다시 탐색합니다', { urgent: true });
-        this.ev('offroute', { lon: fix.lon, lat: fix.lat, heading: hd, speed: v });
-      }
+    } else if ((acc <= (W ? 40 : 60) || (!W && acc <= 100 && m && m.dist > acc + 30)) && !this.arrived) {
+      this.countOff(now, fix, m, hd, v);   // 정확도 60~100m 위성 위치는 그 정확도에 30m 를 더해도 경로 밖일 때만(v5.4)
     }
     // 도보로 다시 찾은 경로: 걷던 방향과 경로가 반대로 시작하면 돌아서라고 한 번(거꾸로 걷다가 다시 찾았을 때)
     if (W && (this.o.rerouted || this.o.quiet) && !this.turnHint && (on || near)) {
@@ -227,6 +233,67 @@ class Guide {
       if (this.o.hd0 != null && Math.abs(angDiff(b, this.o.hd0)) > 135) this.say('뒤로 돌아 반대 방향으로 가세요');
     }
     return this.after(now, { on, near, link, off: m ? m.dist : null, shown, routeBrg, hd, p, acc, back: wasCoast });
+  }
+
+  // 경로 밖 위치를 세고, 충분히 이어지면 다시 찾는다(차량, 그리고 도보로 경로에 맞추지 못할 때)
+  countOff(now, fix, m, hd, v, weak = false) {
+    const W = this.W;
+    this.offN++;
+    if (!this.offT) this.offT = now;
+    // 걸을 때는 GPS 가 조금만 흔들려도 길을 벗어난 것처럼 보이므로 더 오래 지켜본다. 터널을 막 나왔을 때도 조금 더 —
+    // 다만 GPS 가 알려 주는 진행 방향이 곁의 경로와 크게 다르면(다른 길로 돌았다: 흔들리는 위치와 달리 방향은 믿을 만하다) 늦추지 않는다(v5.4)
+    const grace = now < this.graceUntil && !this.awayDir(m, hd, v);
+    const needN = W ? 4 : grace ? 5 : 3, needT = W ? 6000 : grace ? 5000 : 2500;
+    if (!this.rerouting && this.offN >= needN && now - this.offT >= needT && now - this.lastReroute > (W ? 12000 : 8000)) {
+      this.rerouting = true; this.lastReroute = now;
+      this.say('경로를 벗어나 다시 탐색합니다', { urgent: true });
+      // 흐린 위치로 정해졌으면 새 경로는 10초 안의 마지막 정확한 위치에서(흐린 위치는 옆 길에 붙을 수 있다)
+      const o = weak && this.lastFix && now - this.lastFix.t < 10000 ? this.lastFix : fix;
+      this.ev('offroute', { lon: o.lon, lat: o.lat, heading: hd, speed: v, skip: W ? null : this.skipped(hd, v) });
+    }
+  }
+
+  // 경로를 벗어나는 중에 온 조금 흐린 위치(정확도 50~100m): 그 정확도에 30m 를 더해도 경로 밖이면 이탈 쪽으로 센다(v5.4).
+  // 그만큼 멀지 않으면 null(그 자리에서 기다림). 속도·방향은 정확한 위치로만 잰다
+  weakOff(p, fix, now) {
+    const acc = fix.acc;
+    const m = this.match(p, null, 0);
+    if (!m || m.dist <= acc + 30 || this.arrived) return null;
+    const hd = this.lastFix && now - this.lastFix.t < 4000 ? this.heading : null;
+    this.countOff(now, fix, m, hd, this.speed, true);
+    return this.after(now, { on: false, off: m.dist, shown: p, p, acc });
+  }
+
+  // 진행 방향(GPS)이 맞춘 곳 앞뒤 40m 경로의 어느 방향과도 50° 넘게 다른가(초속 2.8m — 시속 10km 넘게 달릴 때만)
+  awayDir(m, hd, v) {
+    if (!m || hd == null || !(v > 2.8)) return false;
+    const { coords, cum } = this.r;
+    const i0 = locate(cum, m.along - 40), i1 = Math.min(coords.length - 2, locate(cum, m.along + 40));
+    for (let k = i0; k <= i1; k++) {
+      if (cum[k + 1] > cum[k] && Math.abs(angDiff(brg(coords[k], coords[k + 1]), hd)) <= 50) return false;
+    }
+    return true;
+  }
+
+  // 가지 않은 길(v5.4): 경로를 떠난 곳(마지막으로 경로에 맞춘 곳)에서 경로가 이어지는 길. 다시 찾을 때 이 길은 빼서(공사·막힘일 수 있다)
+  // 왔던 곳으로 되돌려 보내지 않는다. 떠난 곳 곁(25m 뒤~50m 앞)에 회전·출구·갈림길 안내가 있으면 그 회전으로 들어가는 길
+  // 30m 지점, 아니면 떠난 곳 40m 앞. 진행 방향이 그 길과 35° 넘게 다를 때만(GPS 가 흔들려 경로 밖으로 보인 것이면 방향은 경로와 같다)
+  skipped(hd, v) {
+    if (hd == null || !(v > 2) || !this.matched) return null;
+    const { coords, cum, steps } = this.r, d0 = this.d;
+    // 곁의 회전 가운데 아직 하지 않은 것(떠난 곳 5m 뒤부터) 먼저 — 이미 지나 그 길로 들어선 회전은 그다음
+    const cand = steps.filter(s => s.voice && SKIP_KINDS.has(s.kind) && s.at > d0 - 25 && s.at < d0 + 50);
+    const turn = cand.find(s => s.at >= d0 - 5) || cand[cand.length - 1];
+    let a;
+    if (turn) {
+      const nx = steps.find(s => s.at > turn.at + 1);
+      a = turn.at + Math.min(30, Math.max(12, ((nx ? nx.at : this.total) - turn.at) / 2));
+    } else a = d0 + 40;
+    if (a > this.total - 20) return null;
+    const p = pointAt(coords, cum, a).p;
+    const b = brg(pointAt(coords, cum, Math.max(0, a - 15)).p, pointAt(coords, cum, Math.min(this.total, a + 15)).p);
+    if (Math.abs(angDiff(b, hd)) <= 35) return null;
+    return { lon: p[0], lat: p[1], at: a, turn: !!turn };
   }
 
   // 도보: 경로를 거꾸로 걷는 중 — 가장 멀리 간 곳보다 40m 넘게 뒤로 왔고, 걷는 방향이 그곳 경로 방향과 반대(120° 넘게)
@@ -377,7 +444,7 @@ class Guide {
         return;
       }
       ['soon', 2000, 1000, 500, 300].forEach(k => set.add(k));
-      set.soonEst = margin > 0;
+      set.soonEst = margin >= 10;   // 터널에서 40m 넘게 추정해 일찍 말했을 때만 GPS 가 돌아오면 한 번 더(흐린 위치 하나로 잠깐 추정한 것은 아님)
       const lane = laneFor(true);
       laneDone(lane);
       let text = sayStep(s, dist0, { soon: true, target: false, lane });

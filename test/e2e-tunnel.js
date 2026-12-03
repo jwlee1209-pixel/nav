@@ -18,7 +18,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, geolocation: { latitude: P.A[1], longitude: P.A[0], accuracy: 8 }, permissions: ['geolocation'], locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
-  await mock.install(context);
+  const mopt = { log: [] };
+  await mock.install(context, mopt);
   const routeReqs = [];
   await context.route(/valhalla1\.openstreetmap\.de\/route|router\.project-osrm\.org/, r => { routeReqs.push(r.request().url()); r.fallback(); });
   await context.addInitScript(([A, G]) => {
@@ -31,7 +32,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+  // ⑤에서 일부러 돌려주는 400(가지 않은 길을 빼고 찾다 길 없음)은 오류로 보지 않는다
+  page.on('console', m => { if (m.type() === 'error' && !/status of 400 \(Bad Request\)/.test(m.text())) errors.push(m.text().slice(0, 200)); });
   const ev = (fn, arg) => page.evaluate(fn, arg);
   const fix = (lon, lat, extra = {}) => ev(([lon, lat, extra]) => window.__navi.onPos({ coords: { longitude: lon, latitude: lat, accuracy: 6, speed: 14, heading: null, ...extra } }), [lon, lat, extra]);
 
@@ -113,6 +115,71 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(!/예상 위치/.test(st.banner) && !st.stale, '알림·흐린 차 해제');
   ok(routeReqs.length === reqBefore, '끝까지 다시 찾기 없음');
   await page.screenshot({ path: path.join(OUT, 'tunnel-2-back.png') });
+
+  // ④·⑤ (v5.4) 터널을 나오자 그 회전이 공사로 막혀 반대쪽으로 감 → 회전 앞에서 기다리던 추정을 곧 끝내고 몇 초 안에 다시 찾기,
+  // 고른 경로로 되돌리지 않고 가지 않은 길(회전으로 들어가는 길)은 빼고 새 경로
+  const brgOf = (a, b) => { const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r), x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r); return (Math.atan2(y, x) / r + 360) % 360; };
+  const offPt = (p, deg, m) => { const r = Math.PI / 180; return [p[0] + Math.sin(deg * r) * m / (111320 * Math.cos(p[1] * r)), p[1] + Math.cos(deg * r) * m / 110540]; };
+  const alongOf = p => {   // 경로 위 가장 가까운 곳까지 처음부터 거리
+    let best = { d: Infinity, a: 0 };
+    const kx = Math.cos(p[1] * Math.PI / 180) * 111320, ky = 110540;
+    for (let i = 0; i < R.coords.length - 1; i++) {
+      const a = R.coords[i], b = R.coords[i + 1];
+      const ax = (a[0] - p[0]) * kx, ay = (a[1] - p[1]) * ky, dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky, L = dx * dx + dy * dy;
+      const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0, d = Math.hypot(ax + dx * t, ay + dy * t);
+      if (d < best.d) best = { d, a: cum[i] + (cum[i + 1] - cum[i]) * t };
+    }
+    return best;
+  };
+  const wrongWay = async label => {
+    await ev(() => window.__navi.finishNav(false));
+    await page.waitForFunction(() => window.__navi.S.screen === 'home');
+    await fix(P.A[0], P.A[1]);
+    await page.click('.chip--work');
+    await page.waitForSelector('.rcard');
+    await page.click('#btnStart');
+    await page.waitForFunction(() => window.__navi.S.nav && !window.__navi.S.nav.sim);
+    for (let d = 0; d <= T.at - 150; d += 25) { const p = at(d); await fix(p[0], p[1], { heading: null }); await page.waitForTimeout(20); }
+    for (let k = 1; k <= 3; k++) { const p = at(T.at - 150 + k * 14); await fix(p[0], p[1]); await sleep(1000); }
+    await sleep(10000);   // 터널: 추정이 회전 지점에 닿아 기다림
+    const held = await ev(() => { const s = window.__navi.S.nav.lastSt; return { est: s.est, frozen: s.frozen, d: s.d }; });
+    ok(held.est && held.frozen && Math.abs(held.d - T.at) < 3, `${label}: 터널 안 추정이 회전 지점에서 기다림(${Math.round(held.d)} / ${Math.round(T.at)})`);
+    const said0 = await ev(() => window.__said.length), log0 = mopt.log.length, req0 = routeReqs.length;
+    const away = (brgOf(at(T.at), at(T.at + 40)) + 180) % 360;   // 안내한 회전과 반대쪽
+    const t1 = Date.now();
+    let tOff = null;
+    for (let k = 1; k <= 14; k++) {
+      const p = offPt(at(T.at), away, 15 + k * 8);
+      await fix(p[0], p[1], { speed: 8, heading: away });
+      if (tOff == null && (await ev(() => window.__said.some(x => /경로를 벗어나/.test(x.text))))) tOff = Date.now();
+      if (await ev(() => window.__navi.S.nav.rr >= 1)) break;
+      await sleep(1000);
+    }
+    await page.waitForFunction(() => window.__navi.S.nav.rr >= 1, null, { timeout: 15000 });
+    await page.waitForTimeout(400);
+    const said = (await ev(() => window.__said)).slice(said0).map(x => x.text);
+    const vlog = mopt.log.slice(log0).filter(x => /^valhalla-exclude /.test(x)).map(x => JSON.parse(x.slice(17)));
+    const urls = routeReqs.slice(req0).map(u => JSON.parse(new URL(u).searchParams.get('json')));
+    const st = await ev(() => { const n = window.__navi.S.nav; return { follow: !!n.follow, avoid: (n.avoid || []).length, toast: document.getElementById('toast').textContent }; });
+    return { secs: tOff ? (tOff - t1) / 1000 : null, said, vlog, urls, st };
+  };
+  console.log('④ 터널을 나오자 회전이 막혀 반대쪽으로(v5.4)');
+  const w1 = await wrongWay('④');
+  ok(w1.secs != null && w1.secs <= 5, `GPS 가 돌아와 ${w1.secs}초 만에 ‘경로를 벗어나 다시 탐색합니다’`);
+  const ex = w1.urls.length && w1.urls[0].exclude_locations;
+  const exA = ex && ex.length === 1 ? alongOf([ex[0].lon, ex[0].lat]) : null;
+  ok(exA && exA.d < 3 && Math.abs(exA.a - (T.at + 30)) < 6, `다시 찾을 때 가지 않은 길(회전으로 들어가는 길 ${exA ? Math.round(exA.a - T.at) : '?'}m 지점)을 뺌`);
+  ok(w1.urls.length === 1 && !w1.urls[0].locations.some(l => l.type === 'through') && !w1.st.follow, '고른 경로로 되돌리지 않고(지나는 점 없음) 새로 찾음');
+  ok(w1.said.includes('새 경로로 안내합니다') && !w1.said.some(x => /원래 경로로 돌아가/.test(x)), '음성: ' + w1.said.join(' / '));
+  ok(w1.st.toast === '가지 않은 길은 빼고 새 경로로 안내합니다' && w1.st.avoid === 1, '알림: ' + w1.st.toast);
+  await page.screenshot({ path: path.join(OUT, 'tunnel-3-wrongway.png') });
+
+  console.log('⑤ 빼고 찾다가 서버가 길을 못 찾으면(442) 빼지 않고 한 번 더');
+  mopt.excludeFail = true;
+  const w2 = await wrongWay('⑤');
+  mopt.excludeFail = false;
+  ok(w2.urls.length === 2 && w2.urls[0].exclude_locations && !w2.urls[1].exclude_locations, `요청 2번: 빼고(442) → 빼지 않고 (${w2.urls.map(u => (u.exclude_locations ? '뺌' : '그대로')).join(', ')})`);
+  ok(w2.said.includes('새 경로로 안내합니다'), '그래도 새 경로로 안내');
 
   ok(!errors.length, '오류 없음' + (errors.length ? ': ' + errors.join(' / ') : ''));
   await browser.close();

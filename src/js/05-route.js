@@ -15,14 +15,15 @@ const routePace = pacer(1100);
 const VOICE_KINDS = new Set(['turn', 'uturn', 'ramp', 'exit', 'fork', 'merge', 'roundabout', 'ferry', 'waypoint', 'arrive', 'steps', 'elevator', 'escalator', 'building']);
 
 // mode: car 차량 · walk 도보
-async function findRoutes(points, { pref = 'fast', heading = null, engine = 'auto', signal, noFallback = false, costing = null, mode = 'car' } = {}) {
+// exclude: 빼고 찾을 길 위의 점 [{lon, lat}] — 안내 중 가지 않은 길(v5.4). Valhalla 만(OSRM 은 무시)
+async function findRoutes(points, { pref = 'fast', heading = null, engine = 'auto', signal, noFallback = false, costing = null, mode = 'car', exclude = null } = {}) {
   let order = engine === 'osrm' ? ['osrm', 'valhalla'] : ['valhalla', 'osrm'];
   if (noFallback) order = order.slice(0, 1);
   if (mode === 'walk') heading = null;      // 걷는 사람은 바로 돌아설 수 있다
   const errs = [];
   for (const eng of order) {
     try {
-      const r = eng === 'valhalla' ? await viaValhalla(points, pref, heading, signal, costing, mode) : await viaOsrm(points, pref, heading, signal, mode);
+      const r = eng === 'valhalla' ? await viaValhalla(points, pref, heading, signal, costing, mode, exclude) : await viaOsrm(points, pref, heading, signal, mode);
       r.routes.forEach(x => { x.mode = mode; });
       if (r.routes.length) {
         if (errs.length) r.warn = (r.warn ? r.warn + ' ' : '') + `${ROUTE_ENGINES[order[0]].label} 서버가 응답하지 않아 ${josa(ROUTE_ENGINES[eng].label, '으로/로')} 찾았습니다.`;
@@ -41,7 +42,7 @@ async function findRoutes(points, { pref = 'fast', heading = null, engine = 'aut
 }
 
 // ── Valhalla ──
-async function viaValhalla(points, pref, heading, signal, costing = null, mode = 'car') {
+async function viaValhalla(points, pref, heading, signal, costing = null, mode = 'car', exclude = null) {
   if (mode === 'walk') return viaValhallaWalk(points, pref, signal, costing);
   const auto = {};
   if (pref === 'short') auto.shortest = true;
@@ -63,12 +64,24 @@ async function viaValhalla(points, pref, heading, signal, costing = null, mode =
   });
   // turn_lanes: 회전마다 차로(OSM turn:lanes — 어느 차로가 어느 쪽으로 가는지, 이 길에 쓸 차로)를 함께 받는다(v5.3 차선 안내)
   const req = { locations, costing: 'auto', costing_options: { auto }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', turn_lanes: true, alternates: points.length === 2 && pref !== 'easy' ? 2 : 0 };
-  const url = ROUTE_ENGINES.valhalla.base + '?json=' + encodeURIComponent(JSON.stringify(req));
-  const data = await routePace(() => fetchJSON(url, { timeout: 15000, signal }));
+  const data = await valhallaExcluding(req, exclude, signal);
   const trips = [data.trip, ...(data.alternates || []).map(a => a && a.trip)].filter(Boolean);
   const routes = trips.map((t, k) => normValhalla(t, k)).filter(Boolean);
   if (pref === 'short') routes.sort((a, b) => a.distance - b.distance);
   return { engine: 'valhalla', routes };
+}
+
+// 빼고 찾을 길(exclude_locations: 그 점에 가장 가까운 길 토막을 쓰지 않는다)을 넣어 요청하고, 그 때문에 길을 못 찾으면
+// (빼는 점이 지금 있는 길·지나는 점의 길에 붙었을 때 등) 빼지 않고 한 번 더(v5.4)
+async function valhallaExcluding(req, exclude, signal) {
+  const ask = r => routePace(() => fetchJSON(ROUTE_ENGINES.valhalla.base + '?json=' + encodeURIComponent(JSON.stringify(r)), { timeout: 15000, signal }));
+  if (!exclude || !exclude.length) return ask(req);
+  try {
+    return await ask({ ...req, exclude_locations: exclude.slice(0, 10).map(p => ({ lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6) })) });
+  } catch (e) {
+    if ((signal && signal.aborted) || e.status !== 400) throw e;
+    return ask(req);
+  }
 }
 
 // 도보: pedestrian 비용 모델. 계단 피하기 = 계단마다 10분만큼의 비용(다른 길이 없으면 계단도 쓴다)
@@ -197,7 +210,7 @@ function throughPoints(track, max = FOLLOW_MAX) {
 }
 
 // 지점: 출발(지금 위치) → 지나는 점들 → 도착
-async function alongRequest(start, vias, dest, mode, heading, signal, withHeading = true) {
+async function alongRequest(start, vias, dest, mode, heading, signal, withHeading = true, exclude = null) {
   const walk = mode === 'walk';
   const ll = p => ({ lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6) });
   const locations = [
@@ -207,8 +220,7 @@ async function alongRequest(start, vias, dest, mode, heading, signal, withHeadin
   ];
   const req = { locations, costing: walk ? 'pedestrian' : 'auto', costing_options: walk ? { pedestrian: { walking_speed: WALK_KMH } } : { auto: {} },
     units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', ...(walk ? {} : { turn_lanes: true }) };
-  const url = ROUTE_ENGINES.valhalla.base + '?json=' + encodeURIComponent(JSON.stringify(req));
-  const data = await routePace(() => fetchJSON(url, { timeout: 15000, signal }));
+  const data = await valhallaExcluding(req, walk ? null : exclude, signal);
   const r = data && data.trip ? normValhalla(data.trip, 0) : null;
   if (!r) { const e = new Error('no-route'); e.status = 400; throw e; }
   r.mode = mode;
@@ -242,8 +254,8 @@ function favRoutesFor(start, dest, mode = 'car', max = 2) {
 // a 초가 b 초보다 훨씬 오래 걸리는가(5분, 긴 길은 25% 넘게) — 안내 중 원래 경로로 되돌아갈지 견줄 때
 const muchSlower = (a, b) => a > b + Math.max(300, b * 0.25);
 
-// track: 기록한 길 [[경도, 위도], …], start: 지금 위치(또는 고른 출발지), dest: 도착지
-async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal } = {}) {
+// track: 기록한 길 [[경도, 위도], …], start: 지금 위치(또는 고른 출발지), dest: 도착지, exclude: 빼고 찾을 길 위의 점(v5.4)
+async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal, exclude = null } = {}) {
   const cum = cumDist(track);
   const near = nearestOnLine(track, [start.lon, start.lat], 0, track.length - 1, cum);
   // 지금 위치에서 기록에 가장 가까운 곳부터 남은 길
@@ -251,11 +263,11 @@ async function findRoutesAlong(track, { start, dest, mode = 'car', heading = nul
   if (lineLen(rest) < 50) { const e = new Error('track-done'); e.status = 400; throw e; }
   let vias = throughPoints(rest);
   let r;
-  try { r = await alongRequest(start, vias, dest, mode, heading, signal); }
+  try { r = await alongRequest(start, vias, dest, mode, heading, signal, true, exclude); }
   catch (e) {
     if (signal && signal.aborted) throw e;
     if (e.status !== 400) throw e;
-    r = await alongRequest(start, vias, dest, mode, heading, signal, false);   // 진행 방향을 빼고 한 번 더(점이 길에서 조금 떨어진 경우)
+    r = await alongRequest(start, vias, dest, mode, heading, signal, false, exclude);   // 진행 방향을 빼고 한 번 더(점이 길에서 조금 떨어진 경우)
   }
   let cov = coverage(rest, r.coords);
   // 기록과 다르게 간 곳: 그 구간이 시작되는 곳(기록 위) 조금 뒤에 점을 더 넣어 한 번 더 찾는다
@@ -269,7 +281,7 @@ async function findRoutesAlong(track, { start, dest, mode = 'car', heading = nul
     const merged = vias.concat(extra).sort((a, b) => a.d - b.d).filter((x, k, arr) => k === 0 || x.d - arr[k - 1].d >= 50);
     if (merged.length > vias.length) {
       try {
-        const r2 = await alongRequest(start, merged.slice(0, FOLLOW_MAX), dest, mode, heading, signal);
+        const r2 = await alongRequest(start, merged.slice(0, FOLLOW_MAX), dest, mode, heading, signal, true, exclude);
         const cov2 = coverage(rest, r2.coords);
         if (cov2.share > cov.share) { r = r2; cov = cov2; vias = merged.slice(0, FOLLOW_MAX); }
       } catch (e) { if (signal && signal.aborted) throw e; }

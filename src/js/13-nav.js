@@ -415,17 +415,35 @@ async function reroute(at) {
   const ctl = n.rerouteCtl = new AbortController();
   const pts = [{ lat: at.lat, lon: at.lon }, ...n.stops.slice(n.visited), n.dest];
   const heading = at.speed > 2 ? at.heading : null;
-  const fresh = () => findRoutes(pts, { pref: n.trip.pref, mode: n.mode, heading, engine: store.settings.engine, signal: ctl.signal });
+  // 가지 않은 길(v5.4): 안내한 쪽으로 가지 않고 다른 길로 갔으면(공사·막힘·차로를 놓침) 그 길은 빼고 찾는다. 이번 안내 동안
+  // 다섯 곳까지 기억해 다음에 다시 찾을 때도 뺀다(30분까지). 지금 그 곁(40m)에 와 있으면(그 길로 들어섰다) 빼지 않는다
+  const now = Date.now(), skip = n.mode === 'car' ? at.skip : null;
+  if (skip) n.avoid = (n.avoid || []).concat([{ lon: skip.lon, lat: skip.lat, t: now }]).slice(-5);
+  const avoid = (n.avoid || []).filter(a => now - a.t < 30 * 60000 && hav([a.lon, a.lat], [at.lon, at.lat]) > 40);
+  const exclude = avoid.length ? avoid : null;
+  const fresh = () => findRoutes(pts, { pref: n.trip.pref, mode: n.mode, heading, engine: store.settings.engine, signal: ctl.signal, exclude });
   try {
     let r = null, backMsg = '';
-    const fl = n.follow;
+    let note = skip ? '가지 않은 길은 빼고 새 경로로 안내합니다' : '';   // 다시 찾은 뒤 알림(가지 않은 길을 뺐을 때)
+    let fl = n.follow;
+    // 안내한 길로 가지 않았으면 고른 경로로 곧장 되돌리지 않는다(되돌리면 그 막힌 길로 다시 보낸다):
+    //  · 보통 고른 경로는 놓고 지금 가는 쪽에서 새로 찾는다
+    //  · 지나는 곳을 넣은 경로·기록한 길·즐겨찾는 경로는 그 길을 지키되, 가지 않은 길 너머에서 합류하게
+    if (fl && skip && fl.kind === 'route' && !(fl.route && fl.route.via)) n.follow = fl = null;
     if (fl) {
       const own = fl.kind === 'route';
       const what = own ? '원래 경로' : '기록한 길', other = own ? '새 경로' : '보통 길';
       const near = nearestOnLine(fl.track, [at.lon, at.lat], fl.idx);
       let why = near.d < FOLLOW_BACK ? '' : 'far';
+      let from = near.i;
+      if (skip) {
+        // 가지 않은 길이 되돌아갈 길 위에 있으면 그곳 150m 너머부터 따르게(지나는 점이 그 앞에 찍히지 않게)
+        const sk = nearestOnLine(fl.track, [skip.lon, skip.lat], fl.idx);
+        if (sk.d < 30) from = Math.max(from, Math.min(fl.track.length - 2, locate(cumDist(fl.track), sk.along + 150) + 1));
+        note = `가지 않은 길은 빼고 ${other}로 안내합니다`;
+      }
       if (!why) {
-        try { r = await findRoutesAlong(fl.track.slice(near.i), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal }); }
+        try { r = await findRoutesAlong(fl.track.slice(from), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal, exclude }); }
         catch (e) { if (ctl.signal.aborted) throw e; why = e.message === 'track-done' ? 'done' : 'fail'; }
       }
       if (r && own && fl.route) {
@@ -438,14 +456,16 @@ async function reroute(at) {
           if (f && muchSlower(bd, f.routes[0].duration)) {
             if (ctl.signal.aborted || S.nav !== n || n.ended) return;
             toast(`${what}로 돌아가면 ${fmtDur(bd - f.routes[0].duration)} 더 걸려 ${other}로 안내합니다`, 3800);
-            r = f; why = 'slow';
+            r = f; why = 'slow'; note = '';
           }
         }
       }
-      if (r && !why) backMsg = `${what}로 돌아가도록 안내합니다`;
-      else {
+      if (r && !why) {
+        backMsg = `${what}로 돌아가도록 안내합니다`;
+        if (skip) note = `가지 않은 길은 빼고 ${what}로 돌아갑니다`;
+      } else {
         if ((why === 'far' || why === 'fail') && !fl.left && !ctl.signal.aborted) {
-          fl.left = true;
+          fl.left = true; note = '';
           toast(why === 'far' ? `${what}에서 많이 벗어나 ${other}로 안내합니다` : `${what}로 다시 찾지 못해 ${other}로 안내합니다`, 3500);
         }
         n.follow = null;
@@ -453,6 +473,7 @@ async function reroute(at) {
     }
     if (!r) r = await fresh();
     if (ctl.signal.aborted || S.nav !== n || n.ended) return;
+    if (note) toast(note, 3500);
     // 도보(v5.2): 앞 경로에 한 번도 닿지 못하고 또 다시 찾으면(걷는 길이 지도 경로망에 없어 같은 곳에서 시작하는 경로만 나올 때)
     // 다음 다시 찾기는 더 오래 기다리고, 새 경로가 앞 경로와 같은 곳(20m 안)에서 시작하면 ‘새 경로로 안내합니다’도 하지 않는다
     const prev = n.route, og = n.guide;
