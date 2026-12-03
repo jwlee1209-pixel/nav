@@ -280,7 +280,17 @@ async function install(context, opt = {}) {
     log.push('valhalla ' + JSON.stringify(req.costing_options) + ' locs=' + req.locations.length + (req.locations[0].heading != null ? ' heading=' + req.locations[0].heading : '') + ' alt=' + (req.alternates || 0));
     if (opt.valhallaDown) return r.fulfill({ status: 503, body: 'down' });
     log.push('valhalla-costing ' + req.costing);
-    const res = valhallaAnswer(req, log);
+    if (req.turn_lanes) log.push('valhalla-turn_lanes');
+    let res = valhallaAnswer(req, log);
+    // 차선 안내(v5.3) 시험: opt.lanes 면 좌회전(15)·우회전(10)마다 차로를 붙여 돌려준다(캐시된 가짜 길은 건드리지 않게 복사)
+    if (opt.lanes && req.turn_lanes && res && res.trip) {
+      res = JSON.parse(JSON.stringify(res));
+      const add = t => t && t.legs.forEach(l => l.maneuvers.forEach(m => {
+        if (m.type === 15) m.lanes = [{ directions: 264, active: 8 }, { directions: 8, active: 8 }, { directions: 2 }, { directions: 2 }, { directions: 66 }];
+        if (m.type === 10) m.lanes = [{ directions: 8 }, { directions: 2 }, { directions: 2 }, { directions: 66, valid: 64 }, { directions: 64, active: 64 }];
+      }));
+      add(res.trip); (res.alternates || []).forEach(a => add(a.trip));
+    }
     if (res && res.noEdges) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 171, error: 'No suitable edges near location', status_code: 400, status: 'Bad Request' }) });
     if (!res) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 442, error: 'No path could be found for input', status_code: 400, status: 'Bad Request' }) });
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(res) });

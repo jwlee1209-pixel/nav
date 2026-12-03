@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS = {
   overWarn: true,        // 제한속도 초과 경고
   restVoice: true,       // 휴게소·졸음쉼터 음성 안내(고속도로)
   tollGuide: 'hipass',   // 요금소 안내: hipass 하이패스(파란색 유도선) · cash 일반 차로 · off 끄기
+  laneGuide: true,       // 차선 안내(v5.3): 회전·출구 앞에서 쓸 차로를 그림과 음성으로(지도에 차로 자료가 있는 곳)
   fullscreen: true,      // 안내 중 전체 화면
   guideText: 'l',       // 안내 화면 글자 크기: m 보통(v3.5까지 크기) · l 크게 · xl 아주 크게
   vworldKey: '',         // 브이월드(국토교통부) 인증키 — 아파트·건물 이름, 도로명 주소 검색

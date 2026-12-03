@@ -334,6 +334,18 @@ function renderGuide(st) {
     gEl.hidden = !gl;
     if (gl) { gEl.dataset.c = gl.color; gEl.textContent = `${gl.say} 유도선을 따라`; gEl.style.setProperty('--gl', gl.hex); }
   }
+  // 차선 안내(v5.3): 다음 회전에 쓸 차로 그림(일반도로 700m·고속도로 2km 안 — 지도에 차로 자료가 있는 회전만)
+  const lnS = n.mode !== 'walk' && store.settings.laneGuide !== false && s.lanesRec && st.nextDist <= (st.hw ? LANE_SHOW_AT_HW : LANE_SHOW_AT) ? s : null;
+  const lEl = $('#mpLanes'), lKey = lnS ? s.at + ':' + s.kind : '';
+  if (lEl.dataset.k !== lKey) {
+    lEl.dataset.k = lKey;
+    lEl.hidden = !lnS;
+    if (lnS) {
+      lEl.innerHTML = lanesHtml(lnS);
+      lEl.dataset.n = String(lnS.lanes.length);
+      lEl.setAttribute('aria-label', lanesLabel(lnS));
+    } else lEl.replaceChildren();
+  }
   // 그 다음 안내
   const nh = $('#nexthint');
   if (st.after && st.afterGap != null && st.afterGap < 600 && s.kind !== 'arrive') {
@@ -581,6 +593,7 @@ function openSettings() {
       row('목소리', Voice.ok ? (Voice.voices.length ? '이 기기에 있는 한국어 음성' : '한국어 음성을 찾는 중이거나 없습니다') : '이 브라우저는 음성 합성을 지원하지 않습니다', voiceSel),
       row('말하기 속도', null, rate),
       row('안내 빈도', '간단: 회전 직전 위주 · 자세히: 1km·500m·300m 모두', seg([['brief', '간단'], ['normal', '보통'], ['detail', '자세히']], st.verbosity, k => setS('verbosity', k), '안내 빈도')),
+      row('차선 안내', '회전·출구 앞에서 쓸 차로를 표지판 아래 그림과 음성(‘1, 2차로를 이용하세요’)으로 알려 줍니다. 지도(OpenStreetMap)에 차로 자료가 있는 곳만 — 서울은 송파대로·소공로·아차산로·남부순환로 같은 일부 큰길. 차로 자료가 없는 고속도로 출구·갈림길은 ‘오른쪽 차로로 미리 옮기세요’처럼 쪽만 알려 줍니다', sw(st.laneGuide !== false, v => setS('laneGuide', v), '차선 안내')),
       row('들어 보기', null, h('button', { class: 'btn btn--sm', type: 'button', text: '300미터 앞 우회전', onclick: () => { Voice.unlock(); Voice.say('300미터 앞에서 우회전입니다', { force: true, urgent: true }); } }))),
     h('section', { class: 'group' }, h('h2', { text: '실시간 교통' }),
       row('도로에 교통 색깔', '초록 원활 · 노랑 서행 · 빨강 정체(양방향 길은 방향마다 한 줄씩 나란히). 차량 경로는 경로 선을 내 방향의 교통 색으로 칠합니다. 국가교통정보센터가 민간 내비·공공기관 자료를 합친 교통 정보를 5분마다 새로 받습니다. 지도 오른쪽 ‘교통’ 단추로도 켜고 끕니다', sw(st.traffic, v => { setS('traffic', v); Traffic.apply(); }, '도로에 교통 색깔')),

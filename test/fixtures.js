@@ -48,6 +48,7 @@ function valhallaResponse(opt = {}) {
     length: (cum[t.endIdx] - cum[t.idx]) / 1000, time: (cum[t.endIdx] - cum[t.idx]) / v, highway: !!t.hw, toll: false,
   }));
   man.push({ type: 5, instruction: '', begin_shape_index: coords.length - 1, end_shape_index: coords.length - 1, length: 0, time: 0 });
+  if (opt.lanes) for (const [i, l] of Object.entries(opt.lanes)) if (man[i]) man[i].lanes = l;   // 차선 안내(v5.3): {동작 번호: turn_lanes}
   const total = cum[cum.length - 1];
   const trip = { legs: [{ shape: G.encodePolyline(coords, 6), maneuvers: man, summary: {} }], summary: { length: total / 1000, time: total / v, has_toll: false, has_highway: false, has_ferry: false } };
   // 대안 경로: 같은 길이지만 조금 돌아가는 가짜(시험용)
@@ -72,6 +73,7 @@ function osrmResponse(opt = {}) {
   });
   const last = coords[coords.length - 1];
   steps.push({ geometry: { type: 'LineString', coordinates: [last, last] }, name: '대학로', mode: 'driving', maneuver: { type: 'arrive', modifier: 'right', location: last, bearing_before: 180, bearing_after: 0 }, distance: 0, duration: 0, intersections: [] });
+  if (opt.olanes) for (const [i, l] of Object.entries(opt.olanes)) if (steps[i]) steps[i].intersections = [{ ...(steps[i].intersections[0] || {}), lanes: l }];
   const total = cum[cum.length - 1];
   return { code: 'Ok', routes: [{ distance: total, duration: total / v, legs: [{ steps, distance: total, duration: total / v }] }], waypoints: [] };
 }
@@ -170,7 +172,7 @@ function xtrip(segs, start = [127.10, 37.33]) {
     if (g.branch) sign.exit_branch_elements = g.branch.map(text => ({ text }));
     if (g.exitName) sign.exit_name_elements = [{ text: g.exitName }];
     man.push({ type: g.type, instruction: '', street_names: g.names || [], begin_shape_index: i0, end_shape_index: coords.length - 1,
-      length: g.m / 1000, time: t, highway: !!g.hw, toll: false, ...(Object.keys(sign).length ? { sign } : {}) });
+      length: g.m / 1000, time: t, highway: !!g.hw, toll: false, ...(Object.keys(sign).length ? { sign } : {}), ...(g.lanes ? { lanes: g.lanes } : {}) });
     time += t;
   }
   man.push({ type: 4, instruction: '', begin_shape_index: coords.length - 1, end_shape_index: coords.length - 1, length: 0, time: 0 });

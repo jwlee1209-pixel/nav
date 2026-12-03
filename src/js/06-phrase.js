@@ -60,11 +60,67 @@ function rampTarget(s) {
 }
 
 const GL_SAY_AT = 1500;    // 노면 색깔 유도선: 이 거리 안의 안내부터 색을 말하고 보인다
-// 음성 문장. dist: 남은 거리(m), soon: '잠시 후' 단계.
-// 고속도로 갈림길에 노면 색깔 유도선이 있으면 1.5 km 안의 안내와 ‘잠시 후’에 그 색을 덧붙인다(2 km 앞에서는 아직 선이 없을 수 있다)
+// 음성 문장. dist: 남은 거리(m), soon: '잠시 후' 단계, lane: 덧붙일 차선 안내(laneWords).
+// 고속도로 갈림길에 노면 색깔 유도선이 있으면 1.5 km 안의 안내와 ‘잠시 후’에 그 색을 덧붙인다(2 km 앞에서는 아직 선이 없을 수 있다).
+// 유도선을 말할 때는 차선 안내를 덧붙이지 않는다(말이 너무 길어지고, 색 선을 따라가면 차로도 맞는다)
 function sayStep(s, dist, opt = {}) {
   const text = sayStep0(s, dist, opt);
-  return s.gl && (opt.soon || dist <= GL_SAY_AT) ? `${text}. ${s.gl.say} 유도선을 따라 가세요` : text;
+  if (s.gl && (opt.soon || dist <= GL_SAY_AT)) return `${text}. ${s.gl.say} 유도선을 따라 가세요`;
+  return opt.lane ? `${text}. ${opt.lane}` : text;
+}
+
+// ── 차선 안내(v5.3) ──
+// 말할 때: 차로 자료(OSM turn:lanes)가 있는 회전은 일반도로 1km·고속도로 1.5km 안의 안내에서 ‘1, 2차로를 이용하세요’.
+// 차로 자료가 없는 고속도로 출구·갈림길·진입로는 1.2km 안의 첫 안내에서 쪽만 ‘오른쪽 차로로 미리 옮기세요’(차로 수는 모르므로)
+const LANE_SAY_AT = 1000, LANE_SAY_AT_HW = 1500, LANE_HINT_AT = 1200;
+// 보일 때: 일반도로 700m·고속도로 2km 안(말보다 조금 일찍부터, 회전할 때까지)
+const LANE_SHOW_AT = 700, LANE_SHOW_AT_HW = 2000;
+function laneWords(s, dist, { soon = false, hw = false } = {}) {
+  if (s.laneSay) return soon || dist <= (hw ? LANE_SAY_AT_HW : LANE_SAY_AT) ? s.laneSay : '';
+  if (hw && !soon && dist <= LANE_HINT_AT && (s.kind === 'exit' || s.kind === 'fork' || s.kind === 'ramp')) {
+    const side = sideOf(s);
+    if (side) return `${SIDE_KO[side]} 차로로 미리 옮기세요`;
+  }
+  return '';
+}
+// 차로 그림: 차로마다 갈 수 있는 쪽 화살표(바닥 화살표 모양). [비트, 줄기·꺾임, 화살촉 끝, 화살촉 방향(0 = 위)]
+const LANE_ARROWS = [
+  [2, 'M50 116V34', [50, 12], 0],
+  [8, 'M50 116V66Q50 44 28 44', [8, 44], -90],
+  [64, 'M50 116V66Q50 44 72 44', [92, 44], 90],
+  [16, 'M50 116V76L35.5 46.4', [24, 30], -35],
+  [32, 'M50 116V76L64.5 46.4', [76, 30], 35],
+  [4, 'M50 116V52Q50 32 34 42L30 54.7', [20, 72], -150],
+  [128, 'M50 116V52Q50 32 66 42L70 54.7', [80, 72], 150],
+  [256, 'M60 116V48A14 14 0 0 0 32 48V70', [32, 90], 180],
+  [512, 'M50 116V76L35.5 46.4', [24, 30], -35],
+  [1024, 'M50 116V76L64.5 46.4', [76, 30], 35],
+];
+function laneSvg(d, hi, use) {
+  let parts = LANE_ARROWS.filter(a => d & a[0]);
+  if (!parts.length) parts = [LANE_ARROWS[0]];          // 표시 없는 차로(1·0)는 직진처럼 흐리게
+  const on = a => use && (hi ? (hi & a[0]) : true);
+  // 흐린 화살표를 먼저 그리고 밝은 것을 위에
+  parts = parts.slice().sort((x, y) => (on(x) ? 1 : 0) - (on(y) ? 1 : 0));
+  const body = parts.map(a => `<g class="${on(a) ? 'on' : 'off'}"><path d="${a[1]}"/>${_head(a[2][0], a[2][1], a[3], 0.95)}</g>`).join('');
+  return `<svg viewBox="0 0 100 120" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+// 차로 줄(안내 표지판 아래). 쓸 차로는 밝게, 그 차로의 갈 쪽 화살표만 또렷하게
+function lanesHtml(s) {
+  const r = s.lanesRec;
+  if (!r) return '';
+  const useBest = r.best.length > 0;
+  const cells = s.lanes.map((l, i) => {
+    const use = r.use.includes(i);
+    const hi = use ? (useBest ? l.best : (l.ok || l.best)) : 0;
+    return `<span class="lane${use ? ' is-use' : ''}">${laneSvg(l.d, hi, use)}</span>`;
+  }).join('');
+  return cells;
+}
+function lanesLabel(s) {
+  const r = s.lanesRec;
+  if (!r) return '';
+  return `차로 안내: ${r.n}개 차로 가운데 ${s.laneSay ? s.laneSay.replace(/를? 이용하세요$/, '') : r.use.map(i => i + 1).join(', ') + '차로'}`;
 }
 function sayStep0(s, dist, { soon = false, target = true } = {}) {
   const dw = distWords(dist);

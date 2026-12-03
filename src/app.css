@@ -221,6 +221,17 @@ svg { display: block; flex: none; }
 .mpanel__gl::before { content: ''; width: calc(26px * var(--gs)); height: calc(10px * var(--gs)); border-radius: 5px; background: var(--gl, #888); }
 .mpanel__gl[hidden] { display: none; }
 :root[data-mode="night"] .mpanel__gl { background: rgba(6, 12, 18, .5); color: #fff; }   /* 밤: 흰 띠가 눈부시지 않게 */
+/* 차선 안내(v5.3): 표지판 아래 차로 줄 — 차로 사이는 흰 점선(길바닥 차선처럼), 쓸 차로는 밝은 칸에 흰 화살표, 나머지는 흐리게 */
+.mpanel__lanes { --lw: calc(34px * var(--gs)); --lh: calc(42px * var(--gs)); display: flex; width: max-content; max-width: 100%; margin-top: 8px; padding: 4px; border-radius: 10px; background: rgba(0, 0, 0, .24); }
+.mpanel__lanes[hidden] { display: none; }
+.mpanel__lanes[data-n="6"], .mpanel__lanes[data-n="7"] { --lw: calc(29px * var(--gs)); }
+.mpanel__lanes[data-n="8"], .mpanel__lanes[data-n="9"], .mpanel__lanes[data-n="10"], .mpanel__lanes[data-n="11"], .mpanel__lanes[data-n="12"] { --lw: calc(24px * var(--gs)); }
+.lane { position: relative; flex: 0 1 var(--lw); min-width: 16px; height: var(--lh); display: grid; place-items: center; color: #fff; border-radius: 6px; }
+.lane + .lane::before { content: ''; position: absolute; left: -1px; top: 3px; bottom: 3px; border-left: 2px dashed rgba(255, 255, 255, .5); }
+.lane svg { width: 86%; height: 88%; overflow: visible; }
+.lane .off { opacity: .3; }
+.lane.is-use { background: rgba(255, 255, 255, .2); }
+:root[data-mode="night"] .mpanel__lanes { background: rgba(0, 0, 0, .38); }
 .nexthint { position: absolute; z-index: 7; left: var(--sl); top: calc(var(--mp-h, 120px) + 8px); display: inline-flex; align-items: center; gap: 8px; height: var(--nh); max-width: calc(100% - var(--sl) - var(--sr)); padding: 0 14px 0 10px; border-radius: 12px; background: #11161D; color: #fff; font-weight: 700; font-size: calc(14.5px * var(--gs)); white-space: nowrap; box-shadow: var(--shadow); }
 .nexthint svg { color: #fff; width: calc(24px * var(--gs)); height: calc(24px * var(--gs)); }
 .nexthint > span { flex: none; display: flex; }
@@ -412,6 +423,9 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
   .mpanel__sub { font-size: calc(13px * var(--gsl)); }
   .mpanel__gl { font-size: calc(14px * var(--gsl)); }
   .mpanel__gl::before { width: calc(26px * var(--gsl)); height: calc(10px * var(--gsl)); }
+  .mpanel__lanes { --lw: calc(28px * var(--gsl)); --lh: calc(33px * var(--gsl)); margin-top: 5px; padding: 3px; }
+  .mpanel__lanes[data-n="6"], .mpanel__lanes[data-n="7"] { --lw: calc(24px * var(--gsl)); }
+  .mpanel__lanes[data-n="8"], .mpanel__lanes[data-n="9"], .mpanel__lanes[data-n="10"], .mpanel__lanes[data-n="11"], .mpanel__lanes[data-n="12"] { --lw: calc(20px * var(--gsl)); }
   .nexthint { left: var(--sl); top: calc(var(--st) + var(--mp-h, 80px) + 14px); max-width: var(--lcol); padding: 0 10px 0 8px; font-size: calc(13px * var(--gsl)); border-radius: 10px; }
   .nexthint svg { width: calc(20px * var(--gsl)); height: calc(20px * var(--gsl)); }
   .gbar { left: var(--sl); right: auto; bottom: calc(8px + var(--sb)); width: var(--lcol); border-radius: 16px; padding: 7px 8px 7px 12px; gap: 6px 8px; }

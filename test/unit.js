@@ -614,3 +614,134 @@ process.exitCode = fails ? 1 : 0;
   console.log(fails ? `\n${fails}개 실패` : '\n도보 통과');
   process.exitCode = fails ? 1 : 0;
 }
+
+// ── 차선 안내(v5.3): Valhalla turn_lanes · OSRM lanes → 쓸 차로, 음성, 그림 ──
+{
+  console.log('\n차선 안내');
+  // 실제 서울 응답에서 본 모양: 아차산로 좌회전 264*8|2|2|66, 퇴계로 우회전 8|8|8|2|2|2|64*64
+  const LEFT = [{ directions: 264, active: 8 }, { directions: 2 }, { directions: 2 }, { directions: 66 }];
+  const RIGHT7 = [8, 8, 8, 2, 2, 2].map(d => ({ directions: d })).concat([{ directions: 64, active: 64 }]);
+  const rl = X.normValhalla(F.valhallaResponse({ noAlt: true, lanes: { 2: LEFT, 4: RIGHT7 } }).trip, 0);
+  const L = rl.steps[2], R = rl.steps[4];
+  t('Valhalla 차로 읽기(왼쪽부터, 비트)', () => {
+    assert.strictEqual(L.kind, 'turn'); assert.strictEqual(L.lanes.length, 4);
+    const J = x => JSON.stringify(x);
+    assert.strictEqual(J(L.lanes[0]), J({ d: 264, ok: 0, best: 8 }));
+    assert.strictEqual(J(L.lanesRec.use), '[0]');
+    assert.strictEqual(L.laneSay, '1차로를 이용하세요');
+    assert.strictEqual(R.laneSay, '맨 오른쪽 차로를 이용하세요');
+    assert.strictEqual(rl.steps[1].lanesRec, null, '차로 자료 없는 회전');
+  });
+  t('OSRM 차로 읽기(indications 글자 → 비트, valid·active)', () => {
+    const ol = X.normOsrm(F.osrmResponse({ olanes: {
+      2: [{ indications: ['left'], valid: true, active: true }, { indications: ['straight'], valid: false }, { indications: ['straight', 'right'], valid: false }],
+      4: [{ indications: ['left'], valid: false }, { indications: ['straight'], valid: true, valid_indication: 'straight' }, { indications: ['straight', 'right'], valid: true, valid_indication: 'right' }, { indications: ['right'], valid: true }],
+    } }).routes[0], 0);
+    assert.strictEqual(ol.steps[2].laneSay, '1차로를 이용하세요');
+    assert.strictEqual(JSON.stringify(ol.steps[2].lanes[2]), JSON.stringify({ d: 66, ok: 0, best: 0 }));
+    // valid 만 있는 응답(진짜 OSRM): 쓸 수 있는 차로 2·3·4 → ‘오른쪽 3개 차로’
+    assert.strictEqual(JSON.stringify(ol.steps[4].lanesRec.use), '[1,2,3]');
+    assert.strictEqual(ol.steps[4].laneSay, '오른쪽 3개 차로를 이용하세요');
+  });
+  t('쓸 차로가 없거나 모든 차로면 안내하지 않음', () => {
+    assert.strictEqual(X.laneRec([{ d: 2, ok: 2, best: 0 }, { d: 2, ok: 2, best: 0 }]), null);
+    assert.strictEqual(X.laneRec([{ d: 2, ok: 0, best: 0 }, { d: 8, ok: 0, best: 0 }]), null);
+    assert.strictEqual(X.lanesValhalla([{ directions: 2 }]), null, '차로 하나');
+    assert.strictEqual(X.lanesValhalla(undefined), null);
+    assert.strictEqual(X.lanesOsrm(null), null);
+  });
+  t('음성 문구(1차로 = 맨 왼쪽)', () => {
+    const P = (n, use) => X.lanePhrase({ n, use, best: use, ok: use });
+    assert.strictEqual(P(4, [0]), '1차로를 이용하세요');
+    assert.strictEqual(P(4, [0, 1]), '1, 2차로를 이용하세요');
+    assert.strictEqual(P(5, [0, 1, 2]), '왼쪽 3개 차로를 이용하세요');
+    assert.strictEqual(P(6, [1, 2, 3]), '2차로에서 4차로까지 이용하세요');
+    assert.strictEqual(P(7, [6]), '맨 오른쪽 차로를 이용하세요');
+    assert.strictEqual(P(5, [3, 4]), '오른쪽 2개 차로를 이용하세요');
+    assert.strictEqual(P(3, [2]), '3차로를 이용하세요', '좁은 길은 번호로');
+    assert.strictEqual(P(3, [1, 2]), '2, 3차로를 이용하세요');
+    assert.strictEqual(P(5, [0, 2]), '1, 3차로를 이용하세요');
+    assert.strictEqual(P(8, [0, 2, 4, 6]), '', '흩어진 4개는 말하지 않음');
+  });
+  t('말할 거리: 일반도로 1km·고속도로 1.5km 안, 유도선이 있으면 유도선만', () => {
+    assert.strictEqual(X.laneWords(L, 1000), '1차로를 이용하세요');
+    assert.strictEqual(X.laneWords(L, 1200), '');
+    assert.strictEqual(X.laneWords(L, 1400, { hw: true }), '1차로를 이용하세요');
+    assert.strictEqual(X.laneWords(L, 60, { soon: true }), '1차로를 이용하세요');
+    assert.strictEqual(X.sayStep(L, 300, { target: true, lane: X.laneWords(L, 300) }), '300미터 앞에서 삼일대로로 좌회전입니다. 1차로를 이용하세요');
+    const g = { ...L, gl: { say: '녹색', color: 'green', hex: '#0a0' } };
+    assert.strictEqual(X.sayStep(g, 1000, { lane: '1차로를 이용하세요' }), '1킬로미터 앞에서 삼일대로로 좌회전입니다. 녹색 유도선을 따라 가세요');
+  });
+  t('차로 자료 없는 고속도로 출구·갈림길: 쪽만(1.2km 안)', () => {
+    const ex = { kind: 'exit', mod: 'right', toward: '판교' }, fk = { kind: 'fork', mod: 'left', toward: '대전' };
+    assert.strictEqual(X.laneWords(ex, 1000, { hw: true }), '오른쪽 차로로 미리 옮기세요');
+    assert.strictEqual(X.laneWords(fk, 500, { hw: true }), '왼쪽 차로로 미리 옮기세요');
+    assert.strictEqual(X.laneWords(ex, 2000, { hw: true }), '', '2km 앞에서는 아직');
+    assert.strictEqual(X.laneWords(ex, 1000), '', '일반도로에서는 말하지 않음');
+    assert.strictEqual(X.laneWords(ex, 100, { hw: true, soon: true }), '');
+    assert.strictEqual(X.laneWords({ kind: 'turn', mod: 'right' }, 300, { hw: true }), '', '회전은 쪽 안내 없음');
+  });
+  t('차로 그림: 차로마다 칸, 쓸 차로 밝게, 그 차로의 갈 쪽만 또렷이', () => {
+    const html = X.lanesHtml(L);
+    assert.strictEqual((html.match(/class="lane/g) || []).length, 4);
+    assert.strictEqual((html.match(/class="lane is-use"/g) || []).length, 1);
+    const first = html.split('</span>')[0];
+    assert.strictEqual((first.match(/class="on"/g) || []).length, 1, '1차로: 좌회전만 밝게(유턴은 흐리게)');
+    assert.strictEqual((first.match(/class="off"/g) || []).length, 1);
+    assert.strictEqual(X.lanesLabel(L), '차로 안내: 4개 차로 가운데 1차로');
+    assert.strictEqual(X.lanesLabel({ ...L, lanesRec: { n: 6, use: [1, 2, 3], best: [1, 2, 3], ok: [] }, laneSay: '2차로에서 4차로까지 이용하세요' }), '차로 안내: 6개 차로 가운데 2차로에서 4차로까지');
+    assert(/^<svg/.test(X.laneSvg(0, 0, false)), '표시 없는 차로도 그림');
+  });
+  const runL = drive(rl);
+  console.log('    음성:', runL.said.join(' / '));
+  t('주행: 좌회전 안내에 ‘1차로를 이용하세요’, 잠시 후에는 되풀이하지 않음', () => {
+    assert(runL.said.some(x => /^\d+미터 앞에서 삼일대로로 좌회전입니다\. 1차로를 이용하세요$/.test(x)), runL.said.join(' / '));
+    const soonL = runL.said.find(x => /^잠시 후 좌회전입니다/.test(x));
+    assert(soonL && !/차로/.test(soonL), soonL);
+    assert(runL.said.some(x => /대학로로 우회전입니다\. 맨 오른쪽 차로를 이용하세요$/.test(x)));
+    assert(!runL.said.some(x => /종로로 우회전입니다\./.test(x)), '자료 없는 회전은 그대로');
+  });
+  t('설정 끄기: 차선 안내 없음', () => {
+    const said = [];
+    const g = new X.Guide(rl, { speak: x => said.push(x), event: () => {}, settings: () => ({ verbosity: 'normal', laneGuide: false }), corr: 1 });
+    const sim = new X.Sim(rl, { onFix: () => {} });
+    for (let k = 0, tm = 0; k < 3000 && sim.d < sim.total; k++) {
+      sim.v = 11; sim.d = Math.min(sim.total, sim.d + 11); tm += 1000;
+      const pa = X.pointAt(rl.coords, rl.cum, sim.d);
+      g.update({ lon: pa.p[0], lat: pa.p[1], acc: 6, speed: 11, heading: pa.brg, t: 1e12 + tm });
+    }
+    assert(said.length > 5 && !said.some(x => /차로/.test(x)), said.join(' / '));
+  });
+  t('도보 경로는 차선 안내 없음', () => {
+    const said = [];
+    const g = new X.Guide(rl, { speak: x => said.push(x), event: () => {}, settings: () => ({}), mode: 'walk' });
+    for (let d = 0, tm = 0; d < rl.cum[rl.cum.length - 1]; d += 1.4) {
+      const pa = X.pointAt(rl.coords, rl.cum, d);
+      g.update({ lon: pa.p[0], lat: pa.p[1], acc: 5, speed: 1.4, heading: pa.brg, t: 1e12 + (tm += 1000) });
+    }
+    assert(said.length > 3 && !said.some(x => /차로/.test(x)), said.join(' / '));
+  });
+  // 고속도로 출구: 자료 없으면 쪽 안내 한 번(1km 안의 첫 안내), 자료 있으면 차로 번호
+  const SEA2 = [126.10, 35.30];
+  const hwRoute = lanes => X.normValhalla(F.xtrip([
+    { m: 6000, type: 1, names: ['가온고속도로'], hw: true, brg: 90 },
+    { m: 900, type: 20, names: ['가온나들목'], toward: ['가온'], hw: false, brg: 120, kmh: 60, lanes },
+    { m: 1200, type: 10, names: ['가온로'], brg: 210, kmh: 50 },
+  ], SEA2), 0);
+  const hwNo = drive(hwRoute(null)), hwYes = drive(hwRoute([{ directions: 2 }, { directions: 2 }, { directions: 2 }, { directions: 34, active: 32 }]));
+  console.log('    고속도로(자료 없음):', hwNo.said.join(' / '));
+  console.log('    고속도로(자료 있음):', hwYes.said.join(' / '));
+  t('고속도로 출구(차로 자료 없음): ‘오른쪽 차로로 미리 옮기세요’ 한 번', () => {
+    const xs = hwNo.said.filter(x => /오른쪽 차로로 미리 옮기세요/.test(x));
+    assert.strictEqual(xs.length, 1, hwNo.said.join(' / '));
+    assert(/^1킬로미터 앞에서 오른쪽 방향, 가온 방면 출구입니다\. 오른쪽 차로로 미리 옮기세요$/.test(xs[0]), xs[0]);
+  });
+  t('고속도로 출구(차로 자료 있음): 1.5km 안 안내마다 차로', () => {
+    const xs = hwYes.said.filter(x => /맨 오른쪽 차로를 이용하세요/.test(x));
+    assert(xs.length >= 2, hwYes.said.join(' / '));
+    assert(!hwYes.said.some(x => /미리 옮기세요/.test(x)));
+    assert(!hwYes.said.some(x => /^2킬로미터 앞.*차로/.test(x)), '2km 앞에서는 아직');
+  });
+  console.log(fails ? `\n${fails}개 실패` : '\n차선 안내 통과');
+  process.exitCode = fails ? 1 : 0;
+}

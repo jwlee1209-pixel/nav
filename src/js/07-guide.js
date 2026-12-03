@@ -353,8 +353,18 @@ class Guide {
     const W = this.W;
     const v = Math.max(this.speed, W ? 1.2 : 3);
     const kmh = v * 3.6;
-    const verb = (this.o.settings && this.o.settings().verbosity) || 'normal';
+    const cfg = (this.o.settings && this.o.settings()) || {};
+    const verb = cfg.verbosity || 'normal';
     const soonD = W ? 22 : clamp(v * 7, 45, 180);
+    // 차선 안내(v5.3): 차로 자료가 있으면 안내마다(‘잠시 후’에는 앞서 말하지 않았을 때만), 고속도로 출구·갈림길의 쪽 안내는 한 번
+    const lanesOn = !W && cfg.laneGuide !== false;
+    const laneFor = soon => {
+      if (!lanesOn) return '';
+      if (soon && (set.laneSaid || !s.laneSay)) return '';
+      if (!s.laneSay && set.hintSaid) return '';
+      return laneWords(s, dist0, { soon, hw });
+    };
+    const laneDone = lane => { if (lane) { if (s.laneSay) set.laneSaid = true; else set.hintSaid = true; } };
 
     // 잠시 후
     if (dist <= soonD + v) {
@@ -368,7 +378,9 @@ class Guide {
       }
       ['soon', 2000, 1000, 500, 300].forEach(k => set.add(k));
       set.soonEst = margin > 0;
-      let text = sayStep(s, dist0, { soon: true, target: false });
+      const lane = laneFor(true);
+      laneDone(lane);
+      let text = sayStep(s, dist0, { soon: true, target: false, lane });
       if (after && gap != null && gap < (W ? 30 : Math.max(100, v * 9)) && s.kind !== 'arrive') {
         const t = after.kind === 'turn' || after.kind === 'uturn' ? turnCore(after).core : showStep(after).title;
         text += `. 이어서 ${t}입니다`;
@@ -393,9 +405,11 @@ class Guide {
       // 곧 더 가까운 단계 안내가 나올 거리면 이번 안내는 건너뛴다(같은 말 반복 방지)
       const lower = stages.filter(st => st < lo).sort((a, b) => b - a)[0];
       if (lower && dist < lower + Math.max(W ? 30 : 220, lower * 0.8)) return;
-      const text = sayStep(s, dist0, { target: true });
+      const lane = laneFor(false);
+      const text = sayStep(s, dist0, { target: true, lane });
       if (set.lastText === text) return;
       set.lastText = text;
+      laneDone(lane);
       this.say(text);
       return;
     }

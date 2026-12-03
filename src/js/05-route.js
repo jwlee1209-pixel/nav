@@ -61,7 +61,8 @@ async function viaValhalla(points, pref, heading, signal, costing = null, mode =
     if (p.cutoff) o.search_cutoff = Math.round(p.cutoff);
     return o;
   });
-  const req = { locations, costing: 'auto', costing_options: { auto }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', alternates: points.length === 2 && pref !== 'easy' ? 2 : 0 };
+  // turn_lanes: 회전마다 차로(OSM turn:lanes — 어느 차로가 어느 쪽으로 가는지, 이 길에 쓸 차로)를 함께 받는다(v5.3 차선 안내)
+  const req = { locations, costing: 'auto', costing_options: { auto }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', turn_lanes: true, alternates: points.length === 2 && pref !== 'easy' ? 2 : 0 };
   const url = ROUTE_ENGINES.valhalla.base + '?json=' + encodeURIComponent(JSON.stringify(req));
   const data = await routePace(() => fetchJSON(url, { timeout: 15000, signal }));
   const trips = [data.trip, ...(data.alternates || []).map(a => a && a.trip)].filter(Boolean);
@@ -137,6 +138,7 @@ function normValhalla(trip, k) {
         exitName: signText(sign.exit_name_elements)[0] || '',
         hw: !!m.highway, toll: !!m.toll,
         len: (m.length || 0) * 1000, dur: m.time || 0,
+        lanes: lanesValhalla(m.lanes),
       });
     }
   });
@@ -204,7 +206,7 @@ async function alongRequest(start, vias, dest, mode, heading, signal, withHeadin
     { ...ll(dest), type: 'break' },
   ];
   const req = { locations, costing: walk ? 'pedestrian' : 'auto', costing_options: walk ? { pedestrian: { walking_speed: WALK_KMH } } : { auto: {} },
-    units: 'kilometers', language: 'en-US', directions_type: 'maneuvers' };
+    units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', ...(walk ? {} : { turn_lanes: true }) };
   const url = ROUTE_ENGINES.valhalla.base + '?json=' + encodeURIComponent(JSON.stringify(req));
   const data = await routePace(() => fetchJSON(url, { timeout: 15000, signal }));
   const r = data && data.trip ? normValhalla(data.trip, 0) : null;
@@ -344,6 +346,7 @@ function normOsrm(r, k) {
         toward, signs, exitRef: s.exits || '', exitName: '',
         hw: cls.includes('motorway'), toll: cls.includes('toll'),
         len: s.distance || 0, dur: s.duration || 0,
+        lanes: m.type === 'depart' || m.type === 'arrive' ? null : lanesOsrm(((s.intersections || [])[0] || {}).lanes),
       });
     }
   });
@@ -352,6 +355,46 @@ function normOsrm(r, k) {
     engine: 'osrm', k, distance: r.distance || 0, duration: r.duration || 0,
     hasToll: steps.some(s => s.toll), hasHwy: steps.some(s => s.hw), hasFerry: steps.some(s => s.kind === 'ferry'),
   });
+}
+
+// ── 차로(v5.3 차선 안내) ──
+// 차로마다 갈 수 있는 쪽을 비트로: Valhalla 의 turn_lanes 값 그대로(OSRM 의 indications 글자는 같은 비트로 바꾼다)
+//   1 표시 없음 · 2 직진 · 4 급좌 · 8 좌 · 16 완만한 좌 · 32 완만한 우 · 64 우 · 128 급우 · 256 유턴 · 512 왼쪽으로 합류 · 1024 오른쪽으로 합류
+// 차로는 왼쪽(1차로)부터. d = 갈 수 있는 쪽, ok = 이 경로에 쓸 수 있는 쪽(앞에서 차로를 더 바꿔야 할 수 있음), best = 가장 알맞은 쪽
+const LANE_BIT = { none: 1, straight: 2, 'sharp left': 4, left: 8, 'slight left': 16, 'slight right': 32, right: 64, 'sharp right': 128, uturn: 256, 'merge to left': 512, 'merge to right': 1024 };
+function lanesValhalla(arr) {
+  if (!Array.isArray(arr) || arr.length < 2 || arr.length > 12) return null;
+  return arr.map(l => ({ d: +l.directions || 0, ok: +l.valid || 0, best: +l.active || 0 }));
+}
+function lanesOsrm(arr) {
+  if (!Array.isArray(arr) || arr.length < 2 || arr.length > 12) return null;
+  const bits = xs => (xs || []).reduce((a, x) => a | (LANE_BIT[String(x).replace(/_/g, ' ')] || 0), 0);
+  return arr.map(l => {
+    const d = bits(l.indications);
+    const use = l.valid_indication ? (LANE_BIT[String(l.valid_indication).replace(/_/g, ' ')] || d) : d;
+    return { d, ok: l.valid ? use : 0, best: l.active ? use : 0 };
+  });
+}
+// 쓸 차로: 가장 알맞은 차로가 있으면 그것, 없으면 쓸 수 있는 차로. 모든 차로를 써도 되면(또는 아무 표시가 없으면) null
+function laneRec(lanes) {
+  if (!lanes || lanes.length < 2) return null;
+  const best = [], ok = [];
+  lanes.forEach((l, i) => { if (l.best) best.push(i); if (l.best || l.ok) ok.push(i); });
+  const use = best.length ? best : ok;
+  if (!use.length || use.length === lanes.length) return null;
+  return { n: lanes.length, use, best, ok };
+}
+// 음성: 1차로 · 1, 2차로 · 왼쪽 3개 차로 · 2차로에서 4차로까지 · (넓은 길의 오른쪽 끝) 맨 오른쪽 차로 · 오른쪽 2개 차로
+function lanePhrase(r) {
+  if (!r) return '';
+  const u = r.use.map(i => i + 1), n = r.n, c = u.length, a = u[0], b = u[c - 1];
+  const joined = u.every((x, k) => k === 0 || x === u[k - 1] + 1);
+  if (!joined) return c <= 3 ? `${u.join(', ')}차로를 이용하세요` : '';
+  if (b === n && a > 1 && n >= 4) return c === 1 ? '맨 오른쪽 차로를 이용하세요' : `오른쪽 ${c}개 차로를 이용하세요`;
+  if (c === 1) return `${a}차로를 이용하세요`;
+  if (c === 2) return `${a}, ${b}차로를 이용하세요`;
+  if (a === 1) return `왼쪽 ${c}개 차로를 이용하세요`;
+  return `${a}차로에서 ${b}차로까지 이용하세요`;
 }
 
 // ── 공통 경로 모델 ──
@@ -398,6 +441,10 @@ function finalizeRoute(coords, steps, meta) {
     steps[i].span = nx ? Math.max(0, nx.at - steps[i].at) : 0;
   }
   if (typeof attachGuideLines === 'function') attachGuideLines(steps);   // 고속도로 갈림길의 노면 색깔 유도선
+  for (const s of steps) {                          // 차선 안내(v5.3): 이 회전에 쓸 차로
+    s.lanesRec = s.lanes && s.kind !== 'depart' && s.kind !== 'arrive' && s.kind !== 'waypoint' ? laneRec(s.lanes) : null;
+    s.laneSay = s.lanesRec ? lanePhrase(s.lanesRec) : '';
+  }
   // 주요 경유 도로(길이 기준 상위 2개)
   const byName = new Map();
   for (const s of steps) if (s.name && s.span > 0) byName.set(s.name, (byName.get(s.name) || 0) + s.span);
