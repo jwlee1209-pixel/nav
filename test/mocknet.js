@@ -31,6 +31,11 @@ function buildLayers() {
   }
   for (const k in F.MANY) { const m = F.MANY[k]; for (let i = 0; i < m.pts.length - 1; i++) if (!(m.hw && m.hw[i])) road([m.pts[i], m.pts[i + 1]], 'tertiary', ''); }
   road([[126.9905, 37.5675], [126.9935, 37.5675]], 'secondary', '', { brunnel: 'bridge' });
+  // 걷는 길(v5.2 시험): 세종대로 서쪽 35m 나란한 산책로, 강가 자전거길, 율곡로 계단(도보 경로의 E→E2)
+  const W35 = 35 / (111320 * Math.cos(P.A[1] * Math.PI / 180));
+  road([[P.A[0] - W35, P.A[1] - 0.001], [P.B[0] - W35, P.B[1]]], 'path', '', { subclass: 'footway' });
+  road([[126.955, 37.5588], [127.03, 37.5588]], 'path', '', { subclass: 'cycleway' });
+  road([P.E, [P.E[0] + 0.0010, P.E[1]]], 'path', '', { subclass: 'steps' });
   road([[126.975, 37.5745], [126.981, 37.5745]], 'primary', '사직터널', { brunnel: 'tunnel' });
   const water = [poly(rect(126.955, 37.5560, 127.03, 37.5585), { class: 'river' })];
   const park = [poly(rect(126.9915, 37.5760, 126.9980, 37.5800), { class: 'park', name: '창경궁' })];

@@ -487,6 +487,123 @@ process.exitCode = fails ? 1 : 0;
   t('도착은 목적지 가까이에서', () => { assert(wk.events.includes('arrive')); assert(wk.st.rem < 15, wk.st.rem); assert(!wk.events.includes('offroute')); });
   const wo = drive(wr, { offAt: 700 });
   t('도보 경로 이탈(조금 더 기다렸다가)', () => assert(wo.events.includes('offroute')));
+
+  // ── v5.2 도보: 경로 곁은 이탈로 보지 않음, 떨어져 시작하는 경로, 거꾸로 걷기, 거듭 다시 찾기 ──
+  // 걷기 시나리오: path(k) → { p, acc, v, hd } 를 1초마다 넣는다(k = 초). 거리는 경로 선까지(수선)
+  const walkRun = (route, n, path, o = {}) => {
+    const said = [], events = [], sts = [];
+    const g = new X.Guide(route, { speak: txt => said.push(txt), event: e => events.push(e), settings: () => ({ verbosity: 'normal' }), mode: 'walk', destName: '목적지', ...o });
+    g.intro();
+    let offAt = null;
+    for (let k = 0; k < n; k++) {
+      const f = path(k);
+      if (!f) break;
+      const st = g.update({ lon: f.p[0], lat: f.p[1], acc: f.acc || 8, speed: f.v == null ? 1.3 : f.v, heading: f.hd == null ? null : f.hd, t: 1e12 + k * 1000 });
+      sts.push({ k, ...st, raw: f.p });
+      if (offAt == null && events.includes('offroute')) offAt = k;
+      if (events.includes('arrive') || (o.stopOff !== false && offAt != null)) break;
+    }
+    return { g, said, events, sts, offAt };
+  };
+  const along = (d, side = 0) => { const pa = X.pointAt(wr.coords, wr.cum, d); return { p: side ? X.offsetPt(pa.p, pa.brg + 90, side) : pa.p, brg: pa.brg }; };
+  const toRoute = p => X.nearestOnLine(wr.coords, p, 0, wr.coords.length - 1, wr.cum).d;
+  // 경로 왼쪽 35m 나란한 길(하천 산책로처럼)을 처음부터 걷는다
+  const par = walkRun(wr, 480, k => { const a = along(5 + k * 1.3, -35); return { p: a.p, hd: a.brg }; });
+  t('나란한 길(35m 옆): 이탈·다시 찾기 없음', () => assert(!par.events.includes('offroute'), par.events.join()));
+  t('나란한 길: 경로 곁(near) — 흐린 화살표 아님·점선·진행 위치는 경로 위', () => {
+    const late = par.sts.filter(s => s.k > 20);
+    assert(late.every(s => s.near && !s.on), '경로 곁이 아닌 때가 있음');
+    assert(late.every(s => s.link && s.link.length === 2), '점선 없음');
+    const s = par.sts[300];
+    assert(Math.abs(s.d - (5 + 300 * 1.3)) < 25, '진행 위치 ' + Math.round(s.d));
+  });
+  t('나란한 길: 회전 안내는 그대로(100m 앞 종로 우회전)', () => assert(par.said.includes('100미터 앞에서 종로로 우회전입니다'), par.said.join(' / ')));
+  t('처음 경로가 떨어져 있으면 한 번 알림', () => assert.strictEqual(par.said.filter(s => /^경로가 40미터 떨어져 있습니다\. 점선을 따라 가세요$/.test(s)).length, 1, par.said.join(' / ')));
+  // 경로가 45m 떨어져 시작(다시 찾은 경로가 걷는 길 옆 큰길에서 시작) → 경로 쪽으로 걸어가 닿은 뒤 경로대로
+  const start = X.offsetPt(wr.coords[0], 270, 45);
+  const join = walkRun(wr, 200, k => {
+    if (k < 30) { const f = Math.min(1, k * 1.3 / 45); return { p: [start[0] + (wr.coords[0][0] - start[0]) * f, start[1] + (wr.coords[0][1] - start[1]) * f], hd: 90 }; }
+    const a = along((k - 30) * 1.3); return { p: a.p, hd: a.brg };
+  }, { rerouted: true });
+  t('떨어져 시작하는 경로: 다가가는 동안 이탈 없음·점선, 닿으면 경로대로', () => {
+    assert(!join.events.includes('offroute'), join.events.join());
+    assert(join.sts[0].near && join.sts[0].join && join.sts[0].link, '처음: 경로 곁·점선');
+    const on = join.sts.find(s => s.on);
+    assert(on && on.k < 32, '닿은 때 ' + (on && on.k));
+    assert(join.sts.filter(s => s.k > 40).every(s => s.on && !s.link && !s.join), '닿은 뒤에도 점선');
+  });
+  t('다시 찾은 경로: ‘새 경로로 안내합니다’ 다음 떨어진 거리', () => { assert.strictEqual(join.said[0], '새 경로로 안내합니다'); assert(join.said.includes('경로가 50미터 떨어져 있습니다. 점선을 따라 가세요'), join.said.join(' / ')); });
+  // 경로 위 300m 에서 옆(서쪽)으로 걸어 나감 → 이탈(예전보다 몇 초만 늦게)
+  const side = walkRun(wr, 300, k => {
+    if (k <= 230 / 1.3) { const a = along(70 + k * 1.3); return { p: a.p, hd: a.brg }; }
+    const base = along(70 + 230), s = (k - 230 / 1.3) * 1.3;
+    return { p: X.offsetPt(base.p, 270, s), hd: 270 };
+  });
+  t('옆길로 걸어 나가면 이탈(경로에서 45m 안에서)', () => {
+    assert(side.offAt != null, '이탈 없음');
+    const d = toRoute(side.sts[side.sts.length - 1].raw);
+    assert(d > 25 && d < 45, '이탈 때 경로까지 ' + Math.round(d));
+    assert(side.said.includes('경로를 벗어나 다시 탐색합니다'));
+  });
+  // 경로를 400m 가다가 돌아서 경로를 따라 되돌아감 → 거꾸로 걷기로 이탈
+  const back = walkRun(wr, 600, k => {
+    const fwd = 400 / 1.3;
+    if (k <= fwd) { const a = along(k * 1.3); return { p: a.p, hd: a.brg }; }
+    const a = along(400 - (k - fwd) * 1.3); return { p: a.p, hd: (a.brg + 180) % 360 };
+  });
+  t('경로를 거꾸로 걸으면 이탈(40m 넘게 되돌아온 뒤)', () => {
+    assert(back.offAt != null, '이탈 없음');
+    const walkedBack = (back.offAt - 400 / 1.3) * 1.3;
+    assert(walkedBack > 40 && walkedBack < 60, '되돌아온 거리 ' + Math.round(walkedBack));
+  });
+  // 서 있는데 GPS 가 35m 옆으로 흘러 머묾(정확도 15m) → 다시 찾지 않음
+  const drift = walkRun(wr, 120, k => {
+    if (k < 100) { const a = along(Math.min(200, k * 1.3)); return { p: a.p, hd: a.brg, v: k * 1.3 < 200 ? 1.3 : 0 }; }
+    const a = along(200, -35); return { p: a.p, acc: 15, v: 0 };
+  });
+  t('서 있는데 위치가 35m 옆으로 흐름: 다시 찾지 않음', () => assert(!drift.events.includes('offroute'), drift.events.join()));
+  // 나란한 길 + 흔들리는 GPS(±6m, 시드 고정)
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  const noisy = walkRun(wr, 300, k => { const a = along(5 + k * 1.3, -30 + rnd() * 12); return { p: X.offsetPt(a.p, a.brg, rnd() * 8), hd: a.brg, acc: 10 }; });
+  t('흔들리는 GPS 로 나란한 길(30m±6m): 다시 찾지 않음', () => assert(!noisy.events.includes('offroute'), noisy.events.join()));
+  // 앞서 다시 찾은 경로에 닿지 못하고 또 벗어남(rrMiss 2) → 36초 뒤에야, 말없이
+  const miss = walkRun(wr, 120, k => { const a = along(0); return { p: X.offsetPt(a.p, 270, 30 + k * 1.3), hd: 270 }; }, { rerouted: true, lastReroute: 1e12, rrMiss: 2 });
+  t('거듭 닿지 못한 경로: 더 오래 기다리고(12초 × 3) 이탈 말 없이', () => {
+    assert(miss.offAt != null && miss.offAt >= 36, '이탈 때 ' + miss.offAt);
+    assert(!miss.said.includes('경로를 벗어나 다시 탐색합니다'), miss.said.join(' / '));
+  });
+  const quiet = walkRun(wr, 3, k => ({ p: along(k).p }), { rerouted: false, quiet: true });
+  t('같은 곳에서 시작하는 경로로 다시 찾음: 말없이', () => assert.strictEqual(quiet.said.length, 0, quiet.said.join(' / ')));
+  // 돌아서라는 말: 거꾸로 걷다가 다시 찾은 경로(처음 방향 북쪽)인데 걷던 방향이 남쪽이면
+  const turn = walkRun(wr, 3, k => ({ p: along(k).p, hd: 180 }), { rerouted: true, hd0: 180 });
+  const turn2 = walkRun(wr, 3, k => ({ p: along(k).p, hd: 0 }), { rerouted: true, hd0: 10 });
+  t('다시 찾은 경로가 걷던 방향과 반대로 시작: ‘뒤로 돌아 반대 방향으로 가세요’', () => {
+    assert(turn.said.includes('뒤로 돌아 반대 방향으로 가세요'), turn.said.join(' / '));
+    assert(!turn2.said.includes('뒤로 돌아 반대 방향으로 가세요'), turn2.said.join(' / '));
+  });
+  // 경로 왼쪽 35m 길로 경로 끝 옆을 지나감(진행 위치는 끝) → 도착 아님. 그 뒤 목적지 쪽으로 다가가면 도착
+  const endP = wr.coords[wr.coords.length - 1], total = wr.cum[wr.cum.length - 1];
+  const endB = X.pointAt(wr.coords, wr.cum, total - 1).brg, side0 = X.offsetPt(endP, endB - 90, 35);
+  let ph2 = null;
+  const arr = walkRun(wr, 400, k => {
+    const d = total - 200 + k * 1.3;
+    if (d < total + 25) { const a = along(Math.min(d, total), -35); return { p: d <= total ? a.p : X.offsetPt(side0, endB, d - total), hd: endB }; }
+    if (ph2 == null) ph2 = k;
+    const from = X.offsetPt(side0, endB, 25), f = Math.min(1, (k - ph2) * 1.3 / X.hav(from, endP));
+    return { p: [from[0] + (endP[0] - from[0]) * f, from[1] + (endP[1] - from[1]) * f], hd: endB + 135 };
+  }, { rerouted: true });
+  t('경로 곁 길로 경로 끝 옆을 지나가면 도착 아님, 목적지로 다가가면 도착', () => {
+    assert(arr.events.includes('arrive'), arr.events.join());
+    const last = arr.sts[arr.sts.length - 1];
+    assert(ph2 != null && last.k > ph2, '경로 끝 옆에서 도착 ' + last.k);
+    assert(X.hav(last.raw, endP) < 27, '도착 때 목적지까지 ' + Math.round(X.hav(last.raw, endP)));
+  });
+  t('거리 추세(최소제곱)', () => {
+    assert.strictEqual(X.distTrend([[0, 1], [1000, 2], [2000, 3]]), null);
+    assert(Math.abs(X.distTrend([0, 1, 2, 3, 4, 5].map(s => [s * 1000, 10 + 1.3 * s])) - 1.3) < 1e-9);
+    assert(Math.abs(X.distTrend([0, 1, 2, 3, 4, 5].map(s => [s * 1000, 30]))) < 1e-9);
+  });
   // 차량 기록은 도보 시간에 쓰지 않고, 도보 기록은 차량 보정에 쓰지 않는다
   const ts0 = new Date('2026-11-24T14:00:00+09:00').getTime();
   X.store.trips = [1, 2, 3].map(i => ({ ts: ts0 - i * 86400000, pred: 1000, act: 1500, dist: 5000, rr: 0, arrived: true }));

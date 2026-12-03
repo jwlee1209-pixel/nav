@@ -1,5 +1,16 @@
 // ───────────────────────── 길 안내 엔진 ─────────────────────────
 // 위치(GPS 또는 모의 주행)를 받아 경로 위 진행 위치를 찾고, 다음 회전·음성 안내·이탈·도착을 판단한다.
+
+// 경로까지 거리의 추세(초속 m, 최소제곱 기울기): h = [[시각 ms, 거리 m], …]. 5초·4점이 안 되면 null
+function distTrend(h) {
+  const n = h.length;
+  if (n < 4 || h[n - 1][0] - h[0][0] < 5000) return null;
+  let st = 0, sd = 0, stt = 0, std = 0;
+  for (const [t, d] of h) { const x = (t - h[0][0]) / 1000; st += x; sd += d; stt += x * x; std += x * d; }
+  const den = n * stt - st * st;
+  return den > 0 ? (n * std - st * sd) / den : null;
+}
+
 class Guide {
   constructor(route, o) {
     this.r = route;
@@ -21,6 +32,8 @@ class Guide {
     this.visited = new Set();
     this.traveled = 0;
     this.started = false;
+    // 도보(v5.2): 경로 밖 지켜보기(wo), 가장 멀리 간 곳(dMax — 거꾸로 걷는지), 경로까지 떨어진 거리를 말했는지, 돌아서라는 말
+    this.wo = null; this.dMax = 0; this.saidGap = false; this.turnHint = false;
   }
 
   say(text, opt = {}) { this.o.speak && this.o.speak(text, opt); }
@@ -29,6 +42,7 @@ class Guide {
   intro() {
     if (this.started) return;
     this.started = true;
+    if (this.o.quiet) return;   // 도보: 앞 경로와 같은 곳에서 시작하는 경로로 거듭 다시 찾았을 때는 말없이
     // 다시 찾은 경로: 원래 경로·기록한 길로 되돌아가는 길이면 그 말(rerouted 가 글), 아니면 ‘새 경로’
     if (this.o.rerouted) { this.say(typeof this.o.rerouted === 'string' ? this.o.rerouted : '새 경로로 안내합니다'); return; }
     const corr = this.o.corr || 1;
@@ -58,6 +72,8 @@ class Guide {
       if (hd != null && v > 3) {
         const dh = Math.abs(angDiff(brg(coords[i], coords[i + 1]), hd));
         if (dh > 110) cost += 50; else if (dh > 60) cost += 15;
+      } else if (this.W && hd != null && v > 0.6 && Math.abs(angDiff(brg(coords[i], coords[i + 1]), hd)) > 120) {
+        cost += 30;   // 도보: 갔다가 되돌아오는 길에서 걷는 방향과 반대쪽 길에 맞추지 않게(길 건너기 같은 옆 걸음은 그대로)
       }
       if (this.matched && !c) {
         const along = cum[i] + pr.t * L;
@@ -142,8 +158,10 @@ class Guide {
     const acc = fix.acc || 10;
     const m = this.match(p, hd, v);
     const thr = W ? clamp(acc + 15, 25, 50) : clamp(acc + 20, 30, 70);
-    const on = !!m && m.dist <= thr;
-    let shown = p, routeBrg = null;
+    // 도보: 경로 위라도 거꾸로 걷는 중이면(가장 멀리 간 곳보다 40m 넘게 뒤로) 경로 밖처럼 다룬다
+    const rev = W && !!m && this.wrongWay(m, hd, v);
+    const on = !!m && m.dist <= thr && !rev;
+    let shown = p, routeBrg = null, near = false, link = null;
     // 믿을 만한 위치가 다시 들어오면 추정을 끝낸다. 경로 밖이면 잠깐 지켜본 뒤 이탈로 본다
     const wasCoast = !!this.coast;
     if (this.coast) { this.coast = null; this.graceUntil = now + 10000; this.backAt = now; }
@@ -157,6 +175,39 @@ class Guide {
       const sp = pointAt(this.r.coords, this.r.cum, this.d);
       shown = sp.p; routeBrg = sp.brg;
       this.good = { t: now, d: this.d, v: this.speed };
+      this.wo = null;
+      if (W) this.dMax = Math.max(this.dMax, this.d);
+    } else if (W && m && !this.arrived) {
+      // 도보(v5.2): 경로에서 떨어져도 멀어지는 중이 아니면(나란한 길·경로로 다가가는 중·서 있음) 이탈로 보지 않고
+      // 경로 위 가장 가까운 곳을 진행 위치로 안내를 이어 간다. 경로까지는 점선(link). 정말 멀어질 때만 다시 찾는다
+      if (acc <= 40) {
+        const away = this.walkOff(m, rev, now, acc);
+        if (!away) {
+          near = true;
+          this.offN = 0; this.offT = 0;
+          let a = m.along;
+          // 아직 경로에 닿기 전: 경로 처음이 가장 가까운 곳만큼 가까우면 처음부터(멀리 앞선 곳으로 건너뛰지 않게)
+          if (!this.matched && a > 0 && hav(p, this.r.coords[0]) <= m.dist + 30) a = 0;
+          if (!this.matched || (a >= this.d - 15 && a <= this.d + 150)) this.d = a;
+          if (this.matched) this.dMax = Math.max(this.dMax, this.d);   // 경로에 닿기 전에는 거꾸로 걷기를 따지지 않는다
+          // 처음(또는 다시 찾은) 경로가 내 위치에서 떨어져 시작하면 한 번 알린다(걷는 길이 지도 경로망에 없을 때)
+          if (!this.matched && !this.saidGap && m.dist > Math.max(thr, 30) && !this.o.rrMiss) {
+            this.saidGap = true;
+            this.say(`경로가 ${distWords(Math.round(m.dist / 10) * 10)} 떨어져 있습니다. 점선을 따라 가세요`);
+          }
+        } else {
+          this.offN++;
+          if (!this.offT) this.offT = now;
+          // 다시 찾은 경로에 한 번도 닿지 못하고 또 벗어나면(같은 곳을 맴돌 때) 더 오래 기다리고 말도 줄인다
+          const wait = Math.min(60000, 12000 * (1 + (this.o.rrMiss || 0)));
+          if (!this.rerouting && this.offN >= 3 && now - this.offT >= 4000 && now - this.lastReroute > wait) {
+            this.rerouting = true; this.lastReroute = now;
+            if (!this.o.rrMiss) this.say('경로를 벗어나 다시 탐색합니다', { urgent: true });
+            this.ev('offroute', { lon: fix.lon, lat: fix.lat, heading: hd, speed: v });
+          }
+        }
+        link = [p, pointAt(this.r.coords, this.r.cum, near ? this.d : m.along).p];
+      }
     } else if (acc <= (W ? 40 : 60) && !this.arrived) {
       this.offN++;
       if (!this.offT) this.offT = now;
@@ -169,11 +220,40 @@ class Guide {
         this.ev('offroute', { lon: fix.lon, lat: fix.lat, heading: hd, speed: v });
       }
     }
-    return this.after(now, { on, shown, routeBrg, hd, p, acc, back: wasCoast });
+    // 도보로 다시 찾은 경로: 걷던 방향과 경로가 반대로 시작하면 돌아서라고 한 번(거꾸로 걷다가 다시 찾았을 때)
+    if (W && (this.o.rerouted || this.o.quiet) && !this.turnHint && (on || near)) {
+      this.turnHint = true;
+      const b = pointAt(this.r.coords, this.r.cum, this.d).brg;
+      if (this.o.hd0 != null && Math.abs(angDiff(b, this.o.hd0)) > 135) this.say('뒤로 돌아 반대 방향으로 가세요');
+    }
+    return this.after(now, { on, near, link, off: m ? m.dist : null, shown, routeBrg, hd, p, acc, back: wasCoast });
+  }
+
+  // 도보: 경로를 거꾸로 걷는 중 — 가장 멀리 간 곳보다 40m 넘게 뒤로 왔고, 걷는 방향이 그곳 경로 방향과 반대(120° 넘게)
+  wrongWay(m, hd, v) {
+    if (hd == null || v < 0.5 || this.dMax - m.along <= 40) return false;
+    const c = this.r.coords;
+    return Math.abs(angDiff(brg(c[m.i], c[m.i + 1]), hd)) > 120;
+  }
+
+  // 도보(v5.2): 경로에서 떨어진 위치가 ‘멀어지는 중’인가(참이면 이탈로 센다). 아니면 경로 곁(나란한 길·다가가는 중·서 있음)
+  //  · 아주 멂: 60m(정확도에 따라 90m까지). 경로가 처음부터 떨어져 있었으면(걷는 길이 경로망에 없을 때) 그 틈 + 25m
+  //  · 가장 가까웠을 때보다 15m(정확도가 나쁘면 그만큼) 넘게 멀어짐
+  //  · 5초 넘게 본 거리 추세가 초속 0.6m 넘게 멀어짐(옆길로 걸어 나감 — 걷는 빠르기의 절반쯤, 30° 넘게 갈라짐)
+  //  · 거꾸로 걸음(rev)
+  walkOff(m, rev, now, acc) {
+    let o = this.wo;
+    if (!o) o = this.wo = { min: m.dist, gap: this.matched ? 0 : m.dist, hist: [] };
+    o.min = Math.min(o.min, m.dist);
+    o.hist.push([now, m.dist]);
+    while (o.hist.length > 2 && now - o.hist[1][0] >= 8000) o.hist.shift();
+    const far = Math.max(clamp(acc + 45, 60, 90), o.gap + 25);
+    const tr = distTrend(o.hist);
+    return rev || m.dist > far || m.dist > o.min + Math.max(15, acc) || (tr != null && tr > 0.6);
   }
 
   // 위치를 정한 뒤 공통: 다음 안내·남은 시간·경유지·도착·음성
-  after(now, { on, shown, routeBrg = null, hd = null, p, acc, est = false, frozen = false, back = false }) {
+  after(now, { on, near = false, link = null, off = null, shown, routeBrg = null, hd = null, p, acc, est = false, frozen = false, back = false }) {
     const W = this.W;
     if (est) {
       const sp = pointAt(this.r.coords, this.r.cum, this.d);
@@ -239,10 +319,10 @@ class Guide {
       }
     }
 
-    // 도착
-    const endD = on ? hav(p, this.r.coords[this.r.coords.length - 1]) : Infinity;
-    const reached = W ? (rem < 12 || endD < 15) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
-    if (!this.arrived && this.matched && reached && !est) {   // 추정 위치로는 도착하지 않는다
+    // 도착(도보로 경로 곁을 걸어 왔으면 목적지 20m 안에서 — 경로 끝 옆을 지난 것만으로는 아니다)
+    const endD = on || near ? hav(p, this.r.coords[this.r.coords.length - 1]) : Infinity;
+    const reached = W ? ((rem < 12 && !near) || endD < (near ? 20 : 15)) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
+    if (!this.arrived && (this.matched || near) && reached && !est) {   // 추정 위치로는 도착하지 않는다
       this.arrived = true;
       const last = steps[steps.length - 1];
       this.say(`목적지에 도착했습니다.${last && last.side ? ' 목적지는 ' + SIDE_KO[last.side] + '에 있습니다.' : ''} 안내를 종료합니다`, { urgent: true });
@@ -254,11 +334,12 @@ class Guide {
     const margin = est && this.coast ? Math.min(250, (this.d - this.coast.d0) * 0.25) : 0;
     // 추정 중에는 붙잡아 둔 회전(첫 회전)까지만 안내한다
     const inCap = !est || !this.coast || next.at <= this.coast.cap + 1.5;
-    if ((on || est) && inCap && !this.arrived && !this.rerouting) this.announce(nv, next, nextDist, ai, after, afterGap, hw, cur, margin);
+    if ((on || est || near) && inCap && !this.arrived && !this.rerouting) this.announce(nv, next, nextDist, ai, after, afterGap, hw, cur, margin);
 
     this.shownP = shown;
     return {
       on: on || est, est, frozen, p: shown, raw: p, heading: dispHeading, speed: est && this.coast ? this.coast.v : this.speed, acc,
+      near, link, off, join: !this.matched,   // 도보: 경로 곁(이탈 아님), 경로까지 점선, 경로까지 거리, 아직 경로에 닿기 전
       d: this.d, rem, remDur, eta: Date.now() + remDur * 1000,
       next, nextIdx: nv, nextDist, after, afterGap, cur, hw,
       rerouting: this.rerouting, arrived: this.arrived, gpsWeak: !est && acc > 60,

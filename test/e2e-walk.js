@@ -115,6 +115,57 @@ const t = (name, fn) => { try { fn(); console.log('  ok  ', name); } catch (e) {
   const pressed = await page.evaluate(() => document.querySelector('#mode-walk').getAttribute('aria-pressed'));
   t('목적지를 고르면 도보로 먼저 찾음', () => { assert.strictEqual(pressed, 'true'); assert(log.slice(b3).includes('valhalla-costing pedestrian'), log.slice(b3).join(' | ')); });
 
+  // 4. 실제 도보 안내(v5.2): 경로 35m 옆 나란한 길에서 시작 → 경로 곁(이탈 아님)·점선·알림, 옆으로 걸어 나가면 다시 찾기
+  //    (가짜 Valhalla 는 늘 같은 A→G 길을 주므로 다시 찾아도 같은 곳에서 시작 → 말없이, 다음 다시 찾기는 더 늦게)
+  const layers = await page.evaluate(() => ['path', 'path-steps', 'link-line'].map(id => !!window.__navi.MV.map.getLayer(id)));
+  t('지도: 걷는 길(보도·산책로·계단)·경로까지 점선 층', () => assert.deepStrictEqual(layers, [true, true, true]));
+  const M_LAT = 1 / 111195, M_LON = 1 / (111320 * Math.cos(F.P.A[1] * Math.PI / 180));
+  const P0 = (north, west) => [F.P.A[0] - west * M_LON, F.P.A[1] + north * M_LAT];   // A→B(세종대로)는 정북
+  await page.evaluate(() => { const real = Date.now.bind(Date); window.__vt = real(); Date.now = () => window.__vt; });
+  const gps = (p, e = {}) => page.evaluate(([lon, lat, e]) => { window.__vt += 1000; window.__navi.onPos({ coords: { longitude: lon, latitude: lat, accuracy: 8, speed: 1.3, heading: null, ...e } }); }, [p[0], p[1], e]);
+  await gps(P0(400, 35));
+  const r4 = log.length;
+  await page.evaluate(() => { window.__said.length = 0; });
+  await page.click('#btnStart');
+  await page.waitForFunction(() => window.__navi.S.nav && !window.__navi.S.nav.sim && window.__navi.S.nav.mode === 'walk', null, { timeout: 8000 });
+  for (let k = 1; k <= 95; k++) await gps(P0(400 + k * 1.3, 35));
+  await page.waitForTimeout(1800);   // 화살표가 마지막 위치까지 다 옮겨 가게(시험은 1초보다 빨리 위치를 넣는다)
+  const nv = await page.evaluate(() => {
+    const n = window.__navi.S.nav, st = n.lastSt, MV = window.__navi.MV;
+    return { near: st.near, on: st.on, join: st.join, d: st.d, stale: MV.vehEl.classList.contains('veh--stale'), banner: (document.querySelector('#banner') || {}).textContent || '',
+      link: MV._linkKey ? 1 : 0, said: window.__said.slice(), title: document.querySelector('#mpTitle').textContent, dist: document.querySelector('#mpDist').textContent };
+  });
+  await page.screenshot({ path: path.join(OUT, 'walk-3-parallel.png') });
+  console.log('  [나란한 길]', JSON.stringify({ ...nv, said: nv.said.join(' / ') }));
+  t('나란한 길(35m 옆): 다시 찾지 않음', () => assert(!log.slice(r4).some(x => x === 'valhalla-costing pedestrian'), log.slice(r4).join(' | ')));
+  t('나란한 길: 경로 곁 — 흐린 화살표 아님·진행 위치는 경로 위', () => { assert(nv.near && !nv.on && !nv.stale, JSON.stringify(nv)); assert(Math.abs(nv.d - 523) < 25, nv.d); });
+  t('나란한 길: 경로까지 점선과 알림', () => { assert.strictEqual(nv.link, 1); assert(/^점선을 따라 경로로 가세요 · 3\dm$/.test(nv.banner), nv.banner); });
+  t('나란한 길: 떨어진 거리 말·회전 안내는 그대로', () => {
+    assert(nv.said.some(x => /^경로가 [34]0미터 떨어져 있습니다\. 점선을 따라 가세요$/.test(x)), nv.said.join(' / '));
+    assert(nv.said.includes('100미터 앞에서 종로로 우회전입니다'), nv.said.join(' / '));
+  });
+  // 옆(서쪽)으로 걸어 나감 → 다시 찾기 1번(같은 곳에서 시작하는 경로 → 말없이)
+  const r5 = log.length, s5 = nv.said.length;
+  for (let k = 1; k <= 40; k++) await gps(P0(523, 35 + k * 1.3));
+  await page.waitForTimeout(800);
+  const rr = await page.evaluate(() => { const n = window.__navi.S.nav; return { rr: n.rr, miss: n.rrMiss, said: window.__said.slice(), banner: (document.querySelector('#banner') || {}).textContent || '', link: window.__navi.MV._linkKey ? 1 : 0 }; });
+  const reqs5 = log.slice(r5).filter(x => x === 'valhalla-costing pedestrian').length;
+  console.log('  [옆으로 걸어 나감]', JSON.stringify({ ...rr, said: rr.said.slice(s5).join(' / '), reqs5 }));
+  t('옆으로 걸어 나가면 다시 찾음(도보) — 같은 길이 또 나오면 다음 다시 찾기는 24초 뒤', () => { assert(reqs5 >= 1 && reqs5 <= 2, log.slice(r5).join(' | ')); assert.strictEqual(rr.miss, reqs5); });
+  t('똑같은 길이 다시 나옴: 길을 바꾸지 않음(안내 되풀이·‘새 경로로 안내합니다’ 없음), 점선 그대로', () => {
+    const said = rr.said.slice(s5);
+    assert.strictEqual(rr.rr, 0);
+    assert(!said.includes('새 경로로 안내합니다'), said.join(' / '));
+    assert(said.filter(x => /종로로 우회전/.test(x)).length <= 1, said.join(' / '));
+    assert.strictEqual(said.filter(x => x === '경로를 벗어나 다시 탐색합니다').length, 1, said.join(' / '));
+    assert.strictEqual(rr.link, 1);
+  });
+  await page.click('#gEnd');
+  await page.click('.dialog .btn--danger');
+  await page.waitForTimeout(500);
+  const linkAfter = await page.evaluate(() => window.__navi.MV._linkKey ? 1 : 0);
+  t('안내를 끝내면 점선도 지움', () => assert.strictEqual(linkAfter, 0));
+
   t('페이지 오류 없음', () => assert.strictEqual(errors.length, 0, errors.join(' | ')));
   await browser.close();
   console.log(fails ? `\n${fails}개 실패` : '\n도보 시험 통과');

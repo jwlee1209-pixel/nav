@@ -253,7 +253,11 @@ function makeGuide(route, rerouted) {
     totalDur: p.dur,
     lastReroute: rerouted ? Date.now() : 0,
     destName: S.nav && S.nav.dest ? (S.nav.dest.label || S.nav.dest.name) : '',
-    rerouted,
+    rerouted: rerouted === 'quiet' ? false : rerouted,
+    quiet: rerouted === 'quiet',
+    // 도보(v5.2): 앞서 다시 찾은 경로에 한 번도 닿지 못한 횟수(더 오래 기다림), 다시 찾기 전 걷던 방향(돌아서라는 말)
+    rrMiss: S.nav ? S.nav.rrMiss || 0 : 0,
+    hd0: rerouted && S.nav ? S.nav.hd0 : null,
     mode: route.mode || (S.nav && S.nav.mode) || 'car',
   });
 }
@@ -285,11 +289,12 @@ function showNav(n, st, fix) {
   const dt = n.lastDrawT ? clamp(Date.now() - n.lastDrawT, 200, 1500) : 0;
   n.lastDrawT = Date.now();
   n.lastSt = st;
-  // 추정 위치는 경로 위에 흐린 차로(믿을 수 없는 GPS 위치로 지도가 튀지 않게)
-  MV.moveVeh(st.p, st.heading, { dur: dt * 1.05, arrow: true, stale: st.est || (!st.on && !st.rerouting) });
+  // 추정 위치는 경로 위에 흐린 차로(믿을 수 없는 GPS 위치로 지도가 튀지 않게). 도보로 경로 곁을 걷는 중은 흐리게 하지 않는다
+  MV.moveVeh(st.p, st.heading, { dur: dt * 1.05, arrow: true, stale: st.est || (!st.on && !st.near && !st.rerouting) });
+  if (n.mode === 'walk') MV.setLink(st.link);   // 도보: 경로 밖이면 경로까지 점선(v5.2)
   // 지나온 길은 지우고 남은 길만(1초에 3번까지 — 빠른 모의 주행에서 긴 경로를 너무 자주 다시 그리지 않게)
   const now = Date.now();
-  if (!n.remDrawn || (st.on && now - (n.remT || 0) >= 300)) {
+  if (!n.remDrawn || ((st.on || st.near) && now - (n.remT || 0) >= 300)) {
     MV.setRemaining(sliceLine(n.route.coords, n.route.cum, st.d, n.route.cum[n.route.cum.length - 1]));
     n.remDrawn = true; n.remT = now;
   }
@@ -342,6 +347,7 @@ function renderGuide(st) {
   $('#gDist').textContent = fmtDistStr(st.rem);
   $('#spd').textContent = st.est && st.frozen ? '–' : String(Math.round(st.speed * 3.6));   // 회전 앞에서 기다리는 중에는 속도를 모른다
   if (st.rerouting) banner('경로를 다시 찾는 중…');
+  else if (st.near && st.join && st.off != null) banner(`점선을 따라 경로로 가세요 · ${fmtDistStr(st.off)}`);   // 도보: 경로가 떨어져 시작할 때
   else if (st.est) banner(st.frozen ? 'GPS 신호를 기다리는 중…' : 'GPS 신호가 약해 예상 위치로 안내합니다');
   else if (!n.sim && st.gpsWeak) banner('GPS 신호가 약합니다');
   else banner(null);
@@ -377,6 +383,8 @@ function keepOf(route, t) {
   const base = { idx: 0, n: 0 };
   if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null };
   if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id };
+  // 도보(v5.2): 걷는 사람이 길을 벗어나는 것은 대개 지름길·다른 길로 간 것 — 고른 경로로 되돌리지 않고 지금 자리에서 새로 찾는다
+  if (t.mode === 'walk') return null;
   if (t.stops.length || !route.coords || route.coords.length < 2) return null;
   return { ...base, kind: 'route', track: route.coords, name: '', route };
 }
@@ -386,6 +394,8 @@ function keepOf(route, t) {
 //  · 고른 경로로 되돌아가는 데 그 경로대로 갔을 때보다 훨씬 오래 걸리면(놓친 고속도로 출구 등) 새 길과 견주어,
 //    새 길이 훨씬 빠를 때만 새 길
 const FOLLOW_BACK = 2500;
+// 도보: 다시 찾은 길이 지금 길과 같은가(같은 곳에서 시작, 길이 3%·20m 안, 단계 수 같음)
+const sameWalk = (a, b) => hav(a.coords[0], b.coords[0]) < 20 && Math.abs(a.distance - b.distance) < Math.max(20, a.distance * 0.03) && a.steps.length === b.steps.length;
 async function reroute(at) {
   const n = S.nav;
   if (!n || n.sim) { if (n) n.guide.rerouteFailed(); return; }
@@ -431,13 +441,28 @@ async function reroute(at) {
     }
     if (!r) r = await fresh();
     if (ctl.signal.aborted || S.nav !== n || n.ended) return;
+    // 도보(v5.2): 앞 경로에 한 번도 닿지 못하고 또 다시 찾으면(걷는 길이 지도 경로망에 없어 같은 곳에서 시작하는 경로만 나올 때)
+    // 다음 다시 찾기는 더 오래 기다리고, 새 경로가 앞 경로와 같은 곳(20m 안)에서 시작하면 ‘새 경로로 안내합니다’도 하지 않는다
+    const prev = n.route, og = n.guide;
+    let say = backMsg || true;
+    if (n.mode === 'walk') {
+      n.rrMiss = og && !og.matched ? (n.rrMiss || 0) + 1 : 0;
+      n.hd0 = og && og.speed > 0.5 ? og.heading : null;
+      if (n.rrMiss && prev && sameWalk(prev, r.routes[0])) {
+        // 똑같은 길이 다시 나옴: 바꾸지 않고(이미 한 안내를 되풀이하지 않게) 다음 다시 찾기만 더 늦춘다
+        og.o.rrMiss = n.rrMiss; og.rerouting = false; og.offN = 0; og.offT = 0; og.lastReroute = Date.now();
+        banner(null);
+        return;
+      }
+      if (n.rrMiss && prev && hav(prev.coords[0], r.routes[0].coords[0]) < 20) say = 'quiet';
+    }
     n.route = r.routes[0];
     n.route.p = personalize(n.route);
     n.rr++;
     if (RT.carMode(n.mode)) { RT.navD = 0; RT.show(n.route, 0); }
     setNavCams(n.route);
     n.remDrawn = false;
-    n.guide = makeGuide(n.route, backMsg || true);
+    n.guide = makeGuide(n.route, say);
     n.guide.intro();
     banner(null);
     if (S.me) navFix({ ...S.me, t: Date.now() });

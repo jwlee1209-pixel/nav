@@ -21,7 +21,7 @@ const PAL = {
     water: '#A9CBEA', waterLine: '#93BCE1', bld: '#DCDFE5', bldLine: '#CBD0D8',
     minor: '#FFFFFF', minorCase: '#CDD3DB', major: '#FFFFFF', majorCase: '#BCC4CF',
     trunk: '#FFE6A6', trunkCase: '#DDB463', mway: '#FFC452', mwayCase: '#C98A1E',
-    tunnel: '#F4F5F7', tunnelCase: '#C3C9D2', rail: '#B3BAC5', oneway: '#9AA3B0', boundary: '#9C93BE',
+    tunnel: '#F4F5F7', tunnelCase: '#C3C9D2', rail: '#B3BAC5', oneway: '#9AA3B0', boundary: '#9C93BE', path: '#8A93A1',
     label: '#2A303A', halo: '#FFFFFF', roadLabel: '#46505F', placeLabel: '#141A22', poiLabel: '#5D6675', waterLabel: '#356A9C',
     route: '#2A62F4', routeCase: '#1636A0', alt: '#9FB0CF', altCase: '#71839F', arrow: '#FFFFFF',
     acc: 'rgba(42,98,244,0.12)', ptHome: '#0B5CAD', ptWork: '#0E7A4C', ptFav: '#D9822B', ptHalo: '#FFFFFF',
@@ -36,7 +36,7 @@ const PAL = {
     water: '#0A1F33', waterLine: '#0D2A45', bld: '#18202A', bldLine: '#202A36',
     minor: '#252E39', minorCase: '#141A22', major: '#313C49', majorCase: '#161D26',
     trunk: '#5A4720', trunkCase: '#2B220F', mway: '#8C6420', mwayCase: '#3A290B',
-    tunnel: '#1B232C', tunnelCase: '#2C3742', rail: '#36404C', oneway: '#56616E', boundary: '#5B5579',
+    tunnel: '#1B232C', tunnelCase: '#2C3742', rail: '#36404C', oneway: '#56616E', boundary: '#5B5579', path: '#5D6979',
     label: '#C7D1DD', halo: '#0A0F14', roadLabel: '#9CA9B8', placeLabel: '#E4EAF0', poiLabel: '#8693A3', waterLabel: '#6A98C6',
     route: '#4D8BFF', routeCase: '#0C2A6E', alt: '#3B4A63', altCase: '#1E2737', arrow: '#FFFFFF',
     acc: 'rgba(77,139,255,0.16)', ptHome: '#4F9BEB', ptWork: '#3DBB86', ptFav: '#F0A04B', ptHalo: '#0A0F14',
@@ -66,6 +66,9 @@ const roadColor = (P, kind) => ['match', ['get', 'class'],
 const ROAD_SORT = ['match', ['get', 'class'], 'motorway', 7, 'trunk', 6, 'primary', 5, 'secondary', 4, 'tertiary', 3, 'minor', 2, 1];
 const isRoad = ['match', ['get', 'class'], ROAD_CLASSES, true, false];
 const brunnel = v => ['==', ['coalesce', ['get', 'brunnel'], ''], v];
+const isPath = ['match', ['get', 'class'], ['path', 'track'], true, false];
+const PATH_W = ['interpolate', ['linear'], ['zoom'], 15, 1.2, 17, 2.1, 19, 3.6];
+const PATH_OP = ['case', ['==', ['coalesce', ['get', 'brunnel'], ''], 'tunnel'], 0.45, 1];
 
 function mapLayers(P) {
   const T = 'transportation';
@@ -85,6 +88,12 @@ function mapLayers(P) {
     { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', filter: ['!=', ['get', 'class'], 'swimming_pool'], paint: { 'fill-color': P.water } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-color': P.waterLine, 'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.5, 14, 2, 18, 6] } },
     { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14, paint: { 'fill-color': P.bld, 'fill-outline-color': P.bldLine, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.4, 16, 1] } },
+    // 걷는 길(v5.2): 보도·산책로·자전거길·광장길·농로(OpenMapTiles path·track)를 확대 15부터 가는 끊은 선으로, 계단은 촘촘하게.
+    // 지하보도는 흐리게. 차도보다 아래 — 도보 안내에서 내가 걷는 길과 경로가 지나는 길이 지도에 보이게
+    { id: 'path', type: 'line', source: 'omt', 'source-layer': T, minzoom: 15, filter: ['all', isPath, ['!=', ['coalesce', ['get', 'subclass'], ''], 'steps']],
+      layout: { 'line-join': 'round' }, paint: { 'line-color': P.path, 'line-width': PATH_W, 'line-dasharray': [3, 1.6], 'line-opacity': PATH_OP } },
+    { id: 'path-steps', type: 'line', source: 'omt', 'source-layer': T, minzoom: 15, filter: ['all', isPath, ['==', ['coalesce', ['get', 'subclass'], ''], 'steps']],
+      paint: { 'line-color': P.path, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 2, 18, 5], 'line-dasharray': [0.35, 0.45], 'line-opacity': PATH_OP } },
     // 터널(흐리게)
     { id: 'tunnel-case', type: 'line', source: 'omt', 'source-layer': T, filter: ['all', isRoad, brunnel('tunnel')], layout: { 'line-join': 'round', 'line-sort-key': ROAD_SORT }, paint: { 'line-color': P.tunnelCase, 'line-width': roadWidth(W_CASE), 'line-dasharray': [0.6, 0.4] } },
     { id: 'tunnel-fill', type: 'line', source: 'omt', 'source-layer': T, filter: ['all', isRoad, brunnel('tunnel')], layout: { 'line-join': 'round', 'line-cap': 'round', 'line-sort-key': ROAD_SORT }, paint: { 'line-color': P.tunnel, 'line-width': roadWidth(W_FILL) } },
@@ -111,6 +120,9 @@ function mapLayers(P) {
     // 차량 경로를 그리는 동안은 옅게(경로 자체를 교통 색으로 칠하므로)
     { id: 'traffic', type: 'raster', source: 'traffic', minzoom: 6, maxzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
     { id: 'traffic-hi', type: 'raster', source: 'traffic-hi', minzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
+    // 도보 안내(v5.2): 경로 밖에 있을 때 내 위치에서 경로까지 점선
+    { id: 'link-line', type: 'line', source: 'link', layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': P.route, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'line-dasharray': [0.1, 2] } },
     { id: 'alt-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.altCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 6, 14, 11, 18, 20] } },
     { id: 'alt', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.alt, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 7, 18, 14] } },
     { id: 'route-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.routeCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 7, 14, 13, 18, 26] } },
@@ -227,6 +239,7 @@ function buildStyle(theme) {
       facs: { type: 'geojson', data: empty },
       facr: { type: 'geojson', data: empty },
       transit: { type: 'geojson', data: empty },
+      link: { type: 'geojson', data: empty },
       subway: { type: 'geojson', data: empty },
       subnear: { type: 'geojson', data: empty },
       traffic: { type: 'raster', tiles: trafficTiles(trafficB = trafficBucket()), tileSize: 256, minzoom: 7, maxzoom: 15, attribution: TRAFFIC_ATTR },

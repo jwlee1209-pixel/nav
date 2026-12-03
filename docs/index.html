@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v5.1">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v5.2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -809,7 +809,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '5.1';
+const APP_VERSION = '5.2';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -3453,6 +3453,17 @@ function iconFor(s, size = 72) {
 // ===== 07-guide.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uae38 \uc548\ub0b4 \uc5d4\uc9c4 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 // \uc704\uce58(GPS \ub610\ub294 \ubaa8\uc758 \uc8fc\ud589)\ub97c \ubc1b\uc544 \uacbd\ub85c \uc704 \uc9c4\ud589 \uc704\uce58\ub97c \ucc3e\uace0, \ub2e4\uc74c \ud68c\uc804\u00b7\uc74c\uc131 \uc548\ub0b4\u00b7\uc774\ud0c8\u00b7\ub3c4\ucc29\uc744 \ud310\ub2e8\ud55c\ub2e4.
+
+// \uacbd\ub85c\uae4c\uc9c0 \uac70\ub9ac\uc758 \ucd94\uc138(\ucd08\uc18d m, \ucd5c\uc18c\uc81c\uacf1 \uae30\uc6b8\uae30): h = [[\uc2dc\uac01 ms, \uac70\ub9ac m], \u2026]. 5\ucd08\u00b74\uc810\uc774 \uc548 \ub418\uba74 null
+function distTrend(h) {
+  const n = h.length;
+  if (n < 4 || h[n - 1][0] - h[0][0] < 5000) return null;
+  let st = 0, sd = 0, stt = 0, std = 0;
+  for (const [t, d] of h) { const x = (t - h[0][0]) / 1000; st += x; sd += d; stt += x * x; std += x * d; }
+  const den = n * stt - st * st;
+  return den > 0 ? (n * std - st * sd) / den : null;
+}
+
 class Guide {
   constructor(route, o) {
     this.r = route;
@@ -3474,6 +3485,8 @@ class Guide {
     this.visited = new Set();
     this.traveled = 0;
     this.started = false;
+    // \ub3c4\ubcf4(v5.2): \uacbd\ub85c \ubc16 \uc9c0\ucf1c\ubcf4\uae30(wo), \uac00\uc7a5 \uba40\ub9ac \uac04 \uacf3(dMax \u2014 \uac70\uafb8\ub85c \uac77\ub294\uc9c0), \uacbd\ub85c\uae4c\uc9c0 \ub5a8\uc5b4\uc9c4 \uac70\ub9ac\ub97c \ub9d0\ud588\ub294\uc9c0, \ub3cc\uc544\uc11c\ub77c\ub294 \ub9d0
+    this.wo = null; this.dMax = 0; this.saidGap = false; this.turnHint = false;
   }
 
   say(text, opt = {}) { this.o.speak && this.o.speak(text, opt); }
@@ -3482,6 +3495,7 @@ class Guide {
   intro() {
     if (this.started) return;
     this.started = true;
+    if (this.o.quiet) return;   // \ub3c4\ubcf4: \uc55e \uacbd\ub85c\uc640 \uac19\uc740 \uacf3\uc5d0\uc11c \uc2dc\uc791\ud558\ub294 \uacbd\ub85c\ub85c \uac70\ub4ed \ub2e4\uc2dc \ucc3e\uc558\uc744 \ub54c\ub294 \ub9d0\uc5c6\uc774
     // \ub2e4\uc2dc \ucc3e\uc740 \uacbd\ub85c: \uc6d0\ub798 \uacbd\ub85c\u00b7\uae30\ub85d\ud55c \uae38\ub85c \ub418\ub3cc\uc544\uac00\ub294 \uae38\uc774\uba74 \uadf8 \ub9d0(rerouted \uac00 \uae00), \uc544\ub2c8\uba74 \u2018\uc0c8 \uacbd\ub85c\u2019
     if (this.o.rerouted) { this.say(typeof this.o.rerouted === 'string' ? this.o.rerouted : '\uc0c8 \uacbd\ub85c\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4'); return; }
     const corr = this.o.corr || 1;
@@ -3511,6 +3525,8 @@ class Guide {
       if (hd != null && v > 3) {
         const dh = Math.abs(angDiff(brg(coords[i], coords[i + 1]), hd));
         if (dh > 110) cost += 50; else if (dh > 60) cost += 15;
+      } else if (this.W && hd != null && v > 0.6 && Math.abs(angDiff(brg(coords[i], coords[i + 1]), hd)) > 120) {
+        cost += 30;   // \ub3c4\ubcf4: \uac14\ub2e4\uac00 \ub418\ub3cc\uc544\uc624\ub294 \uae38\uc5d0\uc11c \uac77\ub294 \ubc29\ud5a5\uacfc \ubc18\ub300\ucabd \uae38\uc5d0 \ub9de\ucd94\uc9c0 \uc54a\uac8c(\uae38 \uac74\ub108\uae30 \uac19\uc740 \uc606 \uac78\uc74c\uc740 \uadf8\ub300\ub85c)
       }
       if (this.matched && !c) {
         const along = cum[i] + pr.t * L;
@@ -3595,8 +3611,10 @@ class Guide {
     const acc = fix.acc || 10;
     const m = this.match(p, hd, v);
     const thr = W ? clamp(acc + 15, 25, 50) : clamp(acc + 20, 30, 70);
-    const on = !!m && m.dist <= thr;
-    let shown = p, routeBrg = null;
+    // \ub3c4\ubcf4: \uacbd\ub85c \uc704\ub77c\ub3c4 \uac70\uafb8\ub85c \uac77\ub294 \uc911\uc774\uba74(\uac00\uc7a5 \uba40\ub9ac \uac04 \uacf3\ubcf4\ub2e4 40m \ub118\uac8c \ub4a4\ub85c) \uacbd\ub85c \ubc16\ucc98\ub7fc \ub2e4\ub8ec\ub2e4
+    const rev = W && !!m && this.wrongWay(m, hd, v);
+    const on = !!m && m.dist <= thr && !rev;
+    let shown = p, routeBrg = null, near = false, link = null;
     // \ubbff\uc744 \ub9cc\ud55c \uc704\uce58\uac00 \ub2e4\uc2dc \ub4e4\uc5b4\uc624\uba74 \ucd94\uc815\uc744 \ub05d\ub0b8\ub2e4. \uacbd\ub85c \ubc16\uc774\uba74 \uc7a0\uae50 \uc9c0\ucf1c\ubcf8 \ub4a4 \uc774\ud0c8\ub85c \ubcf8\ub2e4
     const wasCoast = !!this.coast;
     if (this.coast) { this.coast = null; this.graceUntil = now + 10000; this.backAt = now; }
@@ -3610,6 +3628,39 @@ class Guide {
       const sp = pointAt(this.r.coords, this.r.cum, this.d);
       shown = sp.p; routeBrg = sp.brg;
       this.good = { t: now, d: this.d, v: this.speed };
+      this.wo = null;
+      if (W) this.dMax = Math.max(this.dMax, this.d);
+    } else if (W && m && !this.arrived) {
+      // \ub3c4\ubcf4(v5.2): \uacbd\ub85c\uc5d0\uc11c \ub5a8\uc5b4\uc838\ub3c4 \uba40\uc5b4\uc9c0\ub294 \uc911\uc774 \uc544\ub2c8\uba74(\ub098\ub780\ud55c \uae38\u00b7\uacbd\ub85c\ub85c \ub2e4\uac00\uac00\ub294 \uc911\u00b7\uc11c \uc788\uc74c) \uc774\ud0c8\ub85c \ubcf4\uc9c0 \uc54a\uace0
+      // \uacbd\ub85c \uc704 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uacf3\uc744 \uc9c4\ud589 \uc704\uce58\ub85c \uc548\ub0b4\ub97c \uc774\uc5b4 \uac04\ub2e4. \uacbd\ub85c\uae4c\uc9c0\ub294 \uc810\uc120(link). \uc815\ub9d0 \uba40\uc5b4\uc9c8 \ub54c\ub9cc \ub2e4\uc2dc \ucc3e\ub294\ub2e4
+      if (acc <= 40) {
+        const away = this.walkOff(m, rev, now, acc);
+        if (!away) {
+          near = true;
+          this.offN = 0; this.offT = 0;
+          let a = m.along;
+          // \uc544\uc9c1 \uacbd\ub85c\uc5d0 \ub2ff\uae30 \uc804: \uacbd\ub85c \ucc98\uc74c\uc774 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uacf3\ub9cc\ud07c \uac00\uae4c\uc6b0\uba74 \ucc98\uc74c\ubd80\ud130(\uba40\ub9ac \uc55e\uc120 \uacf3\uc73c\ub85c \uac74\ub108\ub6f0\uc9c0 \uc54a\uac8c)
+          if (!this.matched && a > 0 && hav(p, this.r.coords[0]) <= m.dist + 30) a = 0;
+          if (!this.matched || (a >= this.d - 15 && a <= this.d + 150)) this.d = a;
+          if (this.matched) this.dMax = Math.max(this.dMax, this.d);   // \uacbd\ub85c\uc5d0 \ub2ff\uae30 \uc804\uc5d0\ub294 \uac70\uafb8\ub85c \uac77\uae30\ub97c \ub530\uc9c0\uc9c0 \uc54a\ub294\ub2e4
+          // \ucc98\uc74c(\ub610\ub294 \ub2e4\uc2dc \ucc3e\uc740) \uacbd\ub85c\uac00 \ub0b4 \uc704\uce58\uc5d0\uc11c \ub5a8\uc5b4\uc838 \uc2dc\uc791\ud558\uba74 \ud55c \ubc88 \uc54c\ub9b0\ub2e4(\uac77\ub294 \uae38\uc774 \uc9c0\ub3c4 \uacbd\ub85c\ub9dd\uc5d0 \uc5c6\uc744 \ub54c)
+          if (!this.matched && !this.saidGap && m.dist > Math.max(thr, 30) && !this.o.rrMiss) {
+            this.saidGap = true;
+            this.say(`\uacbd\ub85c\uac00 ${distWords(Math.round(m.dist / 10) * 10)} \ub5a8\uc5b4\uc838 \uc788\uc2b5\ub2c8\ub2e4. \uc810\uc120\uc744 \ub530\ub77c \uac00\uc138\uc694`);
+          }
+        } else {
+          this.offN++;
+          if (!this.offT) this.offT = now;
+          // \ub2e4\uc2dc \ucc3e\uc740 \uacbd\ub85c\uc5d0 \ud55c \ubc88\ub3c4 \ub2ff\uc9c0 \ubabb\ud558\uace0 \ub610 \ubc97\uc5b4\ub098\uba74(\uac19\uc740 \uacf3\uc744 \ub9f4\ub3cc \ub54c) \ub354 \uc624\ub798 \uae30\ub2e4\ub9ac\uace0 \ub9d0\ub3c4 \uc904\uc778\ub2e4
+          const wait = Math.min(60000, 12000 * (1 + (this.o.rrMiss || 0)));
+          if (!this.rerouting && this.offN >= 3 && now - this.offT >= 4000 && now - this.lastReroute > wait) {
+            this.rerouting = true; this.lastReroute = now;
+            if (!this.o.rrMiss) this.say('\uacbd\ub85c\ub97c \ubc97\uc5b4\ub098 \ub2e4\uc2dc \ud0d0\uc0c9\ud569\ub2c8\ub2e4', { urgent: true });
+            this.ev('offroute', { lon: fix.lon, lat: fix.lat, heading: hd, speed: v });
+          }
+        }
+        link = [p, pointAt(this.r.coords, this.r.cum, near ? this.d : m.along).p];
+      }
     } else if (acc <= (W ? 40 : 60) && !this.arrived) {
       this.offN++;
       if (!this.offT) this.offT = now;
@@ -3622,11 +3673,40 @@ class Guide {
         this.ev('offroute', { lon: fix.lon, lat: fix.lat, heading: hd, speed: v });
       }
     }
-    return this.after(now, { on, shown, routeBrg, hd, p, acc, back: wasCoast });
+    // \ub3c4\ubcf4\ub85c \ub2e4\uc2dc \ucc3e\uc740 \uacbd\ub85c: \uac77\ub358 \ubc29\ud5a5\uacfc \uacbd\ub85c\uac00 \ubc18\ub300\ub85c \uc2dc\uc791\ud558\uba74 \ub3cc\uc544\uc11c\ub77c\uace0 \ud55c \ubc88(\uac70\uafb8\ub85c \uac77\ub2e4\uac00 \ub2e4\uc2dc \ucc3e\uc558\uc744 \ub54c)
+    if (W && (this.o.rerouted || this.o.quiet) && !this.turnHint && (on || near)) {
+      this.turnHint = true;
+      const b = pointAt(this.r.coords, this.r.cum, this.d).brg;
+      if (this.o.hd0 != null && Math.abs(angDiff(b, this.o.hd0)) > 135) this.say('\ub4a4\ub85c \ub3cc\uc544 \ubc18\ub300 \ubc29\ud5a5\uc73c\ub85c \uac00\uc138\uc694');
+    }
+    return this.after(now, { on, near, link, off: m ? m.dist : null, shown, routeBrg, hd, p, acc, back: wasCoast });
+  }
+
+  // \ub3c4\ubcf4: \uacbd\ub85c\ub97c \uac70\uafb8\ub85c \uac77\ub294 \uc911 \u2014 \uac00\uc7a5 \uba40\ub9ac \uac04 \uacf3\ubcf4\ub2e4 40m \ub118\uac8c \ub4a4\ub85c \uc654\uace0, \uac77\ub294 \ubc29\ud5a5\uc774 \uadf8\uacf3 \uacbd\ub85c \ubc29\ud5a5\uacfc \ubc18\ub300(120\u00b0 \ub118\uac8c)
+  wrongWay(m, hd, v) {
+    if (hd == null || v < 0.5 || this.dMax - m.along <= 40) return false;
+    const c = this.r.coords;
+    return Math.abs(angDiff(brg(c[m.i], c[m.i + 1]), hd)) > 120;
+  }
+
+  // \ub3c4\ubcf4(v5.2): \uacbd\ub85c\uc5d0\uc11c \ub5a8\uc5b4\uc9c4 \uc704\uce58\uac00 \u2018\uba40\uc5b4\uc9c0\ub294 \uc911\u2019\uc778\uac00(\ucc38\uc774\uba74 \uc774\ud0c8\ub85c \uc13c\ub2e4). \uc544\ub2c8\uba74 \uacbd\ub85c \uacc1(\ub098\ub780\ud55c \uae38\u00b7\ub2e4\uac00\uac00\ub294 \uc911\u00b7\uc11c \uc788\uc74c)
+  //  \u00b7 \uc544\uc8fc \uba42: 60m(\uc815\ud655\ub3c4\uc5d0 \ub530\ub77c 90m\uae4c\uc9c0). \uacbd\ub85c\uac00 \ucc98\uc74c\ubd80\ud130 \ub5a8\uc5b4\uc838 \uc788\uc5c8\uc73c\uba74(\uac77\ub294 \uae38\uc774 \uacbd\ub85c\ub9dd\uc5d0 \uc5c6\uc744 \ub54c) \uadf8 \ud2c8 + 25m
+  //  \u00b7 \uac00\uc7a5 \uac00\uae4c\uc6e0\uc744 \ub54c\ubcf4\ub2e4 15m(\uc815\ud655\ub3c4\uac00 \ub098\uc058\uba74 \uadf8\ub9cc\ud07c) \ub118\uac8c \uba40\uc5b4\uc9d0
+  //  \u00b7 5\ucd08 \ub118\uac8c \ubcf8 \uac70\ub9ac \ucd94\uc138\uac00 \ucd08\uc18d 0.6m \ub118\uac8c \uba40\uc5b4\uc9d0(\uc606\uae38\ub85c \uac78\uc5b4 \ub098\uac10 \u2014 \uac77\ub294 \ube60\ub974\uae30\uc758 \uc808\ubc18\ucbe4, 30\u00b0 \ub118\uac8c \uac08\ub77c\uc9d0)
+  //  \u00b7 \uac70\uafb8\ub85c \uac78\uc74c(rev)
+  walkOff(m, rev, now, acc) {
+    let o = this.wo;
+    if (!o) o = this.wo = { min: m.dist, gap: this.matched ? 0 : m.dist, hist: [] };
+    o.min = Math.min(o.min, m.dist);
+    o.hist.push([now, m.dist]);
+    while (o.hist.length > 2 && now - o.hist[1][0] >= 8000) o.hist.shift();
+    const far = Math.max(clamp(acc + 45, 60, 90), o.gap + 25);
+    const tr = distTrend(o.hist);
+    return rev || m.dist > far || m.dist > o.min + Math.max(15, acc) || (tr != null && tr > 0.6);
   }
 
   // \uc704\uce58\ub97c \uc815\ud55c \ub4a4 \uacf5\ud1b5: \ub2e4\uc74c \uc548\ub0b4\u00b7\ub0a8\uc740 \uc2dc\uac04\u00b7\uacbd\uc720\uc9c0\u00b7\ub3c4\ucc29\u00b7\uc74c\uc131
-  after(now, { on, shown, routeBrg = null, hd = null, p, acc, est = false, frozen = false, back = false }) {
+  after(now, { on, near = false, link = null, off = null, shown, routeBrg = null, hd = null, p, acc, est = false, frozen = false, back = false }) {
     const W = this.W;
     if (est) {
       const sp = pointAt(this.r.coords, this.r.cum, this.d);
@@ -3692,10 +3772,10 @@ class Guide {
       }
     }
 
-    // \ub3c4\ucc29
-    const endD = on ? hav(p, this.r.coords[this.r.coords.length - 1]) : Infinity;
-    const reached = W ? (rem < 12 || endD < 15) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
-    if (!this.arrived && this.matched && reached && !est) {   // \ucd94\uc815 \uc704\uce58\ub85c\ub294 \ub3c4\ucc29\ud558\uc9c0 \uc54a\ub294\ub2e4
+    // \ub3c4\ucc29(\ub3c4\ubcf4\ub85c \uacbd\ub85c \uacc1\uc744 \uac78\uc5b4 \uc654\uc73c\uba74 \ubaa9\uc801\uc9c0 20m \uc548\uc5d0\uc11c \u2014 \uacbd\ub85c \ub05d \uc606\uc744 \uc9c0\ub09c \uac83\ub9cc\uc73c\ub85c\ub294 \uc544\ub2c8\ub2e4)
+    const endD = on || near ? hav(p, this.r.coords[this.r.coords.length - 1]) : Infinity;
+    const reached = W ? ((rem < 12 && !near) || endD < (near ? 20 : 15)) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
+    if (!this.arrived && (this.matched || near) && reached && !est) {   // \ucd94\uc815 \uc704\uce58\ub85c\ub294 \ub3c4\ucc29\ud558\uc9c0 \uc54a\ub294\ub2e4
       this.arrived = true;
       const last = steps[steps.length - 1];
       this.say(`\ubaa9\uc801\uc9c0\uc5d0 \ub3c4\ucc29\ud588\uc2b5\ub2c8\ub2e4.${last && last.side ? ' \ubaa9\uc801\uc9c0\ub294 ' + SIDE_KO[last.side] + '\uc5d0 \uc788\uc2b5\ub2c8\ub2e4.' : ''} \uc548\ub0b4\ub97c \uc885\ub8cc\ud569\ub2c8\ub2e4`, { urgent: true });
@@ -3707,11 +3787,12 @@ class Guide {
     const margin = est && this.coast ? Math.min(250, (this.d - this.coast.d0) * 0.25) : 0;
     // \ucd94\uc815 \uc911\uc5d0\ub294 \ubd99\uc7a1\uc544 \ub454 \ud68c\uc804(\uccab \ud68c\uc804)\uae4c\uc9c0\ub9cc \uc548\ub0b4\ud55c\ub2e4
     const inCap = !est || !this.coast || next.at <= this.coast.cap + 1.5;
-    if ((on || est) && inCap && !this.arrived && !this.rerouting) this.announce(nv, next, nextDist, ai, after, afterGap, hw, cur, margin);
+    if ((on || est || near) && inCap && !this.arrived && !this.rerouting) this.announce(nv, next, nextDist, ai, after, afterGap, hw, cur, margin);
 
     this.shownP = shown;
     return {
       on: on || est, est, frozen, p: shown, raw: p, heading: dispHeading, speed: est && this.coast ? this.coast.v : this.speed, acc,
+      near, link, off, join: !this.matched,   // \ub3c4\ubcf4: \uacbd\ub85c \uacc1(\uc774\ud0c8 \uc544\ub2d8), \uacbd\ub85c\uae4c\uc9c0 \uc810\uc120, \uacbd\ub85c\uae4c\uc9c0 \uac70\ub9ac, \uc544\uc9c1 \uacbd\ub85c\uc5d0 \ub2ff\uae30 \uc804
       d: this.d, rem, remDur, eta: Date.now() + remDur * 1000,
       next, nextIdx: nv, nextDist, after, afterGap, cur, hw,
       rerouting: this.rerouting, arrived: this.arrived, gpsWeak: !est && acc > 60,
@@ -4718,7 +4799,7 @@ const PAL = {
     water: '#A9CBEA', waterLine: '#93BCE1', bld: '#DCDFE5', bldLine: '#CBD0D8',
     minor: '#FFFFFF', minorCase: '#CDD3DB', major: '#FFFFFF', majorCase: '#BCC4CF',
     trunk: '#FFE6A6', trunkCase: '#DDB463', mway: '#FFC452', mwayCase: '#C98A1E',
-    tunnel: '#F4F5F7', tunnelCase: '#C3C9D2', rail: '#B3BAC5', oneway: '#9AA3B0', boundary: '#9C93BE',
+    tunnel: '#F4F5F7', tunnelCase: '#C3C9D2', rail: '#B3BAC5', oneway: '#9AA3B0', boundary: '#9C93BE', path: '#8A93A1',
     label: '#2A303A', halo: '#FFFFFF', roadLabel: '#46505F', placeLabel: '#141A22', poiLabel: '#5D6675', waterLabel: '#356A9C',
     route: '#2A62F4', routeCase: '#1636A0', alt: '#9FB0CF', altCase: '#71839F', arrow: '#FFFFFF',
     acc: 'rgba(42,98,244,0.12)', ptHome: '#0B5CAD', ptWork: '#0E7A4C', ptFav: '#D9822B', ptHalo: '#FFFFFF',
@@ -4733,7 +4814,7 @@ const PAL = {
     water: '#0A1F33', waterLine: '#0D2A45', bld: '#18202A', bldLine: '#202A36',
     minor: '#252E39', minorCase: '#141A22', major: '#313C49', majorCase: '#161D26',
     trunk: '#5A4720', trunkCase: '#2B220F', mway: '#8C6420', mwayCase: '#3A290B',
-    tunnel: '#1B232C', tunnelCase: '#2C3742', rail: '#36404C', oneway: '#56616E', boundary: '#5B5579',
+    tunnel: '#1B232C', tunnelCase: '#2C3742', rail: '#36404C', oneway: '#56616E', boundary: '#5B5579', path: '#5D6979',
     label: '#C7D1DD', halo: '#0A0F14', roadLabel: '#9CA9B8', placeLabel: '#E4EAF0', poiLabel: '#8693A3', waterLabel: '#6A98C6',
     route: '#4D8BFF', routeCase: '#0C2A6E', alt: '#3B4A63', altCase: '#1E2737', arrow: '#FFFFFF',
     acc: 'rgba(77,139,255,0.16)', ptHome: '#4F9BEB', ptWork: '#3DBB86', ptFav: '#F0A04B', ptHalo: '#0A0F14',
@@ -4763,6 +4844,9 @@ const roadColor = (P, kind) => ['match', ['get', 'class'],
 const ROAD_SORT = ['match', ['get', 'class'], 'motorway', 7, 'trunk', 6, 'primary', 5, 'secondary', 4, 'tertiary', 3, 'minor', 2, 1];
 const isRoad = ['match', ['get', 'class'], ROAD_CLASSES, true, false];
 const brunnel = v => ['==', ['coalesce', ['get', 'brunnel'], ''], v];
+const isPath = ['match', ['get', 'class'], ['path', 'track'], true, false];
+const PATH_W = ['interpolate', ['linear'], ['zoom'], 15, 1.2, 17, 2.1, 19, 3.6];
+const PATH_OP = ['case', ['==', ['coalesce', ['get', 'brunnel'], ''], 'tunnel'], 0.45, 1];
 
 function mapLayers(P) {
   const T = 'transportation';
@@ -4782,6 +4866,12 @@ function mapLayers(P) {
     { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', filter: ['!=', ['get', 'class'], 'swimming_pool'], paint: { 'fill-color': P.water } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-color': P.waterLine, 'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.5, 14, 2, 18, 6] } },
     { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14, paint: { 'fill-color': P.bld, 'fill-outline-color': P.bldLine, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.4, 16, 1] } },
+    // \uac77\ub294 \uae38(v5.2): \ubcf4\ub3c4\u00b7\uc0b0\ucc45\ub85c\u00b7\uc790\uc804\uac70\uae38\u00b7\uad11\uc7a5\uae38\u00b7\ub18d\ub85c(OpenMapTiles path\u00b7track)\ub97c \ud655\ub300 15\ubd80\ud130 \uac00\ub294 \ub04a\uc740 \uc120\uc73c\ub85c, \uacc4\ub2e8\uc740 \ucd18\ucd18\ud558\uac8c.
+    // \uc9c0\ud558\ubcf4\ub3c4\ub294 \ud750\ub9ac\uac8c. \ucc28\ub3c4\ubcf4\ub2e4 \uc544\ub798 \u2014 \ub3c4\ubcf4 \uc548\ub0b4\uc5d0\uc11c \ub0b4\uac00 \uac77\ub294 \uae38\uacfc \uacbd\ub85c\uac00 \uc9c0\ub098\ub294 \uae38\uc774 \uc9c0\ub3c4\uc5d0 \ubcf4\uc774\uac8c
+    { id: 'path', type: 'line', source: 'omt', 'source-layer': T, minzoom: 15, filter: ['all', isPath, ['!=', ['coalesce', ['get', 'subclass'], ''], 'steps']],
+      layout: { 'line-join': 'round' }, paint: { 'line-color': P.path, 'line-width': PATH_W, 'line-dasharray': [3, 1.6], 'line-opacity': PATH_OP } },
+    { id: 'path-steps', type: 'line', source: 'omt', 'source-layer': T, minzoom: 15, filter: ['all', isPath, ['==', ['coalesce', ['get', 'subclass'], ''], 'steps']],
+      paint: { 'line-color': P.path, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 2, 18, 5], 'line-dasharray': [0.35, 0.45], 'line-opacity': PATH_OP } },
     // \ud130\ub110(\ud750\ub9ac\uac8c)
     { id: 'tunnel-case', type: 'line', source: 'omt', 'source-layer': T, filter: ['all', isRoad, brunnel('tunnel')], layout: { 'line-join': 'round', 'line-sort-key': ROAD_SORT }, paint: { 'line-color': P.tunnelCase, 'line-width': roadWidth(W_CASE), 'line-dasharray': [0.6, 0.4] } },
     { id: 'tunnel-fill', type: 'line', source: 'omt', 'source-layer': T, filter: ['all', isRoad, brunnel('tunnel')], layout: { 'line-join': 'round', 'line-cap': 'round', 'line-sort-key': ROAD_SORT }, paint: { 'line-color': P.tunnel, 'line-width': roadWidth(W_FILL) } },
@@ -4808,6 +4898,9 @@ function mapLayers(P) {
     // \ucc28\ub7c9 \uacbd\ub85c\ub97c \uadf8\ub9ac\ub294 \ub3d9\uc548\uc740 \uc605\uac8c(\uacbd\ub85c \uc790\uccb4\ub97c \uad50\ud1b5 \uc0c9\uc73c\ub85c \uce60\ud558\ubbc0\ub85c)
     { id: 'traffic', type: 'raster', source: 'traffic', minzoom: 6, maxzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
     { id: 'traffic-hi', type: 'raster', source: 'traffic-hi', minzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
+    // \ub3c4\ubcf4 \uc548\ub0b4(v5.2): \uacbd\ub85c \ubc16\uc5d0 \uc788\uc744 \ub54c \ub0b4 \uc704\uce58\uc5d0\uc11c \uacbd\ub85c\uae4c\uc9c0 \uc810\uc120
+    { id: 'link-line', type: 'line', source: 'link', layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': P.route, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'line-dasharray': [0.1, 2] } },
     { id: 'alt-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.altCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 6, 14, 11, 18, 20] } },
     { id: 'alt', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], false], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.alt, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 7, 18, 14] } },
     { id: 'route-case', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': P.routeCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 7, 14, 13, 18, 26] } },
@@ -4924,6 +5017,7 @@ function buildStyle(theme) {
       facs: { type: 'geojson', data: empty },
       facr: { type: 'geojson', data: empty },
       transit: { type: 'geojson', data: empty },
+      link: { type: 'geojson', data: empty },
       subway: { type: 'geojson', data: empty },
       subnear: { type: 'geojson', data: empty },
       traffic: { type: 'raster', tiles: trafficTiles(trafficB = trafficBucket()), tileSize: 256, minzoom: 7, maxzoom: 15, attribution: TRAFFIC_ATTR },
@@ -5089,7 +5183,15 @@ const MV = {
   setRemaining(coords) {
     this.setData('routes', { type: 'FeatureCollection', features: coords && coords.length > 1 ? [{ type: 'Feature', properties: { idx: 0, sel: true }, geometry: { type: 'LineString', coordinates: coords } }] : [] });
   },
-  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); RT.clear(); },
+  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); this.setLink(null); RT.clear(); },
+  // \ub3c4\ubcf4 \uc548\ub0b4(v5.2): \uacbd\ub85c \ubc16\uc5d0 \uc788\uc744 \ub54c \ub0b4 \uc704\uce58 \u2192 \uacbd\ub85c \uc704 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uacf3 \uc810\uc120. seg = [[\uacbd\ub3c4, \uc704\ub3c4], [\uacbd\ub3c4, \uc704\ub3c4]] \ub610\ub294 null
+  setLink(seg) {
+    const on = !!(seg && hav(seg[0], seg[1]) > 3);
+    const key = on ? seg.map(q => q[0].toFixed(6) + ',' + q[1].toFixed(6)).join(';') : '';
+    if (key === this._linkKey) return;
+    this._linkKey = key;
+    this.setData('link', { type: 'FeatureCollection', features: on ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: seg } }] : [] });
+  },
 
   // \uc9c0\ud558\ucca0 \ub178\uc120\ub3c4(v4.0): \ucf1c\uba74 \ub178\uc120\u00b7\uc5ed \uce35\uc744 \ubcf4\uc774\uace0(\uc790\ub8cc\ub294 \ucc98\uc74c \ucf24 \ub54c \ud55c \ubc88 \ub9cc\ub4e0\ub2e4), \ub044\uba74 \uc228\uae34\ub2e4
   setSubway(on) {
@@ -6896,7 +6998,8 @@ function previewSheet() {
     if (fr) notes.push(`\uae30\ub85d\ud55c \uae38 \uc704 ${fr.follow.vias}\uacf3\uc744 \uc9c0\ub098\ub3c4\ub85d \ucc3e\uc558\uc2b5\ub2c8\ub2e4${fr.follow.join > 300 ? `(\uc9c0\uae08 \uc704\uce58\uc5d0\uc11c \uae30\ub85d\ud55c \uae38\uae4c\uc9c0 ${fmtDistStr(fr.follow.join)})` : ''}. \uacf5\uc0ac\u00b7\ud1b5\uc81c\ub85c \uae38\uc774 \ubc14\ub010 \uacf3\uc740 \ub2e4\ub974\uac8c \ub098\uc62c \uc218 \uc788\uace0, \uc548\ub0b4 \uc911 \ubc97\uc5b4\ub098\uba74 \uae30\ub85d\ud55c \uae38\ub85c \ub418\ub3cc\uc544\uac00\uac8c \ub2e4\uc2dc \ucc3e\uc2b5\ub2c8\ub2e4.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '\uae30\ub85d\ud55c \uae38\uacfc \ub2e4\ub978 \uacf3\uc774 \uc788\uc2b5\ub2c8\ub2e4. \uc9c0\ub3c4\uc5d0 \ud68c\uc0c9\uc73c\ub85c \ubcf4\uc774\ub294 \uac83\uc774 \uae30\ub85d\ud55c \uae38\uc785\ub2c8\ub2e4.' }));
     if (canPass(t)) notes.push('\uc9c0\ub3c4\uc5d0\uc11c \uae38\uc744 \uae38\uac8c \ub204\ub974\uba74(PC\ub294 \uc624\ub978\ucabd \ud074\ub9ad) \uadf8\uacf3\uc744 \uc9c0\ub098\ub294 \uacf3\uc73c\ub85c \ub123\uc2b5\ub2c8\ub2e4. \uc5ec\ub7ec \uacf3\uc744 \ub204\ub974\uba74 \ub204\ub978 \ucc28\ub840\ub300\ub85c \ubaa8\ub450 \uc9c0\ub098\ub294 \uae38\uc744 \uc9c0\uae08 \uacbd\ub85c \uc635\uc158\uc73c\ub85c(\ucd94\ucc9c\uc774\uba74 \ucd5c\uc801 \uae38) \ucc3e\uc544 \ubaa9\ub85d\uc5d0 \ub123\uc2b5\ub2c8\ub2e4. \ub123\uc740 \uacf3\uc740 \uc9c0\ub3c4\uc758 \ubc88\ud638\ub97c \ub204\ub974\uba74 \ube60\uc9c0\uace0(\uc54c\ub9bc\uc758 \u2018\ub418\ub3cc\ub9ac\uae30\u2019\ub85c \ub418\ub3cc\ub9bc), \u2018\ucd08\uae30\ud654\u2019\ub85c \ubaa8\ub450 \uc9c0\uc6c1\ub2c8\ub2e4. \uace0\uc18d\ub3c4\ub85c\u00b7\ud070\uae38 \uacc1\uc744 \ub204\ub974\uba74 \uadf8 \uae38\uc744 \ud0d1\ub2c8\ub2e4.');
-    if (!t.follow && !t.stops.length) notes.push('\uc548\ub0b4 \uc911 \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \uace0\ub978 \uacbd\ub85c\ub85c \ub418\ub3cc\uc544\uac00\uac8c \ub2e4\uc2dc \ucc3e\uc2b5\ub2c8\ub2e4(2.5 km \ub118\uac8c \ubc97\uc5b4\ub0ac\uac70\ub098 \ub418\ub3cc\uc544\uac00\ub294 \ub370 \ud6e8\uc52c \uc624\ub798 \uac78\ub9ac\uba74 \uc0c8 \uacbd\ub85c).');
+    if (walk && !t.follow) notes.push('\uac77\ub294 \uc911\uc5d0\ub294 \uacbd\ub85c \uacc1\uc758 \ub2e4\ub978 \uae38(\ub098\ub780\ud55c \uc0b0\ucc45\ub85c\u00b7\ud558\ucc9c\uae38 \ub4f1)\ub85c \uac00\ub3c4 \uacbd\ub85c\uc5d0\uc11c \uba40\uc5b4\uc9c0\uc9c0 \uc54a\uc73c\uba74 \uadf8\ub300\ub85c \uc548\ub0b4\ud558\uace0, \uacbd\ub85c\uae4c\uc9c0 \uc810\uc120\uc73c\ub85c \ubcf4\uc5ec \uc90d\ub2c8\ub2e4. \uacbd\ub85c\uc5d0\uc11c \uba40\uc5b4\uc9c0\uac70\ub098 \uac70\uafb8\ub85c \uac78\uc73c\uba74 \uc9c0\uae08 \uc790\ub9ac\uc5d0\uc11c \uc0c8\ub85c \ucc3e\uc2b5\ub2c8\ub2e4.');
+    else if (!t.follow && !t.stops.length) notes.push('\uc548\ub0b4 \uc911 \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \uace0\ub978 \uacbd\ub85c\ub85c \ub418\ub3cc\uc544\uac00\uac8c \ub2e4\uc2dc \ucc3e\uc2b5\ub2c8\ub2e4(2.5 km \ub118\uac8c \ubc97\uc5b4\ub0ac\uac70\ub098 \ub418\ub3cc\uc544\uac00\ub294 \ub370 \ud6e8\uc52c \uc624\ub798 \uac78\ub9ac\uba74 \uc0c8 \uacbd\ub85c).');
     const live = !walk && t.routes.some(r => r.p && r.p.tknown > 0);
     if (walk) notes.push(`\uac77\ub294 \uc2dc\uac04\uc740 \uc2dc\uc18d ${WALK_KMH}km\ub85c \uacc4\uc0b0\ud588\uc2b5\ub2c8\ub2e4. \ubcf4\ub3c4\u00b7\ud6a1\ub2e8\ubcf4\ub3c4 \uc790\ub8cc\uac00 \uc5c6\ub294 \uacf3\uc740 \ucc28\ub3c4 \uc606\uc73c\ub85c \uc548\ub0b4\ud560 \uc218 \uc788\uc73c\ub2c8 \uc2e4\uc81c \uae38\uc744 \ubcf4\uba70 \uac78\uc73c\uc138\uc694.`);
     else {
@@ -7751,7 +7854,11 @@ function makeGuide(route, rerouted) {
     totalDur: p.dur,
     lastReroute: rerouted ? Date.now() : 0,
     destName: S.nav && S.nav.dest ? (S.nav.dest.label || S.nav.dest.name) : '',
-    rerouted,
+    rerouted: rerouted === 'quiet' ? false : rerouted,
+    quiet: rerouted === 'quiet',
+    // \ub3c4\ubcf4(v5.2): \uc55e\uc11c \ub2e4\uc2dc \ucc3e\uc740 \uacbd\ub85c\uc5d0 \ud55c \ubc88\ub3c4 \ub2ff\uc9c0 \ubabb\ud55c \ud69f\uc218(\ub354 \uc624\ub798 \uae30\ub2e4\ub9bc), \ub2e4\uc2dc \ucc3e\uae30 \uc804 \uac77\ub358 \ubc29\ud5a5(\ub3cc\uc544\uc11c\ub77c\ub294 \ub9d0)
+    rrMiss: S.nav ? S.nav.rrMiss || 0 : 0,
+    hd0: rerouted && S.nav ? S.nav.hd0 : null,
     mode: route.mode || (S.nav && S.nav.mode) || 'car',
   });
 }
@@ -7783,11 +7890,12 @@ function showNav(n, st, fix) {
   const dt = n.lastDrawT ? clamp(Date.now() - n.lastDrawT, 200, 1500) : 0;
   n.lastDrawT = Date.now();
   n.lastSt = st;
-  // \ucd94\uc815 \uc704\uce58\ub294 \uacbd\ub85c \uc704\uc5d0 \ud750\ub9b0 \ucc28\ub85c(\ubbff\uc744 \uc218 \uc5c6\ub294 GPS \uc704\uce58\ub85c \uc9c0\ub3c4\uac00 \ud280\uc9c0 \uc54a\uac8c)
-  MV.moveVeh(st.p, st.heading, { dur: dt * 1.05, arrow: true, stale: st.est || (!st.on && !st.rerouting) });
+  // \ucd94\uc815 \uc704\uce58\ub294 \uacbd\ub85c \uc704\uc5d0 \ud750\ub9b0 \ucc28\ub85c(\ubbff\uc744 \uc218 \uc5c6\ub294 GPS \uc704\uce58\ub85c \uc9c0\ub3c4\uac00 \ud280\uc9c0 \uc54a\uac8c). \ub3c4\ubcf4\ub85c \uacbd\ub85c \uacc1\uc744 \uac77\ub294 \uc911\uc740 \ud750\ub9ac\uac8c \ud558\uc9c0 \uc54a\ub294\ub2e4
+  MV.moveVeh(st.p, st.heading, { dur: dt * 1.05, arrow: true, stale: st.est || (!st.on && !st.near && !st.rerouting) });
+  if (n.mode === 'walk') MV.setLink(st.link);   // \ub3c4\ubcf4: \uacbd\ub85c \ubc16\uc774\uba74 \uacbd\ub85c\uae4c\uc9c0 \uc810\uc120(v5.2)
   // \uc9c0\ub098\uc628 \uae38\uc740 \uc9c0\uc6b0\uace0 \ub0a8\uc740 \uae38\ub9cc(1\ucd08\uc5d0 3\ubc88\uae4c\uc9c0 \u2014 \ube60\ub978 \ubaa8\uc758 \uc8fc\ud589\uc5d0\uc11c \uae34 \uacbd\ub85c\ub97c \ub108\ubb34 \uc790\uc8fc \ub2e4\uc2dc \uadf8\ub9ac\uc9c0 \uc54a\uac8c)
   const now = Date.now();
-  if (!n.remDrawn || (st.on && now - (n.remT || 0) >= 300)) {
+  if (!n.remDrawn || ((st.on || st.near) && now - (n.remT || 0) >= 300)) {
     MV.setRemaining(sliceLine(n.route.coords, n.route.cum, st.d, n.route.cum[n.route.cum.length - 1]));
     n.remDrawn = true; n.remT = now;
   }
@@ -7840,6 +7948,7 @@ function renderGuide(st) {
   $('#gDist').textContent = fmtDistStr(st.rem);
   $('#spd').textContent = st.est && st.frozen ? '\u2013' : String(Math.round(st.speed * 3.6));   // \ud68c\uc804 \uc55e\uc5d0\uc11c \uae30\ub2e4\ub9ac\ub294 \uc911\uc5d0\ub294 \uc18d\ub3c4\ub97c \ubaa8\ub978\ub2e4
   if (st.rerouting) banner('\uacbd\ub85c\ub97c \ub2e4\uc2dc \ucc3e\ub294 \uc911\u2026');
+  else if (st.near && st.join && st.off != null) banner(`\uc810\uc120\uc744 \ub530\ub77c \uacbd\ub85c\ub85c \uac00\uc138\uc694 \u00b7 ${fmtDistStr(st.off)}`);   // \ub3c4\ubcf4: \uacbd\ub85c\uac00 \ub5a8\uc5b4\uc838 \uc2dc\uc791\ud560 \ub54c
   else if (st.est) banner(st.frozen ? 'GPS \uc2e0\ud638\ub97c \uae30\ub2e4\ub9ac\ub294 \uc911\u2026' : 'GPS \uc2e0\ud638\uac00 \uc57d\ud574 \uc608\uc0c1 \uc704\uce58\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4');
   else if (!n.sim && st.gpsWeak) banner('GPS \uc2e0\ud638\uac00 \uc57d\ud569\ub2c8\ub2e4');
   else banner(null);
@@ -7875,6 +7984,8 @@ function keepOf(route, t) {
   const base = { idx: 0, n: 0 };
   if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null };
   if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id };
+  // \ub3c4\ubcf4(v5.2): \uac77\ub294 \uc0ac\ub78c\uc774 \uae38\uc744 \ubc97\uc5b4\ub098\ub294 \uac83\uc740 \ub300\uac1c \uc9c0\ub984\uae38\u00b7\ub2e4\ub978 \uae38\ub85c \uac04 \uac83 \u2014 \uace0\ub978 \uacbd\ub85c\ub85c \ub418\ub3cc\ub9ac\uc9c0 \uc54a\uace0 \uc9c0\uae08 \uc790\ub9ac\uc5d0\uc11c \uc0c8\ub85c \ucc3e\ub294\ub2e4
+  if (t.mode === 'walk') return null;
   if (t.stops.length || !route.coords || route.coords.length < 2) return null;
   return { ...base, kind: 'route', track: route.coords, name: '', route };
 }
@@ -7884,6 +7995,8 @@ function keepOf(route, t) {
 //  \u00b7 \uace0\ub978 \uacbd\ub85c\ub85c \ub418\ub3cc\uc544\uac00\ub294 \ub370 \uadf8 \uacbd\ub85c\ub300\ub85c \uac14\uc744 \ub54c\ubcf4\ub2e4 \ud6e8\uc52c \uc624\ub798 \uac78\ub9ac\uba74(\ub193\uce5c \uace0\uc18d\ub3c4\ub85c \ucd9c\uad6c \ub4f1) \uc0c8 \uae38\uacfc \uacac\uc8fc\uc5b4,
 //    \uc0c8 \uae38\uc774 \ud6e8\uc52c \ube60\ub97c \ub54c\ub9cc \uc0c8 \uae38
 const FOLLOW_BACK = 2500;
+// \ub3c4\ubcf4: \ub2e4\uc2dc \ucc3e\uc740 \uae38\uc774 \uc9c0\uae08 \uae38\uacfc \uac19\uc740\uac00(\uac19\uc740 \uacf3\uc5d0\uc11c \uc2dc\uc791, \uae38\uc774 3%\u00b720m \uc548, \ub2e8\uacc4 \uc218 \uac19\uc74c)
+const sameWalk = (a, b) => hav(a.coords[0], b.coords[0]) < 20 && Math.abs(a.distance - b.distance) < Math.max(20, a.distance * 0.03) && a.steps.length === b.steps.length;
 async function reroute(at) {
   const n = S.nav;
   if (!n || n.sim) { if (n) n.guide.rerouteFailed(); return; }
@@ -7929,13 +8042,28 @@ async function reroute(at) {
     }
     if (!r) r = await fresh();
     if (ctl.signal.aborted || S.nav !== n || n.ended) return;
+    // \ub3c4\ubcf4(v5.2): \uc55e \uacbd\ub85c\uc5d0 \ud55c \ubc88\ub3c4 \ub2ff\uc9c0 \ubabb\ud558\uace0 \ub610 \ub2e4\uc2dc \ucc3e\uc73c\uba74(\uac77\ub294 \uae38\uc774 \uc9c0\ub3c4 \uacbd\ub85c\ub9dd\uc5d0 \uc5c6\uc5b4 \uac19\uc740 \uacf3\uc5d0\uc11c \uc2dc\uc791\ud558\ub294 \uacbd\ub85c\ub9cc \ub098\uc62c \ub54c)
+    // \ub2e4\uc74c \ub2e4\uc2dc \ucc3e\uae30\ub294 \ub354 \uc624\ub798 \uae30\ub2e4\ub9ac\uace0, \uc0c8 \uacbd\ub85c\uac00 \uc55e \uacbd\ub85c\uc640 \uac19\uc740 \uacf3(20m \uc548)\uc5d0\uc11c \uc2dc\uc791\ud558\uba74 \u2018\uc0c8 \uacbd\ub85c\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4\u2019\ub3c4 \ud558\uc9c0 \uc54a\ub294\ub2e4
+    const prev = n.route, og = n.guide;
+    let say = backMsg || true;
+    if (n.mode === 'walk') {
+      n.rrMiss = og && !og.matched ? (n.rrMiss || 0) + 1 : 0;
+      n.hd0 = og && og.speed > 0.5 ? og.heading : null;
+      if (n.rrMiss && prev && sameWalk(prev, r.routes[0])) {
+        // \ub611\uac19\uc740 \uae38\uc774 \ub2e4\uc2dc \ub098\uc634: \ubc14\uafb8\uc9c0 \uc54a\uace0(\uc774\ubbf8 \ud55c \uc548\ub0b4\ub97c \ub418\ud480\uc774\ud558\uc9c0 \uc54a\uac8c) \ub2e4\uc74c \ub2e4\uc2dc \ucc3e\uae30\ub9cc \ub354 \ub2a6\ucd98\ub2e4
+        og.o.rrMiss = n.rrMiss; og.rerouting = false; og.offN = 0; og.offT = 0; og.lastReroute = Date.now();
+        banner(null);
+        return;
+      }
+      if (n.rrMiss && prev && hav(prev.coords[0], r.routes[0].coords[0]) < 20) say = 'quiet';
+    }
     n.route = r.routes[0];
     n.route.p = personalize(n.route);
     n.rr++;
     if (RT.carMode(n.mode)) { RT.navD = 0; RT.show(n.route, 0); }
     setNavCams(n.route);
     n.remDrawn = false;
-    n.guide = makeGuide(n.route, backMsg || true);
+    n.guide = makeGuide(n.route, say);
     n.guide.intro();
     banner(null);
     if (S.me) navFix({ ...S.me, t: Date.now() });

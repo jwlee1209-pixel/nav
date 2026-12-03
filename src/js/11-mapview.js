@@ -152,7 +152,15 @@ const MV = {
   setRemaining(coords) {
     this.setData('routes', { type: 'FeatureCollection', features: coords && coords.length > 1 ? [{ type: 'Feature', properties: { idx: 0, sel: true }, geometry: { type: 'LineString', coordinates: coords } }] : [] });
   },
-  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); RT.clear(); },
+  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); this.setLink(null); RT.clear(); },
+  // 도보 안내(v5.2): 경로 밖에 있을 때 내 위치 → 경로 위 가장 가까운 곳 점선. seg = [[경도, 위도], [경도, 위도]] 또는 null
+  setLink(seg) {
+    const on = !!(seg && hav(seg[0], seg[1]) > 3);
+    const key = on ? seg.map(q => q[0].toFixed(6) + ',' + q[1].toFixed(6)).join(';') : '';
+    if (key === this._linkKey) return;
+    this._linkKey = key;
+    this.setData('link', { type: 'FeatureCollection', features: on ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: seg } }] : [] });
+  },
 
   // 지하철 노선도(v4.0): 켜면 노선·역 층을 보이고(자료는 처음 켤 때 한 번 만든다), 끄면 숨긴다
   setSubway(on) {
