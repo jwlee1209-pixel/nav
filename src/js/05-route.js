@@ -1,7 +1,7 @@
 // ───────────────────────── 경로 탐색(무료 OSM 경로 엔진) ─────────────────────────
 // FOSSGIS 가 운영하는 공개 서버(초당 1회 이하, 가벼운 개인 사용)
 const ROUTE_ENGINES = {
-  valhalla: { label: 'Valhalla', base: 'https://valhalla1.openstreetmap.de/route' },
+  valhalla: { label: 'Valhalla', base: 'https://valhalla1.openstreetmap.de/route', trace: 'https://valhalla1.openstreetmap.de/trace_attributes' },
   osrm: { label: 'OSRM', base: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/', foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/' },
 };
 const PREF_KO = { fast: '추천', short: '최단거리', free: '무료도로', nohwy: '고속도로 회피' };
@@ -407,6 +407,80 @@ function lanePhrase(r) {
   if (c === 2) return `${a}, ${b}차로를 이용하세요`;
   if (a === 1) return `왼쪽 ${c}개 차로를 이용하세요`;
   return `${a}차로에서 ${b}차로까지 이용하세요`;
+}
+
+// ── 경로 위 터널(v5.5) ──
+// 터널 안에서는 GPS 가 끊겨 위치를 속도로 어림하므로 거리 안내(‘300미터 앞’)가 실제와 어긋날 수 있다. 그래서 터널 바로 뒤의 안내는
+// 눈에 보이는 터널 출구를 기준으로 말한다(‘터널 지난 후 300미터 지나 우회전하세요’). 터널 위치는 Valhalla trace_attributes 로:
+// 경로 모양을 그대로 보내(edge_walk — Valhalla 가 준 경로라 길 토막과 꼭 맞는다) 길 토막마다 터널인지 받는다.
+// 서버 한도(거리 200km·점 16,000개) 안에서 100km·8,000점씩 나눠 묻는다. OSRM 경로·도보는 없음
+const TUN_MIN = 100;                         // 이보다 짧은 터널(짧은 지하차도 등)은 GPS 가 거의 끊기지 않는다
+const TUN_AFTER = 1000, TUN_AFTER_HW = 2000; // 터널 출구 뒤 이 거리 안의 첫 안내에 터널을 붙인다(고속도로는 출구 안내가 일찍 나와서)
+const TUN_SAY_KINDS = new Set(['turn', 'uturn', 'ramp', 'exit', 'fork', 'merge', 'roundabout', 'waypoint', 'arrive']);
+async function fetchTunnels(route, { signal, still = () => true } = {}) {
+  if (!route || route.engine !== 'valhalla' || route.mode === 'walk' || !route.coords || route.coords.length < 2) return [];
+  const { coords, cum } = route, out = [];
+  for (let i0 = 0; i0 < coords.length - 1;) {
+    const i1 = Math.min(coords.length - 1, i0 + 8000, Math.max(i0 + 1, locate(cum, cum[i0] + 100000) + 1));
+    const part = coords.slice(i0, i1 + 1);
+    const body = JSON.stringify({ encoded_polyline: encodePolyline(part, 6), shape_match: 'edge_walk', costing: 'auto',
+      filters: { attributes: ['edge.tunnel', 'edge.names', 'edge.begin_shape_index', 'edge.end_shape_index', 'shape'], action: 'include' } });
+    // 차례를 기다리는 사이 안내가 끝났거나 경로가 바뀌었으면 묻지 않고 그만(다른 요청 차례를 빼앗지 않게)
+    const data = await routePace(() => (still() ? fetchJSON(ROUTE_ENGINES.valhalla.trace, { body, timeout: 20000, signal }) : null));
+    if (!data) return null;
+    out.push(...tunnelsFrom(data, part, cum[i0]));
+    i0 = i1;
+  }
+  return mergeTunnels(out);
+}
+// 응답의 터널 토막 → 경로 위 거리. 돌려준 모양이 보낸 것과 점 수가 같으면 번호 그대로, 아니면 그 점을 보낸 모양 위에 투영
+function tunnelsFrom(data, part, base = 0) {
+  const edges = (data && data.edges) || [];
+  const shp = data && data.shape ? decodePolyline(data.shape, 6) : part;
+  const pc = cumDist(part), same = shp.length === part.length;
+  let from = 0;
+  const along = k => {
+    k = Math.max(0, Math.min(k, shp.length - 1));
+    if (same) return pc[k];
+    const r = nearestOnLine(part, shp[k], from, part.length - 1, pc);
+    from = r.i;
+    return r.along;
+  };
+  const res = [];
+  for (const e of edges) {
+    if (e.begin_shape_index == null || e.end_shape_index == null) continue;
+    const a = along(e.begin_shape_index), b = along(e.end_shape_index);   // 터널이 아니어도 투영 시작점을 앞으로 옮긴다
+    if (e.tunnel && b > a) res.push({ s: base + a, e: base + b, names: e.names || [] });
+  }
+  return res;
+}
+// 맞닿은 터널 토막(30m 안)은 하나로, 100m 넘는 것만. 이름에 ‘지하차도’가 있으면 그렇게 부른다
+function mergeTunnels(list) {
+  const out = [];
+  for (const t of list.slice().sort((x, y) => x.s - y.s)) {
+    const last = out[out.length - 1];
+    if (last && t.s - last.e < 30) { last.e = Math.max(last.e, t.e); last.names.push(...t.names); }
+    else out.push({ s: t.s, e: t.e, names: [...t.names] });
+  }
+  return out.filter(t => t.e - t.s >= TUN_MIN).map(t => ({ s: Math.round(t.s), e: Math.round(t.e), word: t.names.some(n => /지하차도/.test(n)) ? '지하차도' : '터널' }));
+}
+// 터널 출구 뒤 첫 음성 안내에 터널을 붙인다: s.tun = { s, e, gap(출구에서 그 안내까지), word, list(앞 안내 뒤 그 안내까지의 터널들) }.
+// 출구에서 일반도로 1km·고속도로 2km 안일 때만(그보다 멀면 출구에서 GPS 가 돌아와 보통 안내로 충분하다)
+function tagTunnels(route) {
+  const steps = route.steps || [], tl = route.tunnels || [];
+  for (const s of steps) delete s.tun;
+  let prevAt = -Infinity;
+  for (const s of steps) {
+    if (!s.voice) continue;
+    const list = tl.filter(t => t.s >= prevAt - 5 && t.e <= s.at + 5);
+    prevAt = s.at;
+    if (!list.length || !TUN_SAY_KINDS.has(s.kind)) continue;
+    const last = list[list.length - 1], gap = Math.max(0, s.at - last.e);
+    const pi = steps.indexOf(s), prev = pi > 0 ? steps[pi - 1] : null;
+    if (gap > (s.hw || (prev && prev.hw) ? TUN_AFTER_HW : TUN_AFTER)) continue;
+    s.tun = { s: last.s, e: last.e, gap, word: last.word, list: list.map(t => ({ s: t.s, e: t.e })) };
+  }
+  return route;
 }
 
 // ── 공통 경로 모델 ──

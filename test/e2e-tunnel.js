@@ -3,6 +3,8 @@
 //     회전 전에 ‘잠시 후 우회전’, 다시 찾기 없음
 //  ② 엉뚱한 기지국 위치(정확도 800m, 1.5km 떨어짐)가 들어와도 차·지도가 경로를 떠나지 않음
 //  ③ 위치가 돌아오면 알림이 사라지고 경로에 맞춰 계속 안내
+//  ④·⑤ (v5.4) 터널을 나오자 회전이 막혀 반대쪽으로 → 몇 초 안에 가지 않은 길을 뺀 새 경로(서버 442 면 빼지 않고 한 번 더)
+//  ⑥ (v5.5) 경로 위 터널 → 입구 앞·출구 앞에서 ‘터널 지난 후 200미터 지나 …하세요’, 터널 안 거리 안내 없음, 출구 뒤 ‘잠시 후’
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const mock = require('./mocknet');
@@ -180,6 +182,52 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   mopt.excludeFail = false;
   ok(w2.urls.length === 2 && w2.urls[0].exclude_locations && !w2.urls[1].exclude_locations, `요청 2번: 빼고(442) → 빼지 않고 (${w2.urls.map(u => (u.exclude_locations ? '뺌' : '그대로')).join(', ')})`);
   ok(w2.said.includes('새 경로로 안내합니다'), '그래도 새 경로로 안내');
+
+  // ⑥ (v5.5) 터널 뒤 첫 안내: 경로 위 터널(trace_attributes) → 터널 입구 앞에서 ‘터널 지난 후 200미터 지나 …하세요’,
+  // 터널 안(GPS 끊김)에서는 거리 안내 없이 출구 앞에서 한 번 더, 안내 칸에 ‘터널 지나 200m’, 출구 뒤 GPS 가 돌아오면 ‘잠시 후’
+  console.log('⑥ 터널 뒤 첫 안내(v5.5)');
+  mopt.tunnels = [[T.at - 650, T.at - 200, '가온로']];
+  const tl0 = mopt.log.length;
+  await ev(() => window.__navi.finishNav(false));
+  await page.waitForFunction(() => window.__navi.S.screen === 'home');
+  await fix(P.A[0], P.A[1]);
+  await page.click('.chip--work');
+  await page.waitForSelector('.rcard');
+  await page.click('#btnStart');
+  await page.waitForFunction(() => window.__navi.S.nav && !window.__navi.S.nav.sim && (window.__navi.S.nav.route.tunnels || []).length === 1, null, { timeout: 10000 });
+  const tq = mopt.log.slice(tl0).filter(x => /^trace_attributes /.test(x));
+  ok(tq.length === 1 && /^trace_attributes POST text\/plain;charset=UTF-8 edge_walk edge\.tunnel/.test(tq[0]), '터널 위치 묻기(한 번, 글로 보낸 POST): ' + tq[0]);
+  const tun = await ev(() => { const r = window.__navi.S.nav.route; return { tl: r.tunnels, tags: r.steps.filter(s => s.tun).map(s => ({ at: s.at, gap: s.tun.gap })) }; });
+  ok(tun.tl.length === 1 && Math.abs(tun.tl[0].s - (T.at - 650)) <= 2 && Math.abs(tun.tl[0].e - (T.at - 200)) <= 2 && tun.tags.length === 1 && Math.abs(tun.tags[0].at - T.at) < 1 && Math.abs(tun.tags[0].gap - 200) <= 2,
+    `경로 위 터널 ${Math.round(tun.tl[0].s)}~${Math.round(tun.tl[0].e)}m, 터널 뒤 첫 안내 ${tun.tags.map(x => Math.round(x.at) + 'm(출구에서 ' + Math.round(x.gap) + 'm)')}`);
+  const V = 25;   // 시속 90km
+  const hdAt = d => brgOf(at(d - 10), at(d + 10));
+  for (let d = 0; d <= T.at - 1150; d += 50) { const p = at(d); await fix(p[0], p[1], { heading: null, speed: V }); await page.waitForTimeout(15); }
+  const s0 = await ev(() => window.__said.length);
+  for (let d = T.at - 1150 + V; d < T.at - 650; d += V) { const p = at(d); await fix(p[0], p[1], { speed: V, heading: hdAt(d) }); await sleep(1000); }
+  const pre = (await ev(() => window.__said)).slice(s0).map(x => x.text);
+  const TT = /^터널 지난 후 200미터 지나 .*(우|좌)회전하세요$/;
+  ok(pre.filter(x => TT.test(x)).length === 1, '터널 입구 앞: ' + pre.join(' / '));
+  const sub1 = await ev(() => document.getElementById('mpSub').textContent);
+  ok(/^터널 지나 200m/.test(sub1), '안내 칸: ' + sub1);
+  // 터널 안 18초(450m): 위치 없음 → 추정, 출구 앞에서 한 번 더, 거리 안내 없음
+  const s1 = await ev(() => window.__said.length);
+  await sleep(9000);
+  const subIn = await ev(() => document.getElementById('mpSub').textContent);
+  await page.screenshot({ path: path.join(OUT, 'tunnel-4-inside.png') });
+  await sleep(9000);
+  const inside = (await ev(() => window.__said)).slice(s1).map(x => x.text);
+  ok(inside.filter(x => TT.test(x)).length === 1 && !inside.some(x => /미터 앞|잠시 후/.test(x)), '터널 안: ' + inside.join(' / '));
+  ok(/^터널 지나 200m/.test(subIn), '터널 안 안내 칸: ' + subIn);
+  // 출구를 지나 2초 뒤 GPS 가 돌아옴 → ‘잠시 후’
+  const s2 = await ev(() => window.__said.length);
+  for (let d = T.at - 150; d < T.at - 60; d += V) { const p = at(d); await fix(p[0], p[1], { speed: V, heading: hdAt(d) }); await sleep(1000); }
+  const outSaid = (await ev(() => window.__said)).slice(s2).map(x => x.text);
+  ok(outSaid.some(x => /^잠시 후 (우|좌)회전입니다/.test(x)) && !outSaid.some(x => TT.test(x)), '출구 뒤: ' + outSaid.join(' / '));
+  const sub2 = await ev(() => document.getElementById('mpSub').textContent);
+  ok(!/터널 지나/.test(sub2), '출구 뒤 안내 칸은 보통대로: ' + sub2);
+  await page.screenshot({ path: path.join(OUT, 'tunnel-4-after.png') });
+  mopt.tunnels = null;
 
   ok(!errors.length, '오류 없음' + (errors.length ? ': ' + errors.join(' / ') : ''));
   await browser.close();

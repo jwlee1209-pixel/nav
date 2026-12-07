@@ -69,6 +69,40 @@ function sayStep(s, dist, opt = {}) {
   return opt.lane ? `${text}. ${opt.lane}` : text;
 }
 
+// ── 터널 뒤 안내(v5.5) ──
+// 터널 안에서는 위치를 어림하므로 거리 대신 눈에 보이는 터널 출구를 기준으로: ‘터널 지난 후 300미터 지나 율곡로로 우회전하세요’.
+// 출구 바로(40m 안)면 ‘터널 지난 후 바로 좌회전하세요’, 앞에 터널이 둘 이상 남았으면 ‘터널 두 개를 지난 후 …’. d: 지금 위치(경로 위 거리)
+const KNUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'];
+function tunnelSay(s, d = 0) {
+  const t = s.tun, act = t ? tunnelAct(s) : '';
+  if (!act) return '';
+  const left = (t.list || [t]).filter(x => x.e > d + 10).length;
+  const word = t.word || '터널';
+  const head = left >= 2 ? `${word} ${KNUM[left] || left} 개를 지난 후` : `${word} 지난 후`;
+  return `${head} ${t.gap < 40 ? '바로' : distWords(t.gap) + ' 지나'} ${act}`;
+}
+function tunnelAct(s) {
+  const side = sideOf(s), sd = side ? SIDE_KO[side] + ' ' : '';
+  const tDir = s.toward ? `${s.toward} 방면으로 ` : (s.name ? josa(s.name, '으로/로') + ' ' : '');
+  switch (s.kind) {
+    case 'turn': case 'uturn': {
+      const t = turnCore(s);
+      if (t.uturn) return '유턴하세요';
+      if (t.sharp) return `${t.core}하세요`;                       // ‘4시 방향 급우회전하세요’
+      if (t.clock) return `${t.core}으로 가세요`;                  // ‘2시 방향으로 가세요’
+      return `${s.eor ? '도로 끝에서 ' : ''}${tDir}${t.core}하세요`;   // ‘율곡로로 우회전하세요’
+    }
+    case 'exit': { const tg = exitTarget(s); return `${sd}${tg ? tg + ' ' : ''}출구로 나가세요`; }
+    case 'ramp': { const tg = rampTarget(s); return `${sd}${tg ? tg + ' ' : ''}진입로로 들어가세요`; }
+    case 'fork': return `갈림길에서 ${s.toward ? s.toward + ' 방면, ' : ''}${sd ? sd + '길로 가세요' : '직진하세요'}`;
+    case 'merge': return `${s.name ? josa(s.name, '으로/로') + ' ' : ''}합류하세요`;
+    case 'roundabout': return `회전교차로에서 ${s.exit ? s.exit + '번째 ' : ''}출구로 나가세요`;
+    case 'waypoint': return '경유지입니다';
+    case 'arrive': return '목적지입니다';
+    default: return '';
+  }
+}
+
 // ── 차선 안내(v5.3) ──
 // 말할 때: 차로 자료(OSM turn:lanes)가 있는 회전은 일반도로 1km·고속도로 1.5km 안의 안내에서 ‘1, 2차로를 이용하세요’.
 // 차로 자료가 없는 고속도로 출구·갈림길·진입로는 1.2km 안의 첫 안내에서 쪽만 ‘오른쪽 차로로 미리 옮기세요’(차로 수는 모르므로)

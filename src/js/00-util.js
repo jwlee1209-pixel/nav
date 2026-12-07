@@ -76,7 +76,7 @@ function josa(word, pair) {
 }
 
 // 시간 초과·취소를 지원하는 JSON 요청
-async function fetchJSON(url, { timeout = 12000, signal } = {}) {
+async function fetchJSON(url, { timeout = 12000, signal, body = null } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeout);
   const relay = () => ctl.abort();
@@ -84,7 +84,10 @@ async function fetchJSON(url, { timeout = 12000, signal } = {}) {
   try {
     let res;
     try {
-      res = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+      // body 가 있으면 POST — 주소에 담기 어려운 긴 요청(경로 모양 전체 등). 글(text/plain)로 보내 사전 확인 요청(CORS preflight)
+      // 없이 한 번에(Valhalla 는 형식과 상관없이 본문을 JSON 으로 읽는다 — 공개 서버에서 확인)
+      res = await fetch(url, body == null ? { signal: ctl.signal, headers: { Accept: 'application/json' } }
+        : { method: 'POST', body, signal: ctl.signal, headers: { Accept: 'application/json', 'Content-Type': 'text/plain;charset=UTF-8' } });
     } catch (e) {
       const err = new Error(signal && signal.aborted ? 'aborted' : (ctl.signal.aborted ? 'timeout' : 'network'));
       err.kind = err.message;

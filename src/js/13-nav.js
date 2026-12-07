@@ -116,6 +116,7 @@ async function startNav(sim) {
   if (favId) { const fr = store.froutes.find(x => x.id === favId); if (fr) { fr.n = (fr.n || 0) + 1; saveStore(); } }
   if (S.nav.rec && !S.nav.rec.from.name) nameOrigin(S.nav.rec.from);
   S.nav.guide = makeGuide(route, false);
+  loadTunnels(S.nav, route);
   setNavCams(route);
   if (!sim) addRecent(t.dest);
   MV.clearRoutes();
@@ -151,6 +152,17 @@ async function startNav(sim) {
     S.nav.simObj = new Sim(route, { factor: f, onFix: fx => navFix(fx) });
     S.nav.simObj.start();
   } else if (S.me) navFix({ ...S.me, t: Date.now() });
+}
+
+// 경로 위 터널(v5.5, 차량): 안내를 시작하거나 다시 찾을 때 뒤에서 받아 그 경로의 터널 뒤 첫 안내에 붙인다(05-route tagTunnels).
+// 받지 못하면 터널 안내 없이 보통 안내 그대로. 같은 경로는 한 번만 묻는다
+function loadTunnels(n, route) {
+  if (!n || !route || !RT.carMode(n.mode)) return;
+  if (route.tunnels) { tagTunnels(route); return; }
+  route.tunnels = [];
+  fetchTunnels(route, { still: () => S.nav === n && n.route === route && !n.ended })
+    .then(tl => { if (tl) { route.tunnels = tl; tagTunnels(route); } })
+    .catch(() => {});
 }
 
 function setNavCams(route) {
@@ -327,7 +339,13 @@ function renderGuide(st) {
   if ($('#mpIcon').dataset.k !== key) { $('#mpIcon').innerHTML = iconFor(s, 64); $('#mpIcon').dataset.k = key; }
   $('#mpDist').textContent = d.n; $('#mpUnit').textContent = d.u;
   $('#mpTitle').textContent = s.kind === 'arrive' ? (n.dest.label || n.dest.name) : show.title;
-  $('#mpSub').textContent = s.kind === 'arrive' ? (show.sub || n.dest.addr || '') : (show.sub || (st.cur && st.cur.name ? st.cur.name + ' 따라' : ''));
+  let sub = s.kind === 'arrive' ? (show.sub || n.dest.addr || '') : (show.sub || (st.cur && st.cur.name ? st.cur.name + ' 따라' : ''));
+  // 터널 뒤 첫 안내(v5.5): 터널을 지나기 전에는 터널 출구에서의 거리도(터널 안의 남은 거리는 어림이다)
+  if (s.tun && n.mode !== 'walk' && (st.d < s.tun.e || st.est)) {
+    const g = fmtDist(s.tun.gap);
+    sub = `${s.tun.word} 지나 ${s.tun.gap < 40 ? '바로' : g.n + g.u}` + (sub ? ' · ' + sub : '');
+  }
+  $('#mpSub').textContent = sub;
   // 노면 색깔 유도선: 그 색 띠(갈림길 1.5 km 안에서 — 음성과 같게)
   const gl = s.gl && st.nextDist <= GL_SAY_AT + 50 ? s.gl : null, gEl = $('#mpGl');
   if (gEl.hidden !== !gl || (gl && gEl.dataset.c !== gl.color)) {
@@ -496,6 +514,7 @@ async function reroute(at) {
     setNavCams(n.route);
     n.remDrawn = false;
     n.guide = makeGuide(n.route, say);
+    loadTunnels(n, n.route);
     n.guide.intro();
     banner(null);
     if (S.me) navFix({ ...S.me, t: Date.now() });

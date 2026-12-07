@@ -841,3 +841,143 @@ process.exitCode = fails ? 1 : 0;
   console.log(fails ? `\n${fails}개 실패` : '\n터널 뒤 다른 길 통과');
   process.exitCode = fails ? 1 : 0;
 }
+
+// ── 터널 뒤 첫 안내(v5.5): ‘터널 지난 후 300미터 지나 우회전하세요’ ──
+{
+  console.log('\n터널 뒤 첫 안내');
+  const B1 = rv.steps[1].at;                                       // 종로로 우회전
+  const withTun = (tl) => { const r = X.normValhalla(F.valhallaResponse().trip, 0); r.tunnels = tl; return X.tagTunnels(r); };
+  t('터널 토막 읽기: 맞닿은 토막은 하나로, 100m 안 되는 것은 빼고, 이름에 ‘지하차도’면 그렇게', () => {
+    const part = Array.from({ length: 41 }, (_, i) => X.offsetPt([126.97, 37.56], 90, i * 50));   // 2km 직선, 50m 마다 점
+    const data = { edges: [
+      { begin_shape_index: 0, end_shape_index: 4, tunnel: false, names: ['가온로'] },
+      { begin_shape_index: 4, end_shape_index: 10, tunnel: true, names: ['가온로'] },
+      { begin_shape_index: 10, end_shape_index: 14, tunnel: true, names: ['가온로'] },     // 이어진 토막 → 200~700m 하나
+      { begin_shape_index: 14, end_shape_index: 20, tunnel: false, names: [] },
+      { begin_shape_index: 20, end_shape_index: 21, tunnel: true, names: ['짧은굴'] },      // 50m → 뺌
+      { begin_shape_index: 21, end_shape_index: 30, tunnel: false, names: [] },
+      { begin_shape_index: 30, end_shape_index: 34, tunnel: true, names: ['누리지하차도'] },
+      { begin_shape_index: 34, end_shape_index: 40, tunnel: false, names: [] },
+    ] };
+    const tl = X.mergeTunnels(X.tunnelsFrom(data, part, 1000));
+    assert.strictEqual(JSON.stringify(tl), JSON.stringify([{ s: 1200, e: 1700, word: '터널' }, { s: 2500, e: 2700, word: '지하차도' }]));
+    // 돌려준 모양이 보낸 것과 다르면(점이 더 있음) 그 점을 보낸 모양 위에 투영
+    const shp = []; part.forEach((p, i) => { shp.push(p); if (i < part.length - 1) shp.push([(p[0] + part[i + 1][0]) / 2, (p[1] + part[i + 1][1]) / 2]); });
+    const tl2 = X.mergeTunnels(X.tunnelsFrom({ shape: X.encodePolyline(shp, 6), edges: [{ begin_shape_index: 9, end_shape_index: 27, tunnel: true, names: [] }] }, part, 0));
+    assert(tl2.length === 1 && Math.abs(tl2[0].s - 225) < 2 && Math.abs(tl2[0].e - 675) < 2, JSON.stringify(tl2));
+  });
+  t('터널 출구 뒤 첫 안내에만 붙임: 출구에서 일반도로 1km 안, 앞 안내 뒤의 터널만', () => {
+    const r = withTun([{ s: B1 - 900, e: B1 - 300, word: '터널' }]);
+    const s = r.steps[1];
+    assert(s.tun && s.tun.gap === 300 && s.tun.e === B1 - 300 && s.tun.list.length === 1, JSON.stringify(s.tun));
+    assert.strictEqual(r.steps.filter(x => x.tun).length, 1);
+    assert(!withTun([{ s: B1 - 1600, e: B1 - 1100, word: '터널' }]).steps[1].tun, '출구에서 1.1km 면 붙이지 않음');
+    const two = withTun([{ s: B1 - 1000, e: B1 - 800, word: '터널' }, { s: B1 - 600, e: B1 - 250, word: '터널' }]).steps[1].tun;
+    assert(two && two.list.length === 2 && two.gap === 250, JSON.stringify(two));
+  });
+  t('문구: 거리·이름·바로·터널 여러 개·회전 종류마다', () => {
+    const s = withTun([{ s: B1 - 900, e: B1 - 300, word: '터널' }]).steps[1];
+    assert.strictEqual(X.tunnelSay(s, B1 - 1200), '터널 지난 후 300미터 지나 종로로 우회전하세요');
+    const mk = (o, gap = 300) => ({ kind: 'turn', angle: 90, ...o, tun: { s: 0, e: 500, gap, word: o.word || '터널' } });
+    assert.strictEqual(X.tunnelSay(mk({ angle: -90 }, 25)), '터널 지난 후 바로 좌회전하세요');
+    assert.strictEqual(X.tunnelSay(mk({ angle: -90, word: '지하차도' }, 140)), '지하차도 지난 후 150미터 지나 좌회전하세요');
+    assert.strictEqual(X.tunnelSay({ ...mk({}), tun: { s: 900, e: 1500, gap: 300, word: '터널', list: [{ s: 100, e: 600 }, { s: 900, e: 1500 }] } }, 0), '터널 두 개를 지난 후 300미터 지나 우회전하세요');
+    assert.strictEqual(X.tunnelSay(mk({ kind: 'exit', mod: 'right', exitName: '가온', toward: '' }, 1240)), '터널 지난 후 1.2킬로미터 지나 오른쪽 가온 출구로 나가세요');
+    assert.strictEqual(X.tunnelSay(mk({ kind: 'ramp', mod: 'left', name: '', toward: '누리' }, 500)), '터널 지난 후 500미터 지나 왼쪽 누리 방면 진입로로 들어가세요');
+    assert.strictEqual(X.tunnelSay(mk({ kind: 'fork', mod: 'slight right', toward: '누리' }, 700)), '터널 지난 후 700미터 지나 갈림길에서 누리 방면, 오른쪽 길로 가세요');
+    assert.strictEqual(X.tunnelSay(mk({ kind: 'uturn', angle: 180 })), '터널 지난 후 300미터 지나 유턴하세요');
+    assert.strictEqual(X.tunnelSay(mk({ angle: 35, mod: 'slight right' })), '터널 지난 후 300미터 지나 1시 방향으로 가세요');
+    assert.strictEqual(X.tunnelSay(mk({ kind: 'arrive' }, 200)), '터널 지난 후 200미터 지나 목적지입니다');
+    assert.strictEqual(X.tunnelSay(mk({ kind: 'steps' })), '', '말할 수 없는 종류는 빈 말');
+  });
+  // 경로를 따라 달린다(초당 v m). gap: [시작, 끝] 거리 동안 위치 없음(터널 안 GPS 끊김). B4: 율곡로를 1.6km 달려 대학로로 회전
+  const B4 = rv.steps[4].at, B3 = rv.steps[3].at;
+  const TURN4 = X.turnCore(rv.steps[4]).core;
+  function tunRun(r, { v = 13.9, gap = null, from = B3 + 20, to = B4 + 60 } = {}) {
+    const said = [];
+    let t = 1e12, S = from;
+    const g = new X.Guide(r, { speak: txt => said.push({ txt, d: S, t }), event: () => {}, settings: () => ({}), mode: 'car' });
+    while (S < to) {
+      S += v; t += 1000;
+      if (gap && S >= gap[0] && S < gap[1]) { g.tick(t); continue; }
+      const q = X.pointAt(r.coords, r.cum, S);
+      g.update({ lon: q.p[0], lat: q.p[1], acc: 6, speed: v, heading: q.brg, t });
+    }
+    return said;
+  }
+  const near = (said, re) => said.filter(x => re.test(x.txt)).map(x => Math.round(x.d - B4));
+  const TUN_TXT = new RegExp(`^터널 지난 후 300미터 지나 대학로로 ${TURN4}하세요$`);
+  const SOON_TXT = new RegExp(`^잠시 후 ${TURN4}입니다`);
+  const T6 = { s: B4 - 900, e: B4 - 300, word: '터널' };
+  t('GPS 가 좋을 때: 터널 입구 12초 앞에서 한 번 말하고, 터널 안에서는 거리 안내 없이, 출구 뒤 ‘잠시 후’', () => {
+    const said = tunRun(withTun([T6]));
+    const tunAt = near(said, TUN_TXT);
+    assert(tunAt.length >= 1 && tunAt[0] < -900 && tunAt[0] >= -900 - 13.9 * 12 - 14, `입구 앞 ${tunAt} / ` + said.map(x => x.txt).join(' / '));
+    assert(!said.some(x => x.d > B4 - 900 && x.d < B4 - 300 && /미터 앞|킬로미터 앞|잠시 후/.test(x.txt)), '터널 안 거리 안내 없음: ' + said.map(x => x.txt).join(' / '));
+    const soon = near(said, SOON_TXT);
+    assert(soon.length === 1 && soon[0] > -300, `출구 뒤 ‘잠시 후’ ${soon}`);
+    assert(!said.some(x => /300미터 앞/.test(x.txt)), '출구에서의 300m 안내는 터널 문구로 갈음');
+  });
+  t('긴 터널(600m)은 출구 앞에서 한 번 더 — 입구 앞 안내 15초 뒤부터', () => {
+    const tunAt = near(tunRun(withTun([T6])), TUN_TXT);
+    assert(tunAt.length === 2 && tunAt[1] > -300 - 250 && tunAt[1] < -300, `${tunAt}`);
+    const short = near(tunRun(withTun([{ s: B4 - 600, e: B4 - 300, word: '터널' }])), TUN_TXT);
+    assert.strictEqual(short.length, 1, '300m 터널은 한 번만');
+  });
+  t('터널 안 GPS 가 끊겨 추정할 때도 같은 말만, GPS 가 출구 뒤에서 돌아오면 ‘잠시 후’', () => {
+    const said = tunRun(withTun([T6]), { gap: [B4 - 880, B4 - 250] });
+    assert.strictEqual(near(said, TUN_TXT).length, 2, said.map(x => x.txt).join(' / '));
+    assert(!said.some(x => x.d < B4 - 250 && /미터 앞|잠시 후/.test(x.txt)), '추정 중 거리 안내 없음: ' + said.map(x => `${Math.round(x.d - B4)}:${x.txt}`).join(' / '));
+    assert.strictEqual(near(said, SOON_TXT).length, 1);
+  });
+  t('터널에서 멀 때(입구 12초 앞보다 전)는 보통 거리 안내, 그 안쪽 단계는 터널 문구로', () => {
+    const said = tunRun(withTun([{ s: B4 - 600, e: B4 - 300, word: '터널' }]));
+    const km = near(said, /^1킬로미터 앞에서 대학로로/);
+    assert(km.length === 1 && km[0] < -600 - 167, `${km} / ` + said.map(x => x.txt).join(' / '));
+    const all = tunRun(withTun([T6])).map(x => x.txt);
+    assert(!all.some(x => /^1킬로미터 앞/.test(x)), '1km 단계가 입구 앞 구역이면 터널 문구로 갈음: ' + all.join(' / '));
+  });
+  t('터널이 둘이면 첫 터널 앞에서 ‘터널 두 개를 지난 후’, 마지막 터널 앞에서 한 번 더 ‘터널 지난 후’', () => {
+    const said = tunRun(withTun([{ s: B4 - 1300, e: B4 - 1000, word: '터널' }, { s: B4 - 600, e: B4 - 300, word: '터널' }]));
+    const a = near(said, /^터널 두 개를 지난 후 300미터 지나 대학로로/), b = near(said, TUN_TXT);
+    assert(a.length === 1 && a[0] < -1300 && b.length === 1 && b[0] < -600 && b[0] > -1000, `${a} / ${b} / ` + said.map(x => x.txt).join(' / '));
+  });
+  t('터널을 나온 뒤 따로 끊겨 추정하면 보통대로(터널 문구 없이 추정으로 ‘잠시 후’)', () => {
+    const said = tunRun(withTun([{ s: B4 - 1000, e: B4 - 700, word: '터널' }]), { gap: [B4 - 500, B4 - 100] });
+    const tw = near(said, /^터널 지난 후/);
+    assert(tw.length === 1 && tw[0] < -1000, `${tw}`);
+    assert.strictEqual(near(said, SOON_TXT).filter(d => d < -100).length, 1, said.map(x => `${Math.round(x.d - B4)}:${x.txt}`).join(' / '));
+  });
+  t('터널 자료가 없으면 예전과 똑같이', () => {
+    const a = tunRun(X.normValhalla(F.valhallaResponse().trip, 0)).map(x => x.txt);
+    assert(a.some(x => /300미터 앞에서 대학로로/.test(x)) && !a.some(x => /터널/.test(x)), a.join(' / '));
+  });
+  // 터널 받아 오기: trace_attributes 를 POST(글)로, 경로 모양 그대로(edge_walk). 긴 경로는 100km 씩, 실패하면 오류
+  (async () => {
+    const reqs = [];
+    const fakeFetch = async (url, o) => {
+      const b = JSON.parse(o.body);
+      reqs.push({ url, method: o.method, ct: o.headers['Content-Type'], b });
+      const n = X.decodePolyline(b.encoded_polyline, 6).length;
+      return { ok: true, status: 200, text: async () => JSON.stringify({ shape: b.encoded_polyline, edges: [{ begin_shape_index: 0, end_shape_index: Math.min(3, n - 1), tunnel: true, names: [] }, { begin_shape_index: Math.min(3, n - 1), end_shape_index: n - 1, tunnel: false, names: [] }] }) };
+    };
+    const Y = load(['00-util', '01-geo', '02-store', '05-route', '06-phrase'], { fetch: fakeFetch, AbortController });
+    let ok = true;
+    try {
+      const r = Y.normValhalla(F.valhallaResponse().trip, 0);
+      const tl = await Y.fetchTunnels(r);
+      assert(reqs.length === 1 && reqs[0].method === 'POST' && /text\/plain/.test(reqs[0].ct) && /trace_attributes$/.test(reqs[0].url) && reqs[0].b.shape_match === 'edge_walk', JSON.stringify(reqs[0] && { ...reqs[0], b: 0 }));
+      assert(reqs[0].b.filters.attributes.includes('edge.tunnel') && Y.decodePolyline(reqs[0].b.encoded_polyline, 6).length === r.coords.length);
+      assert(tl.length === 1 && tl[0].s === 0 && Math.abs(tl[0].e - Math.round(r.cum[3])) <= 1, JSON.stringify(tl));
+      // 250km 경로 → 100km 씩 세 번
+      reqs.length = 0;
+      const long = Y.finalizeRoute(Array.from({ length: 2501 }, (_, i) => Y.offsetPt([126.5, 36.0], 0, i * 100)), [{ kind: 'depart', idx: 0 }], { engine: 'valhalla', distance: 250000, duration: 9000 });
+      await Y.fetchTunnels(long);
+      assert.strictEqual(reqs.length, 3);
+      assert.strictEqual(JSON.stringify(await Y.fetchTunnels({ ...r, engine: 'osrm' })), '[]', 'OSRM 경로는 묻지 않음');
+      console.log('  ok   터널 받아 오기: POST(글, 사전 확인 없음)·edge_walk·경로 모양 그대로, 250km 는 세 번, OSRM 은 묻지 않음');
+    } catch (e) { ok = false; fails++; console.log('  FAIL 터널 받아 오기\n       ', e.message); }
+    console.log(fails ? `\n${fails}개 실패` : '\n터널 뒤 첫 안내 통과');
+    process.exitCode = fails ? 1 : 0;
+  })();
+}

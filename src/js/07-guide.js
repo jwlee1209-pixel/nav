@@ -322,6 +322,7 @@ class Guide {
   // 위치를 정한 뒤 공통: 다음 안내·남은 시간·경유지·도착·음성
   after(now, { on, near = false, link = null, off = null, shown, routeBrg = null, hd = null, p, acc, est = false, frozen = false, back = false }) {
     const W = this.W;
+    this.nowT = now;
     if (est) {
       const sp = pointAt(this.r.coords, this.r.cum, this.d);
       shown = sp.p; routeBrg = sp.brg; hd = sp.brg;
@@ -433,6 +434,10 @@ class Guide {
     };
     const laneDone = lane => { if (lane) { if (s.laneSay) set.laneSaid = true; else set.hintSaid = true; } };
 
+    // 터널 뒤 첫 안내(v5.5): 터널 입구 앞부터 출구를 지난 것을 GPS 로 알 때까지(터널에서 끊겨 추정 중이면 계속)는 거리 대신 터널 출구 기준으로.
+    // 터널을 나온 뒤에 따로 끊겨 추정하는 것은 보통대로
+    if (!W && s.tun && (this.d < s.tun.e || (this.coast && this.coast.d0 < s.tun.e)) && this.tunnelTurn(s, set, v)) return;
+
     // 잠시 후
     if (dist <= soonD + v) {
       if (set.has('soon')) {
@@ -491,6 +496,29 @@ class Guide {
         this.say(`${road ? josa(road, '을/를') + ' 따라 ' : ''}${distWords(dist)} 직진입니다`);
       }
     }
+  }
+
+  // 터널 뒤 첫 안내(v5.5): ‘터널 지난 후 300미터 지나 우회전하세요’(tunnelSay). 터널 입구 12초(150~500m) 앞에서 한 번 —
+  // 아직 GPS 가 좋을 때 —, 긴 터널(400m 넘게)이면 출구 8초(80~250m) 앞에서 한 번 더. 그사이에는 거리 안내(‘○○미터 앞’,
+  // ‘잠시 후’)를 하지 않는다: 터널 안 위치는 어림이라 틀릴 수 있다. 출구 앞에서 했을 거리 안내 — 출구에서 그 안내까지보다
+  // 50m 넘게 먼 단계 — 는 이것으로 갈음하고(출구 바로 뒤 60m 안이면 ‘잠시 후’도), 나머지는 출구를 지나 GPS 가 돌아오면 보통대로.
+  // 돌려주는 값: false = 아직 터널에서 멀다(보통 안내), true = 여기서 다 했다
+  tunnelTurn(s, set, v) {
+    const t = s.tun, d = this.d, now = this.nowT || Date.now();
+    const ahead = (t.list || [t]).filter(x => x.e > d + 10);
+    if (d < (ahead[0] || t).s - clamp(v * 12, 150, 500)) return false;
+    const sayIt = tag => {
+      const text = tunnelSay(s, d);
+      set.add(tag); set.tunT = now;
+      [2000, 1000, 500, 300].forEach(k => { if (k >= t.gap - 50) set.add(k); });
+      if (t.gap < 60) set.add('soon');
+      if (text) this.say(text);
+    };
+    if (!set.has('tunPre')) sayIt('tunPre');
+    // 터널이 여럿이면 마지막 터널 입구 앞에서 한 번 더(앞 터널 앞에서 말한 지 15초 넘었으면)
+    else if (!set.has('tunLast') && (t.list || []).length >= 2 && ahead.length === 1 && d < t.s && now - set.tunT > 15000) sayIt('tunLast');
+    else if (!set.has('tunEnd') && t.e - t.s >= 400 && d >= t.s && d < t.e && t.e - d <= clamp(v * 8, 80, 250) && now - set.tunT > 15000) sayIt('tunEnd');
+    return true;
   }
 
   rerouteFailed() { this.rerouting = false; this.offN = 0; this.offT = 0; }

@@ -338,6 +338,40 @@ async function install(context, opt = {}) {
       : F.odsayTimetable(+q('stationID'), api === 'searchSubwaySchedule');
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   });
+  // 경로 위 터널(v5.5): trace_attributes(POST, 글로 보낸 JSON). opt.tunnels = [[시작m, 끝m, 이름], …](보낸 모양 처음부터의 거리)면
+  // 그 구간을 터널 토막으로, 나머지는 보통 길. opt.traceFail 이면 444(길 맞추기 실패)
+  await context.route(/valhalla1\.openstreetmap\.de\/trace_attributes/, r => {
+    const req = r.request();
+    let body = {};
+    try { body = JSON.parse(req.postData() || '{}'); } catch (e) { /* 아래에서 빈 응답 */ }
+    log.push(`trace_attributes ${req.method()} ${req.headers()['content-type'] || ''} ${body.shape_match || ''} ${((body.filters && body.filters.attributes) || []).join(',')}`);
+    if (opt.traceFail) return r.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ error_code: 444, error: 'Map Match algorithm failed to find path', status_code: 400 }) });
+    // 터널 경계마다 점을 끼워 넣은 모양을 돌려준다(진짜 서버도 길 토막 끝마다 점이 있다 — 앱은 그 점을 경로 위에 투영)
+    const pts = G.decodePolyline(body.encoded_polyline || '', 6), cum = G.cumDist(pts);
+    const cuts = [];
+    for (const [a, b, name] of opt.tunnels || []) cuts.push({ m: a, open: name || '가온로' }, { m: b });
+    const shp = [];
+    let ci = 0;
+    const idx = [];
+    for (let i = 0; i < pts.length; i++) {
+      while (ci < cuts.length && i > 0 && cuts[ci].m <= cum[i]) {
+        const c = cuts[ci++], f = (c.m - cum[i - 1]) / Math.max(1e-9, cum[i] - cum[i - 1]);
+        shp.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]);
+        idx.push({ k: shp.length - 1, open: c.open });
+      }
+      shp.push(pts[i]);
+    }
+    // 경계 사이 토막: 여는 경계 뒤는 터널, 닫는 경계 뒤는 보통 길
+    const out = [];
+    let k = 0, inside = null;
+    for (const c of idx) {
+      if (c.k > k) out.push({ begin_shape_index: k, end_shape_index: c.k, tunnel: !!inside, names: inside ? [inside] : ['보통길'] });
+      inside = c.open || null;
+      k = c.k;
+    }
+    if (k < shp.length - 1) out.push({ begin_shape_index: k, end_shape_index: shp.length - 1, tunnel: !!inside, names: [] });
+    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ units: 'kilometers', shape: G.encodePolyline(shp, 6), edges: out }) });
+  });
   await context.route(/routing\.openstreetmap\.de\/routed-(car|foot)/, r => {
     log.push('osrm ' + (/routed-foot/.test(r.request().url()) ? 'foot ' : '') + r.request().url().split('?')[1]);
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(F.osrmResponse()) });
