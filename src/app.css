@@ -412,7 +412,7 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
   #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { bottom: 0; left: calc(var(--gcol) + 36px + var(--spd)); }
 }
 /* ── 휴대폰 가로 화면: 안내판과 아래 막대를 왼쪽 좁은 열로, 나머지는 지도(글자를 키우면 열도 넓게) ── */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 520px) {   /* 폭 520px 아래는 작은 창(아래 v5.6) */
   :root { --lcol: clamp(calc(260px * var(--gsl)), calc(36vw * var(--gsl)), calc(330px * var(--gsl))); --mi: calc(54px * var(--gsl)); --nh: calc(32px * var(--gsl)); --spd: calc(54px * var(--gsl)); }
   .mpanel { left: var(--sl); right: auto; top: calc(var(--st) + 8px); width: var(--lcol); border-radius: 16px; padding: 8px 12px 9px 10px; gap: 10px; }
   .mpanel__icon { border-radius: 12px; border-width: 2px; }
@@ -463,6 +463,58 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
   #app.facon .recenter { bottom: calc(10px + var(--sb) + 26px + 30px * var(--gsl)); }
   #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { left: calc(var(--sl) + var(--lcol) + 6px); bottom: calc(18px + var(--spd) + var(--sb)); }
 }
+/* ── 작은 창(v5.6): 갤럭시 팝업 화면·화면 분할처럼 앱 창이 작을 때(12-ui winKind → <html data-win>) ──
+   small(폭 520px·높이 600px 아래): 안내판·아래 막대를 줄여 지도를 남기고, 글자 자막·다음 안내 칩은 뺀다(말은 그대로).
+   mini(높이 300px·폭 260px 아래): 다음 안내(그림·거리·길)와 남은 시간만 창 가득 — 화면 속 작은 안내판처럼 */
+:root[data-win="small"] { --gs: .74; --gi: .74; --nh: 28px; }
+:root[data-win="small"][data-gtext="l"] { --gs: .88; --gi: .84; }
+:root[data-win="small"][data-gtext="xl"] { --gs: 1; --gi: .92; }
+:root[data-win="small"] .mpanel { gap: 10px; padding: calc(var(--st) + 8px) var(--sr) 9px var(--sl); }
+:root[data-win="small"] .mpanel__icon { border-width: 2px; border-radius: 11px; }
+:root[data-win="small"] .mpanel__icon svg { width: calc(var(--mi) - 8px); height: calc(var(--mi) - 8px); }
+:root[data-win="small"] .mpanel__title, :root[data-win="small"] .mpanel__sub { -webkit-line-clamp: 1; }
+:root[data-win="small"] .mpanel__title { margin-top: 2px; }
+:root[data-win="small"] .mpanel__lanes { margin-top: 5px; padding: 3px; }
+:root[data-win="small"] .gbar { padding: 6px var(--sr) calc(6px + var(--sb)) var(--sl); border-radius: 14px 14px 0 0; gap: 5px 8px; }
+:root[data-win="small"] .gbar__stats { flex: 1 1 auto; }
+:root[data-win="small"] .gbar__btns { flex: none; gap: 6px; }   /* 글자 크기를 키웠어도 단추는 한 줄 끝에 작게(남은 시간과 한 줄) */
+:root[data-win="small"] .gbar__btns .gbtn { flex: none; width: 38px; height: 38px; border-radius: 10px; }
+:root[data-win="small"] .gbtn svg { width: 19px; height: 19px; }
+:root[data-win="small"] .gbar__btns .gbtn--end, :root[data-win="small"] .gbar__btns .gbtn--next { width: auto; padding: 0 10px; font-size: 14px; }
+:root[data-win="small"] .simbar { padding-bottom: 5px; gap: 6px; }
+:root[data-win="small"] .simbar .tag { display: none; }
+:root[data-win="small"] .simbar .seg button { min-height: 28px; padding: 0 5px; }
+:root[data-win="small"] .simbar .gbtn { width: 30px; height: 30px; }
+:root[data-win="small"] .caption, :root[data-win="small"] .nexthint { display: none !important; }
+:root[data-win="small"] .speed { bottom: calc(var(--gbar-h, 0px) + var(--sb) + 8px); }
+:root[data-win="small"] .cambox { padding: 3px 10px 3px 3px; gap: 6px; bottom: calc(var(--gbar-h, 0px) + var(--sb) + 14px + var(--spd)); max-width: calc(100% - 24px); }
+:root[data-win="small"] .facbox, :root[data-win="small"] .recenter { bottom: calc(var(--gbar-h, 0px) + var(--sb) + 8px); }
+:root[data-win="small"] .facbox { padding: 3px 8px 3px 3px; max-width: 46vw; }
+:root[data-win="small"] [data-screen="guide"] .banner { top: calc(var(--mp-h, 80px) + 6px); padding: 6px 10px; font-size: 12.5px; }
+:root[data-win="small"] #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { display: none; }
+
+:root[data-win="mini"] { --gi: .66; }
+:root[data-win="mini"] #app[data-screen="guide"] .mpanel { inset: 0; gap: 5vmin; align-items: center; justify-content: center; padding: 4px 8px calc(9vmin + 10px); }
+:root[data-win="mini"] .mpanel__icon { width: 33vmin; height: 33vmin; border-width: 2px; border-radius: 4.5vmin; }
+:root[data-win="mini"] .mpanel__icon svg { width: 28vmin; height: 28vmin; }
+:root[data-win="mini"] .mpanel__icon .tric svg { width: 22vmin; height: 22vmin; }
+:root[data-win="mini"] .mpanel__main { flex: 0 1 auto; }
+:root[data-win="mini"] .mpanel__dist b { font-size: 19vmin; }
+:root[data-win="mini"] .mpanel__dist span { font-size: 8vmin; }
+:root[data-win="mini"] .mpanel__title { font-size: 8.5vmin; -webkit-line-clamp: 1; margin-top: 1vmin; }
+:root[data-win="mini"] .mpanel__sub { font-size: 6vmin; -webkit-line-clamp: 1; }
+:root[data-win="mini"] .mpanel__gl, :root[data-win="mini"] .mpanel__lanes { display: none !important; }
+:root[data-win="mini"] #app[data-screen="guide"] .gbar { z-index: 8; left: 0; right: 0; bottom: 0; padding: 0 8px calc(2vmin + 2px); background: transparent; box-shadow: none; border-radius: 0; justify-content: center; pointer-events: none; }
+:root[data-win="mini"] .gbar__btns, :root[data-win="mini"] .simbar { display: none !important; }
+:root[data-win="mini"] .gbar__stats { flex: 0 1 auto; display: flex; align-items: baseline; gap: 3vmin; color: var(--sign-ink); }
+:root[data-win="mini"] .gbar__time { font-size: 8vmin; color: var(--sign-ink); line-height: 1.1; }
+:root[data-win="mini"] .gbar__eta, :root[data-win="mini"] .gbar__dist { font-size: 6vmin; color: var(--sign-ink); opacity: .92; }
+:root[data-win="mini"] .gbar__eta small, :root[data-win="mini"] .gbar__dist small { font-size: 5vmin; color: inherit; }
+:root[data-win="mini"] .speed, :root[data-win="mini"] .caption, :root[data-win="mini"] .nexthint, :root[data-win="mini"] .banner,
+:root[data-win="mini"] .recenter, :root[data-win="mini"] .facbox, :root[data-win="mini"] #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { display: none !important; }
+:root[data-win="mini"] .cambox { z-index: 9; left: auto; right: 4px; top: 4px; bottom: auto; padding: 2px; gap: 0; }   /* 단속 카메라: 제한속도 표지만 오른쪽 위에 */
+:root[data-win="mini"] .cambox__txt { display: none; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* 도보 안내: 속도계·단속 카메라 표시 없음 */

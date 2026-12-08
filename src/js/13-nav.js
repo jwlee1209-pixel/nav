@@ -78,7 +78,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // 안내 중에는 전체 화면으로(브라우저 주소창·상태 표시줄을 숨겨 지도를 넓게)
 function enterFull() {
   const el = document.documentElement;
-  if (!store.settings.fullscreen || document.fullscreenElement || !el.requestFullscreen) return;
+  // 작은 창(팝업 화면·화면 분할)에서는 전체 화면을 청하지 않는다(창이 화면 가득 커지거나 거절된다)
+  if (!store.settings.fullscreen || document.fullscreenElement || !el.requestFullscreen || el.dataset.win) return;
   try { el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* 지원하지 않으면 그대로 */ }
 }
 function exitFull() {
@@ -274,9 +275,16 @@ function makeGuide(route, rerouted) {
   });
 }
 
-const LANDSCAPE = '(orientation: landscape) and (max-height: 560px)';
+const LANDSCAPE = '(orientation: landscape) and (max-height: 560px) and (min-width: 520px)';   // 폭 520px 아래는 작은 창(v5.6)
 function guidePad() {
-  const H = innerHeight, W = innerWidth;
+  const H = innerHeight, W = innerWidth, win = document.documentElement.dataset.win;
+  // 작은 창(v5.6): 아주 작으면 지도가 가려지니 여백 없이, 작으면 안내판과 아래 막대 사이 지도에서 차를 아래쪽 1/3 쯤에
+  if (win === 'mini') return { top: 0, bottom: 0, left: 0, right: 0 };
+  if (win === 'small') {
+    const mp = Math.round($('#mpanel').getBoundingClientRect().bottom || 100), gb = $('#gbar').offsetHeight || 56;
+    const free = Math.max(0, H - mp - gb - 6);
+    return { top: Math.min(mp + Math.round(free * 0.3), Math.max(0, H - gb - 30)), bottom: gb + 6, left: 0, right: 0 };
+  }
   if (matchMedia(LANDSCAPE).matches) {
     const r = $('#mpanel').getBoundingClientRect();
     return { top: Math.round(H * 0.36), bottom: 12, left: Math.round((r.right || 300) + 12), right: 12 };
@@ -653,7 +661,8 @@ function openSettings() {
       row('안내 중 지도 방향', null, seg([['1', '진행 방향 위'], ['0', '북쪽 위']], st.headingUp ? '1' : '0', k => { setS('headingUp', k === '1'); MV.headingUp = k === '1'; }, '지도 방향')),
       row('안내 중 3D 시점', '지도를 기울여 앞쪽 길을 멀리 보여 줍니다', sw(st.tilt, v => { setS('tilt', v); MV.tilt = v; }, '3D 시점')),
       row('화면 꺼짐 방지', '안내 중에는 화면이 꺼지지 않게 합니다', sw(st.wakeLock, v => setS('wakeLock', v), '화면 꺼짐 방지')),
-      row('안내 중 전체 화면', '안내를 시작하면 주소창과 상태 표시줄을 숨겨 지도를 넓게 봅니다', sw(st.fullscreen, v => setS('fullscreen', v), '안내 중 전체 화면'))),
+      row('안내 중 전체 화면', '안내를 시작하면 주소창과 상태 표시줄을 숨겨 지도를 넓게 봅니다', sw(st.fullscreen, v => setS('fullscreen', v), '안내 중 전체 화면')),
+      row('작은 창으로 띄우기', '다른 앱을 쓰면서 안내를 작은 창으로 화면 위에 띄워 둡니다(갤럭시 팝업 화면). 창을 줄이면 안내판과 남은 시간만 크게 보입니다', h('button', { class: 'btn btn--sm', type: 'button', id: 'winGuideBtn', text: '방법 보기', onclick: openWinGuide }))),
     h('section', { class: 'group' }, h('h2', { text: '내 차' }),
       row('연비', 'km/L — 경로마다 유류비를 계산합니다', num('fuelEff', 3, 40, 0.5, 'fuelEff')),
       row('휘발유·경유 가격', '원/L', num('fuelPrice', 800, 3500, 10, 'fuelPrice')),

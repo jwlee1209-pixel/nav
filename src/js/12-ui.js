@@ -121,6 +121,21 @@ window.addEventListener('popstate', () => {
 });
 
 // 떠 있는 요소 높이를 CSS 변수로(버튼·지도 여백 계산용)
+// ── 작은 창(v5.6): 갤럭시 팝업 화면·화면 분할처럼 앱 창이 작으면 안내 화면을 줄인다 ──
+// small: 폭 520px·높이 600px 아래 — 안내판·아래 막대를 줄여 지도를 남김 · mini: 높이 300px·폭 260px 아래 — 다음 안내만 창 가득
+// 보통 휴대폰 세로(높이 640px 넘음)·가로(폭 520px 넘음) 화면은 그대로. <html data-win> 으로 CSS 가 바꾼다
+function winKind(W = innerWidth, H = innerHeight) {
+  if (W < 260 || H < 300) return 'mini';
+  if (W < 520 && H < 600) return 'small';
+  return '';
+}
+function applyWin() {
+  const k = winKind(), root = document.documentElement;
+  if ((root.dataset.win || '') === k) return false;
+  if (k) root.dataset.win = k; else delete root.dataset.win;
+  return true;
+}
+
 function measure() {
   if (S.screen === 'guide') fitTime();   // 남은 시간 글자 크기를 먼저 맞추고 높이를 잰다
   const app = $('#app'), sheet = $('#sheet');

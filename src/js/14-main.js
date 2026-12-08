@@ -104,12 +104,13 @@ function bindUI() {
     const c = $('#caption'); c.textContent = text; c.hidden = false;
     clearTimeout(capT); capT = setTimeout(() => { c.hidden = true; }, 5000);
   });
-  addEventListener('resize', () => { measure(); if (S.nav) { MV.pad = guidePad(); MV.padDirty = true; } });
+  addEventListener('resize', () => { applyWin(); measure(); if (S.nav) { MV.pad = guidePad(); MV.padDirty = true; } });
 }
 
 function boot() {
   loadStore();
   Voice.init();
+  applyWin();   // 작은 창(팝업 화면·화면 분할)이면 처음부터 줄인 화면으로
   const mode = applyTheme();
   try {
     MV.init($('#map'), mode, store.view);

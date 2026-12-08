@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v5.5">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v5.6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -441,7 +441,7 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
   #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { bottom: 0; left: calc(var(--gcol) + 36px + var(--spd)); }
 }
 /* \2500 \2500  \d734 \b300 \d3f0  \ac00 \b85c  \d654 \ba74 : \c548 \b0b4 \d310 \acfc  \c544 \b798  \b9c9 \b300 \b97c  \c67c \cabd  \c881 \c740  \c5f4 \b85c , \b098 \ba38 \c9c0 \b294  \c9c0 \b3c4 (\ae00 \c790 \b97c  \d0a4 \c6b0 \ba74  \c5f4 \b3c4  \b113 \ac8c ) \2500 \2500  */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 520px) {   /* \d3ed  520px \c544 \b798 \b294  \c791 \c740  \cc3d (\c544 \b798  v5.6) */
   :root { --lcol: clamp(calc(260px * var(--gsl)), calc(36vw * var(--gsl)), calc(330px * var(--gsl))); --mi: calc(54px * var(--gsl)); --nh: calc(32px * var(--gsl)); --spd: calc(54px * var(--gsl)); }
   .mpanel { left: var(--sl); right: auto; top: calc(var(--st) + 8px); width: var(--lcol); border-radius: 16px; padding: 8px 12px 9px 10px; gap: 10px; }
   .mpanel__icon { border-radius: 12px; border-width: 2px; }
@@ -492,6 +492,58 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
   #app.facon .recenter { bottom: calc(10px + var(--sb) + 26px + 30px * var(--gsl)); }
   #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { left: calc(var(--sl) + var(--lcol) + 6px); bottom: calc(18px + var(--spd) + var(--sb)); }
 }
+/* \2500 \2500  \c791 \c740  \cc3d (v5.6): \ac24 \b7ed \c2dc  \d31d \c5c5  \d654 \ba74 \b7 \d654 \ba74  \bd84 \d560 \cc98 \b7fc  \c571  \cc3d \c774  \c791 \c744  \b54c (12-ui winKind \2192  <html data-win>) \2500 \2500 
+   small(\d3ed  520px\b7 \b192 \c774  600px \c544 \b798 ): \c548 \b0b4 \d310 \b7 \c544 \b798  \b9c9 \b300 \b97c  \c904 \c5ec  \c9c0 \b3c4 \b97c  \b0a8 \ae30 \ace0 , \ae00 \c790  \c790 \b9c9 \b7 \b2e4 \c74c  \c548 \b0b4  \ce69 \c740  \be80 \b2e4 (\b9d0 \c740  \adf8 \b300 \b85c ).
+   mini(\b192 \c774  300px\b7 \d3ed  260px \c544 \b798 ): \b2e4 \c74c  \c548 \b0b4 (\adf8 \b9bc \b7 \ac70 \b9ac \b7 \ae38 )\c640  \b0a8 \c740  \c2dc \ac04 \b9cc  \cc3d  \ac00 \b4dd  \2014  \d654 \ba74  \c18d  \c791 \c740  \c548 \b0b4 \d310 \cc98 \b7fc  */
+:root[data-win="small"] { --gs: .74; --gi: .74; --nh: 28px; }
+:root[data-win="small"][data-gtext="l"] { --gs: .88; --gi: .84; }
+:root[data-win="small"][data-gtext="xl"] { --gs: 1; --gi: .92; }
+:root[data-win="small"] .mpanel { gap: 10px; padding: calc(var(--st) + 8px) var(--sr) 9px var(--sl); }
+:root[data-win="small"] .mpanel__icon { border-width: 2px; border-radius: 11px; }
+:root[data-win="small"] .mpanel__icon svg { width: calc(var(--mi) - 8px); height: calc(var(--mi) - 8px); }
+:root[data-win="small"] .mpanel__title, :root[data-win="small"] .mpanel__sub { -webkit-line-clamp: 1; }
+:root[data-win="small"] .mpanel__title { margin-top: 2px; }
+:root[data-win="small"] .mpanel__lanes { margin-top: 5px; padding: 3px; }
+:root[data-win="small"] .gbar { padding: 6px var(--sr) calc(6px + var(--sb)) var(--sl); border-radius: 14px 14px 0 0; gap: 5px 8px; }
+:root[data-win="small"] .gbar__stats { flex: 1 1 auto; }
+:root[data-win="small"] .gbar__btns { flex: none; gap: 6px; }   /* \ae00 \c790  \d06c \ae30 \b97c  \d0a4 \c6e0 \c5b4 \b3c4  \b2e8 \cd94 \b294  \d55c  \c904  \b05d \c5d0  \c791 \ac8c (\b0a8 \c740  \c2dc \ac04 \acfc  \d55c  \c904 ) */
+:root[data-win="small"] .gbar__btns .gbtn { flex: none; width: 38px; height: 38px; border-radius: 10px; }
+:root[data-win="small"] .gbtn svg { width: 19px; height: 19px; }
+:root[data-win="small"] .gbar__btns .gbtn--end, :root[data-win="small"] .gbar__btns .gbtn--next { width: auto; padding: 0 10px; font-size: 14px; }
+:root[data-win="small"] .simbar { padding-bottom: 5px; gap: 6px; }
+:root[data-win="small"] .simbar .tag { display: none; }
+:root[data-win="small"] .simbar .seg button { min-height: 28px; padding: 0 5px; }
+:root[data-win="small"] .simbar .gbtn { width: 30px; height: 30px; }
+:root[data-win="small"] .caption, :root[data-win="small"] .nexthint { display: none !important; }
+:root[data-win="small"] .speed { bottom: calc(var(--gbar-h, 0px) + var(--sb) + 8px); }
+:root[data-win="small"] .cambox { padding: 3px 10px 3px 3px; gap: 6px; bottom: calc(var(--gbar-h, 0px) + var(--sb) + 14px + var(--spd)); max-width: calc(100% - 24px); }
+:root[data-win="small"] .facbox, :root[data-win="small"] .recenter { bottom: calc(var(--gbar-h, 0px) + var(--sb) + 8px); }
+:root[data-win="small"] .facbox { padding: 3px 8px 3px 3px; max-width: 46vw; }
+:root[data-win="small"] [data-screen="guide"] .banner { top: calc(var(--mp-h, 80px) + 6px); padding: 6px 10px; font-size: 12.5px; }
+:root[data-win="small"] #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { display: none; }
+
+:root[data-win="mini"] { --gi: .66; }
+:root[data-win="mini"] #app[data-screen="guide"] .mpanel { inset: 0; gap: 5vmin; align-items: center; justify-content: center; padding: 4px 8px calc(9vmin + 10px); }
+:root[data-win="mini"] .mpanel__icon { width: 33vmin; height: 33vmin; border-width: 2px; border-radius: 4.5vmin; }
+:root[data-win="mini"] .mpanel__icon svg { width: 28vmin; height: 28vmin; }
+:root[data-win="mini"] .mpanel__icon .tric svg { width: 22vmin; height: 22vmin; }
+:root[data-win="mini"] .mpanel__main { flex: 0 1 auto; }
+:root[data-win="mini"] .mpanel__dist b { font-size: 19vmin; }
+:root[data-win="mini"] .mpanel__dist span { font-size: 8vmin; }
+:root[data-win="mini"] .mpanel__title { font-size: 8.5vmin; -webkit-line-clamp: 1; margin-top: 1vmin; }
+:root[data-win="mini"] .mpanel__sub { font-size: 6vmin; -webkit-line-clamp: 1; }
+:root[data-win="mini"] .mpanel__gl, :root[data-win="mini"] .mpanel__lanes { display: none !important; }
+:root[data-win="mini"] #app[data-screen="guide"] .gbar { z-index: 8; left: 0; right: 0; bottom: 0; padding: 0 8px calc(2vmin + 2px); background: transparent; box-shadow: none; border-radius: 0; justify-content: center; pointer-events: none; }
+:root[data-win="mini"] .gbar__btns, :root[data-win="mini"] .simbar { display: none !important; }
+:root[data-win="mini"] .gbar__stats { flex: 0 1 auto; display: flex; align-items: baseline; gap: 3vmin; color: var(--sign-ink); }
+:root[data-win="mini"] .gbar__time { font-size: 8vmin; color: var(--sign-ink); line-height: 1.1; }
+:root[data-win="mini"] .gbar__eta, :root[data-win="mini"] .gbar__dist { font-size: 6vmin; color: var(--sign-ink); opacity: .92; }
+:root[data-win="mini"] .gbar__eta small, :root[data-win="mini"] .gbar__dist small { font-size: 5vmin; color: inherit; }
+:root[data-win="mini"] .speed, :root[data-win="mini"] .caption, :root[data-win="mini"] .nexthint, :root[data-win="mini"] .banner,
+:root[data-win="mini"] .recenter, :root[data-win="mini"] .facbox, :root[data-win="mini"] #app[data-screen="guide"] .maplibregl-ctrl-bottom-left { display: none !important; }
+:root[data-win="mini"] .cambox { z-index: 9; left: auto; right: 4px; top: 4px; bottom: auto; padding: 2px; gap: 0; }   /* \b2e8 \c18d  \ce74 \ba54 \b77c : \c81c \d55c \c18d \b3c4  \d45c \c9c0 \b9cc  \c624 \b978 \cabd  \c704 \c5d0  */
+:root[data-win="mini"] .cambox__txt { display: none; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* \b3c4 \bcf4  \c548 \b0b4 : \c18d \b3c4 \acc4 \b7 \b2e8 \c18d  \ce74 \ba54 \b77c  \d45c \c2dc  \c5c6 \c74c  */
@@ -824,7 +876,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '5.5';
+const APP_VERSION = '5.6';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -6436,6 +6488,21 @@ window.addEventListener('popstate', () => {
 });
 
 // \ub5a0 \uc788\ub294 \uc694\uc18c \ub192\uc774\ub97c CSS \ubcc0\uc218\ub85c(\ubc84\ud2bc\u00b7\uc9c0\ub3c4 \uc5ec\ubc31 \uacc4\uc0b0\uc6a9)
+// \u2500\u2500 \uc791\uc740 \ucc3d(v5.6): \uac24\ub7ed\uc2dc \ud31d\uc5c5 \ud654\uba74\u00b7\ud654\uba74 \ubd84\ud560\ucc98\ub7fc \uc571 \ucc3d\uc774 \uc791\uc73c\uba74 \uc548\ub0b4 \ud654\uba74\uc744 \uc904\uc778\ub2e4 \u2500\u2500
+// small: \ud3ed 520px\u00b7\ub192\uc774 600px \uc544\ub798 \u2014 \uc548\ub0b4\ud310\u00b7\uc544\ub798 \ub9c9\ub300\ub97c \uc904\uc5ec \uc9c0\ub3c4\ub97c \ub0a8\uae40 \u00b7 mini: \ub192\uc774 300px\u00b7\ud3ed 260px \uc544\ub798 \u2014 \ub2e4\uc74c \uc548\ub0b4\ub9cc \ucc3d \uac00\ub4dd
+// \ubcf4\ud1b5 \ud734\ub300\ud3f0 \uc138\ub85c(\ub192\uc774 640px \ub118\uc74c)\u00b7\uac00\ub85c(\ud3ed 520px \ub118\uc74c) \ud654\uba74\uc740 \uadf8\ub300\ub85c. <html data-win> \uc73c\ub85c CSS \uac00 \ubc14\uafbc\ub2e4
+function winKind(W = innerWidth, H = innerHeight) {
+  if (W < 260 || H < 300) return 'mini';
+  if (W < 520 && H < 600) return 'small';
+  return '';
+}
+function applyWin() {
+  const k = winKind(), root = document.documentElement;
+  if ((root.dataset.win || '') === k) return false;
+  if (k) root.dataset.win = k; else delete root.dataset.win;
+  return true;
+}
+
 function measure() {
   if (S.screen === 'guide') fitTime();   // \ub0a8\uc740 \uc2dc\uac04 \uae00\uc790 \ud06c\uae30\ub97c \uba3c\uc800 \ub9de\ucd94\uace0 \ub192\uc774\ub97c \uc7b0\ub2e4
   const app = $('#app'), sheet = $('#sheet');
@@ -8030,7 +8097,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // \uc548\ub0b4 \uc911\uc5d0\ub294 \uc804\uccb4 \ud654\uba74\uc73c\ub85c(\ube0c\ub77c\uc6b0\uc800 \uc8fc\uc18c\ucc3d\u00b7\uc0c1\ud0dc \ud45c\uc2dc\uc904\uc744 \uc228\uaca8 \uc9c0\ub3c4\ub97c \ub113\uac8c)
 function enterFull() {
   const el = document.documentElement;
-  if (!store.settings.fullscreen || document.fullscreenElement || !el.requestFullscreen) return;
+  // \uc791\uc740 \ucc3d(\ud31d\uc5c5 \ud654\uba74\u00b7\ud654\uba74 \ubd84\ud560)\uc5d0\uc11c\ub294 \uc804\uccb4 \ud654\uba74\uc744 \uccad\ud558\uc9c0 \uc54a\ub294\ub2e4(\ucc3d\uc774 \ud654\uba74 \uac00\ub4dd \ucee4\uc9c0\uac70\ub098 \uac70\uc808\ub41c\ub2e4)
+  if (!store.settings.fullscreen || document.fullscreenElement || !el.requestFullscreen || el.dataset.win) return;
   try { el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* \uc9c0\uc6d0\ud558\uc9c0 \uc54a\uc73c\uba74 \uadf8\ub300\ub85c */ }
 }
 function exitFull() {
@@ -8226,9 +8294,16 @@ function makeGuide(route, rerouted) {
   });
 }
 
-const LANDSCAPE = '(orientation: landscape) and (max-height: 560px)';
+const LANDSCAPE = '(orientation: landscape) and (max-height: 560px) and (min-width: 520px)';   // \ud3ed 520px \uc544\ub798\ub294 \uc791\uc740 \ucc3d(v5.6)
 function guidePad() {
-  const H = innerHeight, W = innerWidth;
+  const H = innerHeight, W = innerWidth, win = document.documentElement.dataset.win;
+  // \uc791\uc740 \ucc3d(v5.6): \uc544\uc8fc \uc791\uc73c\uba74 \uc9c0\ub3c4\uac00 \uac00\ub824\uc9c0\ub2c8 \uc5ec\ubc31 \uc5c6\uc774, \uc791\uc73c\uba74 \uc548\ub0b4\ud310\uacfc \uc544\ub798 \ub9c9\ub300 \uc0ac\uc774 \uc9c0\ub3c4\uc5d0\uc11c \ucc28\ub97c \uc544\ub798\ucabd 1/3 \ucbe4\uc5d0
+  if (win === 'mini') return { top: 0, bottom: 0, left: 0, right: 0 };
+  if (win === 'small') {
+    const mp = Math.round($('#mpanel').getBoundingClientRect().bottom || 100), gb = $('#gbar').offsetHeight || 56;
+    const free = Math.max(0, H - mp - gb - 6);
+    return { top: Math.min(mp + Math.round(free * 0.3), Math.max(0, H - gb - 30)), bottom: gb + 6, left: 0, right: 0 };
+  }
   if (matchMedia(LANDSCAPE).matches) {
     const r = $('#mpanel').getBoundingClientRect();
     return { top: Math.round(H * 0.36), bottom: 12, left: Math.round((r.right || 300) + 12), right: 12 };
@@ -8605,7 +8680,8 @@ function openSettings() {
       row('\uc548\ub0b4 \uc911 \uc9c0\ub3c4 \ubc29\ud5a5', null, seg([['1', '\uc9c4\ud589 \ubc29\ud5a5 \uc704'], ['0', '\ubd81\ucabd \uc704']], st.headingUp ? '1' : '0', k => { setS('headingUp', k === '1'); MV.headingUp = k === '1'; }, '\uc9c0\ub3c4 \ubc29\ud5a5')),
       row('\uc548\ub0b4 \uc911 3D \uc2dc\uc810', '\uc9c0\ub3c4\ub97c \uae30\uc6b8\uc5ec \uc55e\ucabd \uae38\uc744 \uba40\ub9ac \ubcf4\uc5ec \uc90d\ub2c8\ub2e4', sw(st.tilt, v => { setS('tilt', v); MV.tilt = v; }, '3D \uc2dc\uc810')),
       row('\ud654\uba74 \uaebc\uc9d0 \ubc29\uc9c0', '\uc548\ub0b4 \uc911\uc5d0\ub294 \ud654\uba74\uc774 \uaebc\uc9c0\uc9c0 \uc54a\uac8c \ud569\ub2c8\ub2e4', sw(st.wakeLock, v => setS('wakeLock', v), '\ud654\uba74 \uaebc\uc9d0 \ubc29\uc9c0')),
-      row('\uc548\ub0b4 \uc911 \uc804\uccb4 \ud654\uba74', '\uc548\ub0b4\ub97c \uc2dc\uc791\ud558\uba74 \uc8fc\uc18c\ucc3d\uacfc \uc0c1\ud0dc \ud45c\uc2dc\uc904\uc744 \uc228\uaca8 \uc9c0\ub3c4\ub97c \ub113\uac8c \ubd05\ub2c8\ub2e4', sw(st.fullscreen, v => setS('fullscreen', v), '\uc548\ub0b4 \uc911 \uc804\uccb4 \ud654\uba74'))),
+      row('\uc548\ub0b4 \uc911 \uc804\uccb4 \ud654\uba74', '\uc548\ub0b4\ub97c \uc2dc\uc791\ud558\uba74 \uc8fc\uc18c\ucc3d\uacfc \uc0c1\ud0dc \ud45c\uc2dc\uc904\uc744 \uc228\uaca8 \uc9c0\ub3c4\ub97c \ub113\uac8c \ubd05\ub2c8\ub2e4', sw(st.fullscreen, v => setS('fullscreen', v), '\uc548\ub0b4 \uc911 \uc804\uccb4 \ud654\uba74')),
+      row('\uc791\uc740 \ucc3d\uc73c\ub85c \ub744\uc6b0\uae30', '\ub2e4\ub978 \uc571\uc744 \uc4f0\uba74\uc11c \uc548\ub0b4\ub97c \uc791\uc740 \ucc3d\uc73c\ub85c \ud654\uba74 \uc704\uc5d0 \ub744\uc6cc \ub461\ub2c8\ub2e4(\uac24\ub7ed\uc2dc \ud31d\uc5c5 \ud654\uba74). \ucc3d\uc744 \uc904\uc774\uba74 \uc548\ub0b4\ud310\uacfc \ub0a8\uc740 \uc2dc\uac04\ub9cc \ud06c\uac8c \ubcf4\uc785\ub2c8\ub2e4', h('button', { class: 'btn btn--sm', type: 'button', id: 'winGuideBtn', text: '\ubc29\ubc95 \ubcf4\uae30', onclick: openWinGuide }))),
     h('section', { class: 'group' }, h('h2', { text: '\ub0b4 \ucc28' }),
       row('\uc5f0\ube44', 'km/L \u2014 \uacbd\ub85c\ub9c8\ub2e4 \uc720\ub958\ube44\ub97c \uacc4\uc0b0\ud569\ub2c8\ub2e4', num('fuelEff', 3, 40, 0.5, 'fuelEff')),
       row('\ud718\ubc1c\uc720\u00b7\uacbd\uc720 \uac00\uaca9', '\uc6d0/L', num('fuelPrice', 800, 3500, 10, 'fuelPrice')),
@@ -9281,6 +9357,41 @@ function a2hsNote(kind) {
     : '\uc544\uc774\ud3f0\uc758 \ud648 \ud654\uba74 \uc571\uc740 Safari\uc640 \ub530\ub85c \uc800\uc7a5\ud569\ub2c8\ub2e4. \uc9d1\u00b7\ud68c\uc0ac\ub294 \ud648 \ud654\uba74 \uc571\uc5d0\uc11c \ub2e4\uc2dc \ub4f1\ub85d\ud558\uac70\ub098 \uc124\uc815 \u2192 \ub370\uc774\ud130\uc758 \ubc31\uc5c5 \ud30c\uc77c\ub85c \uc62e\uae30\uc138\uc694.';
 }
 
+// \u2500\u2500 \uc791\uc740 \ucc3d\uc73c\ub85c \ub744\uc6b0\uae30(v5.6): \uc6f9\uc571\uc740 \uc2a4\uc2a4\ub85c \ub2e4\ub978 \uc571 \uc704\uc5d0 \ub728\uc9c0 \ubabb\ud55c\ub2e4(\ud654\uba74 \uc18d \ud654\uba74\uc740 \uc601\uc0c1\ub9cc, \uadf8\ub54c\ub294 \uc704\uce58\ub3c4 \uba48\ucd98\ub2e4).
+// \uac24\ub7ed\uc2dc\uc758 \u2018\ud31d\uc5c5 \ud654\uba74\u2019\uc740 \uc571\uc774 \ud654\uba74\uc5d0 \ubcf4\uc774\ub294 \ucc44\ub85c \ub5a0 \uc788\uc5b4 \uc704\uce58\u00b7\uc74c\uc131 \uc548\ub0b4\uac00 \uadf8\ub300\ub85c \uc774\uc5b4\uc9c0\ubbc0\ub85c \uadf8 \ubc29\ubc95\uc744 \uc54c\ub824 \uc900\ub2e4.
+// \ucc3d\uc744 \uc904\uc774\uba74 \uc548\ub0b4 \ud654\uba74\ub3c4 \uc791\uc740 \ucc3d \ubaa8\uc591\uc73c\ub85c \ubc14\ub010\ub2e4(12-ui winKind)
+function winGuideSteps() {
+  const b = t => h('b', { text: t });
+  if (ENV.ios) return [];
+  return [
+    ['\ucd5c\uadfc \uc571 \ud654\uba74\uc744 \uc5fd\ub2c8\ub2e4(\uc544\ub798 ', b('\ucd5c\uadfc \uc571'), ' \ub2e8\ucd94, \ub610\ub294 \ud654\uba74 \uc544\ub798\uc5d0\uc11c \uc704\ub85c \ubc00\uc5b4 \uc7a0\uae50 \uba48\ucda4).'],
+    ['\uae38\uc7a1\uc774 \ub0b4\ube44 \ucc3d \uc704\uc758 ', b('\uc544\uc774\ucf58'), '\uc744 \ub204\ub974\uace0 ', b('\ud31d\uc5c5 \ud654\uba74\uc73c\ub85c \uc5f4\uae30'), '\ub97c \ub204\ub985\ub2c8\ub2e4(\uae30\uc885\uc5d0 \ub530\ub77c \u2018\ud31d\uc5c5 \ubcf4\uae30\ub85c \uc5f4\uae30\u2019).'],
+    ['\ucc3d \uc704\ucabd \ub9c9\ub300\ub97c \ub04c\uc5b4 \uc62e\uae30\uace0, \ubaa8\uc11c\ub9ac\ub97c \ub04c\uc5b4 \ud06c\uae30\ub97c \uc904\uc785\ub2c8\ub2e4. \uc544\uc8fc \uc791\uac8c \uc904\uc774\uba74 \ub2e4\uc74c \uc548\ub0b4\uc640 \ub0a8\uc740 \uc2dc\uac04\ub9cc \ucc3d \uac00\ub4dd \ud06c\uac8c \ubcf4\uc785\ub2c8\ub2e4.']];
+}
+function openWinGuide() {
+  const box = $('#dialog');
+  const close = () => { box.hidden = true; box.replaceChildren(); };
+  const steps = winGuideSteps();
+  const lead = ENV.ios ? '\uc544\uc774\ud3f0\uc740 \uc571\uc744 \uc791\uc740 \ucc3d\uc73c\ub85c \ub744\uc6b0\ub294 \uae30\ub2a5\uc774 \uc5c6\uc2b5\ub2c8\ub2e4. \ub2e4\ub978 \uc571\uc744 \uc4f0\ub294 \ub3d9\uc548\uc5d0\ub294 \uc548\ub0b4\uac00 \uba48\ucd9c \uc218 \uc788\uc2b5\ub2c8\ub2e4.'
+    : '\ub2e4\ub978 \uc571\uc744 \uc4f0\ub294 \ub3d9\uc548\uc5d0\ub3c4 \uc548\ub0b4\uac00 \ud654\uba74 \uc704\uc5d0 \ub5a0 \uc788\uac8c \ud558\ub824\uba74 \ud734\ub300\ud3f0\uc758 \ud31d\uc5c5 \ud654\uba74(\uc791\uc740 \ucc3d)\uc73c\ub85c \uc5ec\uc138\uc694. \uc791\uc740 \ucc3d\uc5d0\uc11c\ub3c4 \uc704\uce58\uc640 \uc74c\uc131 \uc548\ub0b4\ub294 \uadf8\ub300\ub85c \uc774\uc5b4\uc9d1\ub2c8\ub2e4.';
+  const note = ENV.ios ? '' : '\ucc3d\uc744 \uc544\uc774\ucf58\uc73c\ub85c \uc904\uc774\uba74(\ucd5c\uc18c\ud654) \ube0c\ub77c\uc6b0\uc800\uac00 \uc704\uce58\ub97c \ubcf4\ub0b4 \uc8fc\uc9c0 \uc54a\uc544 \uc548\ub0b4\uac00 \uba48\ucd9c \uc218 \uc788\uc2b5\ub2c8\ub2e4. \uc791\uc740 \ucc3d\uc73c\ub85c \ub450\uc138\uc694. ' +
+    '\ud654\uba74 \uc704 \ubaa8\uc11c\ub9ac\uc5d0\uc11c \uac00\uc6b4\ub370\ub85c \ube44\uc2a4\ub4ec\ud788 \uc4f8\uc5b4\ub0b4\ub824\ub3c4 \ud31d\uc5c5 \ud654\uba74\uc774 \uc5f4\ub9bd\ub2c8\ub2e4(\uc124\uc815 \u2192 \uc720\uc6a9\ud55c \uae30\ub2a5 \u2192 \uba40\ud2f0\uc708\ub3c4\uc6b0 \u2192 \ubc00\uc5b4\uc11c \ud31d\uc5c5 \ud654\uba74 \uc5f4\uae30). ' +
+    '\uac24\ub7ed\uc2dc\uac00 \uc544\ub2c8\uba74 \ud654\uba74 \ubd84\ud560(\ucd5c\uadfc \uc571 \ud654\uba74\uc5d0\uc11c \uc544\uc774\ucf58 \u2192 \ubd84\ud560 \ud654\uba74)\ub85c \ub2e4\ub978 \uc571\uacfc \ub098\ub780\ud788 \uc4f0\uc138\uc694.';
+  box.replaceChildren(h('div', { class: 'dialog__box a2g', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wgTitle', id: 'winGuide' },
+    h('div', { class: 'a2g__head' },
+      h('span', { class: 'a2hs__mark a2hs__mark--lg', svg: MARK_SVG }),
+      h('div', null, h('h2', { id: 'wgTitle', text: '\uc791\uc740 \ucc3d\uc73c\ub85c \ub744\uc6b0\uae30' }), h('p', { class: 'a2g__lead', text: lead }))),
+    steps.length ? h('ol', { class: 'a2g__steps' }, ...steps.map(s => h('li', null, ...s))) : null,
+    note ? h('p', { class: 'a2g__note', text: note }) : null,
+    h('div', { class: 'dialog__btns' }, h('button', { class: 'btn btn--primary', type: 'button', id: 'wgClose', text: '\ub2eb\uae30', onclick: close }))));
+  box.hidden = false;
+  box.onclick = e => { if (e.target === box) close(); };
+  box.onkeydown = e => { if (e.key === 'Escape') close(); };
+  const dlg = box.firstChild;
+  dlg.tabIndex = -1;
+  dlg.focus({ preventScroll: true });
+}
+
 async function copyText(text, msg) {
   try { await navigator.clipboard.writeText(text); toast(msg, 3500); }
   catch (e) { toast(text, 6000); }   // \ubcf5\uc0ac\ub97c \ub9c9\ub294 \ud654\uba74: \uc8fc\uc18c\ub97c \ud06c\uac8c \ubcf4\uc5ec \uc900\ub2e4(\uae38\uac8c \ub20c\ub7ec \ubcf5\uc0ac)
@@ -9584,12 +9695,13 @@ function bindUI() {
     const c = $('#caption'); c.textContent = text; c.hidden = false;
     clearTimeout(capT); capT = setTimeout(() => { c.hidden = true; }, 5000);
   });
-  addEventListener('resize', () => { measure(); if (S.nav) { MV.pad = guidePad(); MV.padDirty = true; } });
+  addEventListener('resize', () => { applyWin(); measure(); if (S.nav) { MV.pad = guidePad(); MV.padDirty = true; } });
 }
 
 function boot() {
   loadStore();
   Voice.init();
+  applyWin();   // \uc791\uc740 \ucc3d(\ud31d\uc5c5 \ud654\uba74\u00b7\ud654\uba74 \ubd84\ud560)\uc774\uba74 \ucc98\uc74c\ubd80\ud130 \uc904\uc778 \ud654\uba74\uc73c\ub85c
   const mode = applyTheme();
   try {
     MV.init($('#map'), mode, store.view);

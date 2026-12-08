@@ -183,6 +183,41 @@ function a2hsNote(kind) {
     : '아이폰의 홈 화면 앱은 Safari와 따로 저장합니다. 집·회사는 홈 화면 앱에서 다시 등록하거나 설정 → 데이터의 백업 파일로 옮기세요.';
 }
 
+// ── 작은 창으로 띄우기(v5.6): 웹앱은 스스로 다른 앱 위에 뜨지 못한다(화면 속 화면은 영상만, 그때는 위치도 멈춘다).
+// 갤럭시의 ‘팝업 화면’은 앱이 화면에 보이는 채로 떠 있어 위치·음성 안내가 그대로 이어지므로 그 방법을 알려 준다.
+// 창을 줄이면 안내 화면도 작은 창 모양으로 바뀐다(12-ui winKind)
+function winGuideSteps() {
+  const b = t => h('b', { text: t });
+  if (ENV.ios) return [];
+  return [
+    ['최근 앱 화면을 엽니다(아래 ', b('최근 앱'), ' 단추, 또는 화면 아래에서 위로 밀어 잠깐 멈춤).'],
+    ['길잡이 내비 창 위의 ', b('아이콘'), '을 누르고 ', b('팝업 화면으로 열기'), '를 누릅니다(기종에 따라 ‘팝업 보기로 열기’).'],
+    ['창 위쪽 막대를 끌어 옮기고, 모서리를 끌어 크기를 줄입니다. 아주 작게 줄이면 다음 안내와 남은 시간만 창 가득 크게 보입니다.']];
+}
+function openWinGuide() {
+  const box = $('#dialog');
+  const close = () => { box.hidden = true; box.replaceChildren(); };
+  const steps = winGuideSteps();
+  const lead = ENV.ios ? '아이폰은 앱을 작은 창으로 띄우는 기능이 없습니다. 다른 앱을 쓰는 동안에는 안내가 멈출 수 있습니다.'
+    : '다른 앱을 쓰는 동안에도 안내가 화면 위에 떠 있게 하려면 휴대폰의 팝업 화면(작은 창)으로 여세요. 작은 창에서도 위치와 음성 안내는 그대로 이어집니다.';
+  const note = ENV.ios ? '' : '창을 아이콘으로 줄이면(최소화) 브라우저가 위치를 보내 주지 않아 안내가 멈출 수 있습니다. 작은 창으로 두세요. ' +
+    '화면 위 모서리에서 가운데로 비스듬히 쓸어내려도 팝업 화면이 열립니다(설정 → 유용한 기능 → 멀티윈도우 → 밀어서 팝업 화면 열기). ' +
+    '갤럭시가 아니면 화면 분할(최근 앱 화면에서 아이콘 → 분할 화면)로 다른 앱과 나란히 쓰세요.';
+  box.replaceChildren(h('div', { class: 'dialog__box a2g', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wgTitle', id: 'winGuide' },
+    h('div', { class: 'a2g__head' },
+      h('span', { class: 'a2hs__mark a2hs__mark--lg', svg: MARK_SVG }),
+      h('div', null, h('h2', { id: 'wgTitle', text: '작은 창으로 띄우기' }), h('p', { class: 'a2g__lead', text: lead }))),
+    steps.length ? h('ol', { class: 'a2g__steps' }, ...steps.map(s => h('li', null, ...s))) : null,
+    note ? h('p', { class: 'a2g__note', text: note }) : null,
+    h('div', { class: 'dialog__btns' }, h('button', { class: 'btn btn--primary', type: 'button', id: 'wgClose', text: '닫기', onclick: close }))));
+  box.hidden = false;
+  box.onclick = e => { if (e.target === box) close(); };
+  box.onkeydown = e => { if (e.key === 'Escape') close(); };
+  const dlg = box.firstChild;
+  dlg.tabIndex = -1;
+  dlg.focus({ preventScroll: true });
+}
+
 async function copyText(text, msg) {
   try { await navigator.clipboard.writeText(text); toast(msg, 3500); }
   catch (e) { toast(text, 6000); }   // 복사를 막는 화면: 주소를 크게 보여 준다(길게 눌러 복사)
