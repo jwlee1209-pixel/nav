@@ -66,7 +66,7 @@ const END = G.decodePolyline(TRIP.legs[0].shape, 6).pop();
   ok(gl === 'exit:분홍:순창', '순창 나들목(갈림길 이름 없이 나들목 위치로) 분홍색 유도선: ' + gl);
 
   console.log('모의 주행');
-  await page.click('.go .btn:not(.btn--primary)');
+  await page.click('.go .btn:has-text("모의")');
   await page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.simObj);
   await page.click('#simbar .seg button:text-is("×10")');
   await page.waitForFunction(() => { const b = document.getElementById('facbox'); return b && !b.hidden; }, null, { timeout: 20000 });

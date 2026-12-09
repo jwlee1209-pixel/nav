@@ -1,8 +1,8 @@
 // 주행 기록·즐겨찾는 경로 시험(가짜 네트워크): node test/e2e-history.js
 //  ① 실제 안내(GPS 점을 경로를 따라 넣음)로 집 → 회사 주행 → 기록에 지나간 길·출발지·지난 도로
 //  ② 첫 화면 ‘주행 기록’ 탭 → 기록 보기(지도에 길) → 즐겨찾는 경로로 등록 → 칩·즐겨찾기 탭
-//  ③ 즐겨찾는 경로로 안내: Valhalla 요청에 지나는 점(through·진행 방향), ‘기록한 길’ 카드, 모의 주행
-//  ④ 기록한 길로 안내 중 이탈 → 기록한 길로 다시 찾기, 아주 멀리 벗어나면 보통 길
+//  ③ 즐겨찾는 경로로 안내: Valhalla 요청에 지나는 점(through·진행 방향), ‘즐겨찾는 경로’ 카드(v5.7 전에는 ‘기록한 길’), 모의 주행
+//  ④ 즐겨찾는 경로로 안내 중 이탈 → 그 길로 다시 찾기(‘즐겨찾는 경로로 돌아가도록…’), 아주 멀리 벗어나면 보통 길
 //  ⑤ 이름·메모 고치기·지우기, 지나간 길 없는 예전 기록, 기록 지우기, 백업·불러오기
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), assert = require('assert');
@@ -121,12 +121,13 @@ const P = F.P;
   ok(Math.abs(th[0].heading - 90) <= 5 && Math.abs(th[th.length - 1].heading - 180) <= 5, '회전 뒤 나가는 길의 진행 방향: ' + th.map(l => l.heading).join(', '));
   ok(th.every(l => Number.isInteger(l.heading) && l.heading_tolerance === 60), '지나는 점마다 진행 방향');
   ok(encodeURIComponent(JSON.stringify(q)).length < 6000, '요청 주소 길이 ' + encodeURIComponent(JSON.stringify(q)).length + '자');
-  ok(/기록한 길로 안내/.test(await page.textContent('#plan')) && /출근길/.test(await page.textContent('.followbar')), '경로 설정: 기록한 길로 안내 · 출근길');
-  ok(/기록한 길 그대로/.test(await page.textContent('.rcard')), '카드: 기록한 길 그대로');
+  // 즐겨찾는 경로(주행 기록에서 등록했어도)는 ‘즐겨찾는 경로’라고 부른다(v5.7 — 경로 화면에서 저장한 길은 달린 적이 없을 수 있다)
+  ok(/즐겨찾는 경로로 안내/.test(await page.textContent('#plan')) && /출근길/.test(await page.textContent('.followbar')), '경로 설정: 즐겨찾는 경로로 안내 · 출근길');
+  ok(/즐겨찾는 경로 그대로/.test(await page.textContent('.rcard')) && (await page.textContent('.rcard .tag--follow')) === '즐겨찾는 경로', '카드: 즐겨찾는 경로 그대로');
   await page.waitForTimeout(1500);   // 비교용 보통 길 요청
   ok((await page.$$('.rcard')).length === 1, '보통 길이 더 빠르지 않으면 카드 하나');
   await shot('4-follow-preview');
-  await page.click('.go .btn:not(.btn--primary)');   // 모의 주행
+  await page.click('.go .btn:has-text("모의")');   // 모의 주행
   await page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.sim);
   ok(await ev(() => !!window.__navi.S.nav.follow), '모의 주행도 기록한 길 따라가기');
   await page.waitForTimeout(1500);
@@ -150,14 +151,15 @@ const P = F.P;
   await page.waitForFunction(b => window.__navi.S.nav && window.__navi.S.nav.rr >= 1, b2, { timeout: 15000 });
   const rq = vreq.slice(b2);
   ok(rq.length && rq.every(x => x.locations.length >= 3 ? x.locations.slice(1, -1).every(l => l.type === 'through') : true) && rq.some(x => x.locations.some(l => l.type === 'through')), '이탈하면 기록한 길로 되돌아가게 다시 찾음');
-  ok(await ev(() => !!window.__navi.S.nav.follow), '여전히 기록한 길 따라가기');
+  ok(await ev(() => !!window.__navi.S.nav.follow), '여전히 즐겨찾는 경로 따라가기');
+  ok(await ev(() => window.__said.includes('즐겨찾는 경로로 돌아가도록 안내합니다')), '음성: 즐겨찾는 경로로 돌아가도록 안내합니다');
   // 5 km 넘게 벗어남 → 보통 길
   const b3 = vreq.length;
   // (다시 찾은 뒤 8초 동안은 또 찾지 않으므로 그동안 위치를 계속 넣는다)
   for (let k = 0; k < 40 && !(await ev(() => window.__navi.S.nav && window.__navi.S.nav.rr >= 2)); k++) { await fix(P.A[0] + 0.07, P.A[1] - 0.03 - k * 0.0002, { heading: 180 }); await page.waitForTimeout(450); }
   await page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.rr >= 2, null, { timeout: 15000 });
   ok(await ev(() => !window.__navi.S.nav.follow), '아주 멀리 벗어나면 보통 길로');
-  ok(/보통 길로 안내합니다/.test(await page.textContent('#toast')), '알림: 보통 길로 안내합니다');
+  ok(/^즐겨찾는 경로에서 많이 벗어나 보통 길로 안내합니다$/.test(await page.textContent('#toast')), '알림: ' + await page.textContent('#toast'));
   ok(vreq.slice(b3).every(x => !x.locations.some(l => l.type === 'through')), '보통 길 요청에는 지나는 점 없음');
   await ev(() => window.__navi.finishNav(false));
   await page.waitForFunction(() => window.__navi.S.screen === 'home');

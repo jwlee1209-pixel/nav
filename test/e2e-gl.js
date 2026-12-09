@@ -57,7 +57,7 @@ const END = G.decodePolyline(TRIP.legs[0].shape, 6).pop();
   ok(gl.join() === 'exit:녹색:신갈,fork:녹색:신갈', '경부 → 영동(갈림길 이름 없이 두 노선으로 신갈), 이정표 ‘인천’ → 출구·갈래에 녹색: ' + gl.join());
 
   console.log('모의 주행');
-  await page.click('.go .btn:not(.btn--primary)');
+  await page.click('.go .btn:has-text("모의")');
   await page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.simObj);
   await page.click('#simbar .seg button:text-is("×10")');
   // 출구 1.5 km 안: 띠

@@ -2,6 +2,7 @@
 // 실제 안내를 받은 주행마다 지나간 길을 남긴다(경로에 맞춘 점, 10 m 마다 → 끝날 때 4 m 허용으로 줄임).
 // 기록을 누르면 지도에 그 길을 보여 주고, ‘이 경로로 안내’는 그 길을 따라가는 경로(findRoutesAlong)로 안내한다.
 // 마음에 드는 길은 ‘즐겨찾는 경로’로 이름을 붙여 두고 첫 화면에서 바로 고른다.
+// 경로 화면에서 고른 경로(지도를 길게 눌러 바꾼 길 등)도 아래 ‘저장’으로 즐겨찾는 경로가 된다(v5.7).
 
 // 출발지 이름: 저장한 곳(집·회사·즐겨찾기 250 m, 최근 목적지 150 m 안)이면 그 이름, 아니면 나중에 주소로
 function originOf(p) {
@@ -160,7 +161,16 @@ async function deleteTrip(t) {
 }
 
 // ── 즐겨찾는 경로 ──
-function saveFavRoute(t) {
+// 새 경로를 맨 앞에 넣는다. FROUTE_MAX 개가 넘으면 가장 오래된 것이 밀려난다 — 밀려난 것(없으면 null)
+function pushFav(r) {
+  const all = [r, ...store.froutes];
+  store.froutes = all.slice(0, FROUTE_MAX);
+  saveStore(true);
+  return all[FROUTE_MAX] || null;
+}
+const objOf = s => `‘${s}’${josa(s, '을/를').slice(s.length)}`;
+// after(r): 등록한 뒤(경로 화면에서 기록한 길을 따라가다 등록했을 때 그 화면의 표시를 맞춘다)
+function saveFavRoute(t, after = null) {
   const trk = tripTrack(t);
   if (!trk) return;
   const def = t.roads && t.roads.length ? `${t.dest.name} (${t.roads[0]})` : `${fromName(t)} → ${t.dest.name}`;
@@ -169,9 +179,9 @@ function saveFavRoute(t) {
     onSave: ({ name, memo }) => {
       const r = cleanRoute({ name: name || def, memo, from: t.from, dest: t.dest, track: encodePolyline(trk, 5), len: tripLen(t), roads: t.roads || [], mode: t.mode, tripId: t.id });
       if (!r) return false;
-      store.froutes = [r, ...store.froutes].slice(0, 30);
-      saveStore(true);
-      toast(`‘${r.name}’${josa(r.name, '을/를').slice(r.name.length)} 즐겨찾는 경로로 등록했습니다`, 3200);
+      const gone = pushFav(r);
+      toast(`${objOf(r.name)} 즐겨찾는 경로로 등록했습니다${gone ? ` (${FROUTE_MAX}개가 넘어 가장 오래된 ${objOf(gone.name)} 지웠습니다)` : ''}`, gone ? 4500 : 3200);
+      if (after) after(r);
       if (S.screen === 'trip') renderSheet();
       if (S.screen === 'home') { renderChips(); renderSheet(); }
     },
@@ -187,26 +197,125 @@ function editFav(r) {
       toast('고쳤습니다');
       if (S.screen === 'home') { renderChips(); renderSheet(); }
       if (S.screen === 'trip') renderSheet();
+      favChanged(r.id);
     },
     onDelete: async () => {
-      if (!await ask(`즐겨찾는 경로 ‘${r.name}’${josa(r.name, '을/를').slice(r.name.length)} 지울까요?`, { ok: '지우기', danger: true })) return;
+      if (!await ask(`즐겨찾는 경로 ${objOf(r.name)} 지울까요?`, { ok: '지우기', danger: true })) return;
       store.froutes = store.froutes.filter(x => x !== r);
       saveStore(true);
       toast('즐겨찾는 경로를 지웠습니다');
       if (S.screen === 'home') { renderChips(); renderSheet(); }
       if (S.screen === 'trip') renderSheet();
+      favChanged(r.id);
     },
   }).info(`${r.from.name || '출발지'} → ${r.dest.name || '도착지'} · ${fmtDistStr(r.len)}`);
 }
 
+// ── 경로 화면에서 고른 경로를 즐겨찾는 경로로(v5.7) ──
+// 지도를 길게 눌러 바꾼 길(지나는 곳을 지나는 길)이든 목록에서 고른 길이든, 고른 경로의 길을 그대로 남긴다.
+// 남긴 길은 첫 화면 칩·즐겨찾기 탭에서 바로 고르고(그 길을 따라가는 경로로 안내), 같은 목적지를 찾으면 목록에 ‘★ 이름’으로 함께 나온다.
+//  · 길은 주행 기록처럼 4 m 허용으로 줄여 정밀도 5 로(저장 공간을 아낀다)
+//  · 이름은 도착지와 누른 곳의 길(없으면 가장 많이 달리는 길) — 예: ‘회사 (돈화문로·청계천로)’
+//  · 지난 도로: 누른 곳의 길 → 주요 도로 → 경로 차례대로 300 m 넘게 달리는 길(같은 이름은 한 번, 8개까지)
+//  · 경유지가 있는 경로는 저장하지 않는다(따라갈 때 경유지 도착을 알 수 없다 — 경유지 대신 길을 길게 눌러 바꾸면 저장할 수 있다)
+function favDraft(r, { dest, from = null, pass = [], mode = 'car', tripId = null } = {}) {
+  const trk = simplifyLine(r.coords, 4);
+  const names = [...new Set(pass.map(p => p && p.name).filter(Boolean))];
+  const along = (r.steps || []).filter(s => s.name && (s.span || 0) >= 300).map(s => s.name);
+  const roads = [...new Set([...names, ...(r.roads || []), ...along])].slice(0, 8);
+  const dn = (dest.label || dest.name || '도착지').slice(0, 80), fn = (from && from.name) || '';
+  const name = names.length ? `${dn} (${names.slice(0, 3).join('·')})` : roads.length ? `${dn} (${roads[0]})` : `${fn || '출발지'} → ${dn}`;
+  return {
+    name: name.slice(0, 40), from: from && isFinite(+from.lat) ? { name: fn, lat: +from.lat, lon: +from.lon } : null,
+    dest: { name: dn, lat: +dest.lat, lon: +dest.lon }, track: encodePolyline(trk, 5), len: Math.round(r.distance || lineLen(trk)),
+    roads, mode: mode === 'walk' ? 'walk' : 'car', ...(tripId ? { tripId } : {}),
+  };
+}
+// 저장할 수 있는가: 차량·도보, 경유지 없음, 찾은 경로가 있음
+function canSaveRoute(t) {
+  const r = t && t.routes && t.routes[t.sel];
+  return !!(r && r.coords && r.coords.length >= 2 && ['car', 'walk'].includes(t.mode || 'car') && !t.stops.length && !t.loading);
+}
+// 이 경로가 이미 즐겨찾는 경로인가(그 경로, 없으면 null): 즐겨찾는 경로를 따라가는 길이거나 저장한 길
+function savedFavOf(t, r) {
+  const id = r && ((r.fav && r.fav.id) || (r.follow && t && t.follow && t.follow.favId));
+  return id ? store.froutes.find(x => x.id === id) || null : null;
+}
+// 아래 ‘저장’ 단추: 처음이면 이름·메모를 받아 저장, 이미 저장한 길이면 이름·메모 고치기·지우기
+function saveRouteFav(t) {
+  if (!t || S.trip !== t || !canSaveRoute(t)) return;
+  const r = t.routes[t.sel];
+  const have = savedFavOf(t, r);
+  if (have) { editFav(have); return; }
+  const own = !!(r.follow && t.follow);      // 기록한 길을 따라가는 길
+  if (own && t.follow.tripId) {
+    // 주행 기록을 따라가는 중이면 그 기록을 그대로(주행 기록 화면의 ‘즐겨찾는 경로로 등록’과 같다)
+    const tr = store.trips.find(x => x.id === t.follow.tripId);
+    if (tr && hasTrack(tr)) {
+      saveFavRoute(tr, fr => { Object.assign(t.follow, { favId: fr.id, fav: true, name: fr.name }); favShown(t); });
+      return;
+    }
+  }
+  const from = t.origin ? { name: t.origin.label || t.origin.name || '', lat: +t.origin.lat, lon: +t.origin.lon }
+    : originOf(S.me || { lat: r.coords[0][1], lon: r.coords[0][0] });
+  const d = favDraft(r, { dest: t.dest, from, pass: r.via ? r.via.pts : [], mode: t.mode, tripId: own ? t.follow.tripId : null });
+  placeForm({
+    title: '즐겨찾는 경로로 저장', name: d.name, okText: '저장', namePh: '이름(예: 출근길, 올림픽대로로 집)', memoPh: '메모(선택) — 예: 아침 8시 전에',
+    onSave: ({ name, memo }) => {
+      const fr = cleanRoute({ ...d, name: name || d.name, memo });
+      if (!fr) return false;
+      const gone = pushFav(fr);
+      // 이 경로에 표시: 카드에 ‘★ 이름’, 안내를 시작하면 쓴 횟수를 세고 길을 벗어나면 이 길로 되돌아가게
+      if (own) Object.assign(t.follow, { favId: fr.id, fav: true, name: fr.name });
+      else { r.fav = { id: fr.id, name: fr.name, track: routeTrack(fr) }; r.tags = (r.tags || []).filter(k => k !== 'fav').concat('fav'); }
+      if (!fr.from.name) nameOrigin(fr.from).then(() => { saveStore(); if (S.screen === 'home') { renderChips(); renderSheet(); } });
+      toast(`${objOf(fr.name)} 즐겨찾는 경로로 저장했습니다. 첫 화면에서 바로 고를 수 있습니다${gone ? ` (${FROUTE_MAX}개가 넘어 가장 오래된 ${objOf(gone.name)} 지웠습니다)` : ''}`, gone ? 5000 : 3600);
+      renderChips();
+      favShown(t);
+    },
+  }).info(`${from.name || '현재 위치'} → ${d.dest.name} · ${fmtDistStr(d.len)}${d.roads.length ? ' · ' + d.roads.slice(0, 3).join('·') + ' 지남' : ''}`);
+}
+// 경로 화면을 다시 그린다(저장·고치기·지우기 뒤)
+function favShown(t) {
+  if (S.screen !== 'preview' || S.trip !== t) return;
+  renderPlan();
+  renderSheet(true);
+}
+// 즐겨찾는 경로를 고치거나 지운 뒤: 경로 화면의 ‘★ 이름’·저장 단추·따라가는 길 이름을 맞춘다.
+// 지웠으면 그 표시를 떼고, 즐겨찾는 경로라서 목록에 넣었던 길(favReq)은 목록에서 뺀다(지나는 곳을 지나는 길이면 그 길로 남긴다)
+function favChanged(id) {
+  const t = S.trip;
+  if (!t || !t.routes || t.mode === 'transit' || t.mode === 'taxi') return;
+  const fr = store.froutes.find(x => x.id === id) || null;
+  let gone = false;
+  for (const u of new Set([...(t.pool || []), ...t.routes])) {
+    if (!u.fav || u.fav.id !== id) continue;
+    if (fr) { u.fav.name = fr.name; continue; }
+    delete u.fav;
+    u.tags = (u.tags || []).filter(k => k !== 'fav');
+    if (u.favReq) { u.favReq = false; if (u.via) u.viaReq = true; else { u.gone = true; gone = true; } }
+  }
+  if (t.follow && t.follow.favId === id) { if (fr) t.follow.name = fr.name; else t.follow.favId = null; }
+  if (gone) {
+    const cur = t.routes[t.sel];
+    if (cur && cur.gone) t.userSel = false;
+    if (t.pool && t.pool.length) { t.pool = t.pool.filter(u => !u.gone); applyRank(t); attachCams(t.routes); }
+    else { t.routes = t.routes.filter(u => !u.gone); t.sel = clamp(t.sel, 0, Math.max(0, t.routes.length - 1)); }
+    if (S.screen === 'preview' && S.trip === t && t.routes.length) drawRoutes(t);
+  }
+  favShown(t);
+}
+
 // ── 기록한 길로 안내(경로 미리보기 → 안내 시작) ──
+// 따라가는 길을 부르는 말: 즐겨찾는 경로(경로 화면에서 저장한 길도)면 ‘즐겨찾는 경로’, 주행 기록이면 ‘기록한 길’
+const trackWord = f => (f && (f.fav || f.favId) ? '즐겨찾는 경로' : '기록한 길');
 function startFollow({ track, dest, name, mode = 'car', favId = null, tripId = null, from = null }) {
   if (S.nav) return;
   const d = cleanPlace({ name: dest.name || '도착지', addr: dest.addr || '', lat: dest.lat, lon: dest.lon });
   if (!d || !track || track.length < 2) return;
   S.tripView = null;
   S.trip = { origin: null, stops: [], dest: d, mode, pref: 'fast', routes: [], sel: 0, loading: false, err: '', warn: '', pass: [],
-    follow: { track, name, favId, tripId, from } };
+    follow: { track, name, favId, tripId, from, fav: !!favId } };
   S.pick = null; S.results = null;
   go('preview');
   computeRoutes();
@@ -233,9 +342,10 @@ async function computeFollow(t, pts, heading, ctl) {
     if (!walk) attachCams(t.routes);
   } catch (e) {
     if (ctl.signal.aborted || S.trip !== t) return true;
-    if (e.message === 'track-done') { t.follow = null; t.warn = '기록한 길의 끝에 와 있어 보통 길로 찾았습니다.'; return false; }
+    const w = trackWord(t.follow);
+    if (e.message === 'track-done') { t.follow = null; t.warn = `${w}의 끝에 와 있어 보통 길로 찾았습니다.`; return false; }
     t.follow.failed = true;
-    t.warn = e.noPath || e.status === 400 ? '기록한 길을 따라가는 경로를 찾지 못해 보통 길을 보여 줍니다.' : '경로 서버가 응답하지 않아 기록한 길 대신 보통 길을 보여 줍니다.';
+    t.warn = e.noPath || e.status === 400 ? `${josa(w, '을/를')} 따라가는 경로를 찾지 못해 보통 길을 보여 줍니다.` : `경로 서버가 응답하지 않아 ${w} 대신 보통 길을 보여 줍니다.`;
     if (S.screen === 'preview') renderPlan();
     return false;     // 보통 경로 찾기로 넘어간다
   }

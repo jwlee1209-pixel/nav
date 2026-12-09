@@ -498,7 +498,7 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   await page.screenshot({ path: path.join(OUT, 'routes-5-side.png') });
 
   console.log('⑩ 모의 주행 ×10·×20');
-  await page.click('.go .btn:not(.btn--primary)');
+  await page.click('.go .btn:has-text("모의")');
   await page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.sim && window.__navi.S.nav.simObj);
   const sb = await page.$$eval('#simbar .seg button', a => a.map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join(' '));
   ok(sb === '×1* ×2 ×4 ×10 ×20', '모의 주행 속도: ' + sb);

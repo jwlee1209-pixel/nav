@@ -282,7 +282,7 @@ function homeSheet() {
   const list = h('ul', { class: 'list' });
   const items = S.homeTab === 'recent' ? store.recents : store.favs;
   if (!items.length) {
-    list.append(h('li', { class: 'empty', text: S.homeTab === 'recent' ? '아직 다녀온 곳이 없습니다. 위에서 목적지를 검색해 보세요.' : '자주 가는 곳을 즐겨찾기에 넣으면 여기와 지도 위에 표시됩니다. 자주 다니는 길은 ‘주행 기록’에서 즐겨찾는 경로로 등록하세요.' }));
+    list.append(h('li', { class: 'empty', text: S.homeTab === 'recent' ? '아직 다녀온 곳이 없습니다. 위에서 목적지를 검색해 보세요.' : '자주 가는 곳을 즐겨찾기에 넣으면 여기와 지도 위에 표시됩니다. 자주 다니는 길은 경로 화면의 ‘저장’이나 ‘주행 기록’에서 즐겨찾는 경로로 등록하세요.' }));
   } else {
     for (const p of items.slice(0, 20)) list.append(placeItem(p, { kind: S.homeTab === 'recent' ? 'recent' : 'fav', onClick: () => openPlace(p) }));
   }
@@ -536,7 +536,7 @@ function renderPlan() {
     'aria-label': fold ? '경로 설정 펼치기' : '경로 설정 접기(지도를 넓게)', 'aria-expanded': fold ? 'false' : 'true', onclick: () => setPlanFold(!fold) });
   if (fold) {
     const from = t.origin ? t.origin.name : '현재 위치', to = t.dest.label || t.dest.name;
-    const sub = t.follow ? ['기록한 길', t.follow.name].filter(Boolean).join(' · ')
+    const sub = t.follow ? [trackWord(t.follow), t.follow.name].filter(Boolean).join(' · ')
       : [`${from}에서`, t.stops.length && !noStops(t) ? `경유 ${t.stops.length}곳` : '', MODE_KO[t.mode] || '차량', t.mode === 'taxi' ? '' : prefLabel(t.mode, t.pref)].filter(Boolean).join(' · ');
     box.replaceChildren(
       h('div', { class: 'plan__row' },
@@ -569,12 +569,13 @@ function renderPlan() {
     row('plan__dot--dest', h('i'), '도착', t.dest.label || t.dest.name, () => beginPick('dest')),
   ];
   if (t.follow) {
-    // 기록한 길로: 이동 방법·경유지·경로 옵션 대신 ‘기록한 길’ 줄과 보통 길로 바꾸는 단추
+    // 기록한 길로: 이동 방법·경유지·경로 옵션 대신 ‘기록한 길’ 줄과 보통 길로 바꾸는 단추(즐겨찾는 경로면 그렇게 부른다)
+    const w = trackWord(t.follow);
     rows[0].replaceChildren(rows[0].firstChild,
-      h('div', { style: 'flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', text: '기록한 길로 안내' }));
+      h('div', { style: 'flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', text: `${w}로 안내` }));
     const bar = h('div', { class: 'followbar' },
       h('span', { svg: ic('route', 18) }),
-      h('span', { class: 'followbar__txt', text: t.follow.failed ? '기록한 길을 찾지 못했습니다' : (t.follow.name || '기록한 길') }),
+      h('span', { class: 'followbar__txt', text: t.follow.failed ? `${josa(w, '을/를')} 찾지 못했습니다` : (t.follow.name || w) }),
       t.follow.failed ? h('button', { class: 'btn btn--sm', type: 'button', id: 'btnFollowRetry', onclick: () => { t.follow.failed = false; renderPlan(); computeRoutes(); } }, '다시 시도') : null,
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnFollowOff', onclick: () => { t.follow = null; t.pref = t.mode === 'walk' ? 'fast' : store.settings.pref; renderPlan(); computeRoutes(); } }, '보통 길로 찾기'));
     box.replaceChildren(...rows, bar, grip);
@@ -827,9 +828,16 @@ const passName = p => p.name || '고른 곳';
 // 지나는 길을 부르는 말: 경로 옵션대로(추천이면 ‘최적 길’)
 const passWord = t => `${{ fast: '최적', short: '최단거리', free: '무료도로', nohwy: '고속도로를 피하는' }[t.pref] || '최적'} 길`;
 function passMarks(t) { MV.setTripMarks(t.origin, t.stops, t.dest, t.pass || []); }
-// 지나는 길은 하나만: 앞서 찾은 것은 목록에서 빼고, 있던 길에 붙인 표시는 떼기만
+// 지나는 길은 하나만: 앞서 찾은 것은 목록에서 빼고, 있던 길에 붙인 표시는 떼기만.
+// 다만 ‘저장’한 지나는 길(v5.7)은 즐겨찾는 경로로 목록 끝에 ‘★ 이름’으로 남긴다(고른 채였으면 고른 것은 추천 길로)
 function dropPassRoute(t) {
-  for (const u of (t.pool || []).slice()) if (u.via) { if (u.viaReq) t.pool.splice(t.pool.indexOf(u), 1); else u.via = null; }
+  for (const u of (t.pool || []).slice()) {
+    if (!u.via) continue;
+    u.via = null;
+    if (!u.viaReq) continue;
+    if (u.fav) { u.viaReq = false; u.favReq = true; if (t.routes && t.routes[t.sel] === u) t.userSel = false; }
+    else t.pool.splice(t.pool.indexOf(u), 1);
+  }
 }
 function addPass(t, ll) {
   if (!canPass(t)) return;
@@ -981,17 +989,28 @@ function walkLine(r) {
 }
 
 // 경로 카드 표시
-const TAG_KO = { rec: ['tag--rec', '추천'], fast: ['tag--fast', '가장 빠름'], easy: ['tag--easy', '운전 쉬움'], follow: ['tag--follow', '기록한 길'] };
-function routeTag(r, k) {
+const TAG_KO = { rec: ['tag--rec', '추천'], fast: ['tag--fast', '가장 빠름'], easy: ['tag--easy', '운전 쉬움'] };
+function routeTag(r, k, t = null) {
   if (k === 'via') return r.via ? ['tag--via', `${r.via.name} 지나감`] : null;
   if (k === 'fav') return r.fav ? ['tag--fav', `★ ${r.fav.name}`] : null;
+  if (k === 'follow') return ['tag--follow', trackWord(t && t.follow)];
   return TAG_KO[k] || null;
 }
 
 // 기록한 길·즐겨찾는 경로를 따라가는 경로가 그 길을 얼마나 그대로 지나는지
-function followText(r) {
-  const what = r.fav ? '즐겨찾는 경로' : '기록한 길';
+function followText(r, t = null) {
+  const what = r.fav ? '즐겨찾는 경로' : trackWord(t && t.follow);
   return r.follow.share >= 0.97 ? `${what} 그대로` : `${what}의 ${Math.round(r.follow.share * 100)}%를 그대로 지남`;
+}
+
+// 아래 단추 줄의 ‘저장’(v5.7): 고른 경로를 즐겨찾는 경로로. 이미 저장한 길이면 ‘저장됨’(누르면 이름·메모 고치기·지우기)
+function saveBtn(t) {
+  if (!canSaveRoute(t)) return null;
+  const fr = savedFavOf(t, t.routes[t.sel]);
+  return h('button', { class: 'btn btn--save', type: 'button', id: 'btnSaveRoute', 'aria-pressed': fr ? 'true' : 'false',
+    'aria-label': fr ? `즐겨찾는 경로 ${fr.name}: 이름·메모 고치기, 지우기` : '고른 경로를 즐겨찾는 경로로 저장', title: fr ? `즐겨찾는 경로 ‘${fr.name}’` : '고른 경로 저장',
+    onclick: () => saveRouteFav(t) },
+  h('span', { class: 'btn--save__ic', svg: ic('star', 22, !!fr) }), h('span', { class: 'btn--save__t', text: fr ? '저장됨' : '저장' }));
 }
 
 function previewSheet() {
@@ -1013,7 +1032,7 @@ function previewSheet() {
     t.routes.forEach((r, i) => {
       const dur = r.p ? r.p.dur : r.duration * (walk ? 1 : ef.k);
       const tags = [];
-      (r.tags || []).forEach(k => { const g = routeTag(r, k); if (g) tags.push(h('span', { class: 'tag ' + g[0], text: g[1] })); });
+      (r.tags || []).forEach(k => { const g = routeTag(r, k, t); if (g) tags.push(h('span', { class: 'tag ' + g[0], text: g[1] })); });
       if (r.p && r.p.learnedShare >= 0.2) tags.push(h('span', { class: 'tag tag--me', text: '내 기록 반영' }));
       // 실시간 교통(v5.0): 교통을 안 곳이 앞 60km(짧으면 경로)의 30% 넘으면 — 막혀 1분 넘게 늘었으면 그만큼
       if (!walk && r.p && r.p.tknown >= 0.3 * Math.min(r.distance, 60000)) {
@@ -1035,7 +1054,7 @@ function previewSheet() {
           : r.ease ? h('span', { class: 'rcard__ease num', text: `회전 ${r.ease.turns}번${r.ease.left + r.ease.uturn ? ` (좌회전·유턴 ${r.ease.left + r.ease.uturn})` : ''} · 큰길 ${Math.round((1 - r.ease.smallShare) * 100)}%${r.cams ? ` · 단속 카메라 ${camCount(r.cams)}곳` : ''}` }) : null,
         tags.length ? h('span', { class: 'rcard__tags' }, ...tags) : null,
         r.roads.length ? h('span', { class: 'rcard__via', text: r.roads.join(' · ') + ' 경유' }) : null,
-        r.follow ? h('span', { class: 'rcard__follow num', text: followText(r) }) : null));
+        r.follow ? h('span', { class: 'rcard__follow num', text: followText(r, t) }) : null));
     });
     out.push(list);
     // 지나는 곳 칸: 목록 바로 아래(지나는 길 카드는 목록 끝에 붙으므로 그 카드와 함께 보인다)
@@ -1046,9 +1065,10 @@ function previewSheet() {
     const notes = [];
     const nRoads = Object.keys(store.roads).length;
     const fr = t.follow && t.routes.find(x => x.follow);
-    if (fr) notes.push(`기록한 길 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 기록한 길까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 기록한 길로 되돌아가게 다시 찾습니다.`);
-    if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: '기록한 길과 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 기록한 길입니다.' }));
-    if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 누른 차례대로 모두 지나는 길을 지금 경로 옵션으로(추천이면 최적 길) 찾아 목록에 넣습니다. 넣은 곳은 지도의 번호를 누르면 빠지고(알림의 ‘되돌리기’로 되돌림), ‘초기화’로 모두 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다.');
+    const fw = trackWord(t.follow);
+    if (fr) notes.push(`${fw} 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 ${fw}까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 ${fw}로 되돌아가게 다시 찾습니다.`);
+    if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: `${josa(fw, '과/와')} 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 ${fw}입니다.` }));
+    if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 누른 차례대로 모두 지나는 길을 지금 경로 옵션으로(추천이면 최적 길) 찾아 목록에 넣습니다. 넣은 곳은 지도의 번호를 누르면 빠지고(알림의 ‘되돌리기’로 되돌림), ‘초기화’로 모두 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다. 바꾼 길은 ‘저장’을 누르면 즐겨찾는 경로로 남아 다음에 첫 화면에서 바로 고를 수 있습니다.');
     if (walk && !t.follow) notes.push('걷는 중에는 경로 곁의 다른 길(나란한 산책로·하천길 등)로 가도 경로에서 멀어지지 않으면 그대로 안내하고, 경로까지 점선으로 보여 줍니다. 경로에서 멀어지거나 거꾸로 걸으면 지금 자리에서 새로 찾습니다.');
     else if (!t.follow && !t.stops.length) notes.push('안내 중 길을 벗어나면 고른 경로로 되돌아가게 다시 찾습니다(2.5 km 넘게 벗어났거나 되돌아가는 데 훨씬 오래 걸리면 새 경로).');
     const live = !walk && t.routes.some(r => r.p && r.p.tknown > 0);
@@ -1061,6 +1081,7 @@ function previewSheet() {
     }
     if (t.warn) out.push(h('p', { class: 'warnline', text: t.warn }));
     out.push(h('div', { class: 'go' },
+      saveBtn(t),
       h('button', { class: 'btn', type: 'button', onclick: () => startNav(true) }, h('span', { svg: ic('play', 18, true) }), walk ? '모의 걷기' : '모의 주행'),
       h('button', { class: 'btn btn--primary', type: 'button', id: 'btnStart', onclick: () => startNav(false) }, h('span', { svg: ic('nav', 20, true) }), '안내 시작')));
     out.push(h('p', { class: 'note', text: notes.join(' ') + ` 경로: ${ROUTE_ENGINES[t.engine] ? ROUTE_ENGINES[t.engine].label : ''}(FOSSGIS) · OpenStreetMap` }));
@@ -1084,6 +1105,8 @@ function selectRoute(i) {
   if (t.follow) { MV.setRoutes(t.routes.concat([{ coords: t.follow.track }]), i); MV.setCams(t.routes[i].cams); MV.setFacRoute(t.routes[i].facs); RT.preview(t); }
   else drawRoutes(t);
   $$('.rcard').forEach((b, k) => { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); b.setAttribute('aria-checked', k === i ? 'true' : 'false'); });
+  const sb = $('#btnSaveRoute'), nb = saveBtn(t);     // ‘저장’·‘저장됨’은 고른 경로에 따라
+  if (sb && nb) sb.replaceWith(nb);
 }
 
 // ── 대중교통(v3.9): ODsay 키가 있으면 이 화면에서 찾고, 없으면 카카오맵·네이버 지도로 넘긴다 ──

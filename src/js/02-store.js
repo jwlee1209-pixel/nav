@@ -84,7 +84,7 @@ function applyData(d) {
   store.favs = (Array.isArray(d.favs) ? d.favs : []).map(cleanPlace).filter(Boolean).slice(0, 100);
   store.recents = (Array.isArray(d.recents) ? d.recents : []).map(cleanPlace).filter(Boolean).slice(0, 30);
   store.trips = (Array.isArray(d.trips) ? d.trips : []).filter(t => t && isFinite(t.ts) && isFinite(t.pred) && isFinite(t.act)).slice(-300);
-  store.froutes = (Array.isArray(d.froutes) ? d.froutes : []).map(cleanRoute).filter(Boolean).slice(0, 30);
+  store.froutes = (Array.isArray(d.froutes) ? d.froutes : []).map(cleanRoute).filter(Boolean).slice(0, FROUTE_MAX);
   store.roads = {};
   if (d.roads && typeof d.roads === 'object') {
     for (const k in d.roads) { const v = d.roads[k]; if (v && isFinite(v.r) && isFinite(v.n) && k.length < 90) store.roads[k] = { r: +v.r, n: +v.n, t: +v.t || 0 }; }
@@ -149,7 +149,8 @@ function tripTrack(t) {
 }
 function dropTrack(id) { const db = tracksDb(); if (db[id]) { delete db[id]; saveTracks(); } }
 
-// 즐겨찾는 경로 정리(백업에서 읽을 때도)
+// 즐겨찾는 경로 정리(백업에서 읽을 때도). 많아야 FROUTE_MAX 개(새로 넣으면 가장 오래된 것부터 밀려난다)
+const FROUTE_MAX = 30;
 function cleanRoute(r) {
   if (!r || typeof r.track !== 'string' || r.track.length < 4) return null;
   let pts;

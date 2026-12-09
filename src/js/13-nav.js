@@ -419,8 +419,8 @@ function navEvent(name, data) {
 // 그 밖에는 고른 경로 자체(route). 경유지가 있으면 없음(보통처럼 다시 찾는다)
 function keepOf(route, t) {
   const base = { idx: 0, n: 0 };
-  if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null };
-  if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id };
+  if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null, fav: !!(t.follow.fav || t.follow.favId) };
+  if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id, fav: true };
   // 도보(v5.2): 걷는 사람이 길을 벗어나는 것은 대개 지름길·다른 길로 간 것 — 고른 경로로 되돌리지 않고 지금 자리에서 새로 찾는다
   if (t.mode === 'walk') return null;
   if (t.stops.length || !route.coords || route.coords.length < 2) return null;
@@ -458,7 +458,7 @@ async function reroute(at) {
     if (fl && skip && fl.kind === 'route' && !(fl.route && fl.route.via)) n.follow = fl = null;
     if (fl) {
       const own = fl.kind === 'route';
-      const what = own ? '원래 경로' : '기록한 길', other = own ? '새 경로' : '보통 길';
+      const what = own ? '원래 경로' : trackWord(fl), other = own ? '새 경로' : '보통 길';
       const near = nearestOnLine(fl.track, [at.lon, at.lat], fl.idx);
       let why = near.d < FOLLOW_BACK ? '' : 'far';
       let from = near.i;

@@ -114,7 +114,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(m1.mini && Math.abs(m1.zoom - m0.zoom) < 0.01 && Math.abs(m1.c[0] - m0.c[0]) < 1e-7, '손으로 옮긴 지도는 접어도 그대로');
   await tap(m1.gx, m1.gy);
 
-  console.log('⑤ 기록한 길로 안내도 접힌 줄');
+  console.log('⑤ 즐겨찾는 경로로 안내도 접힌 줄');
   await ev(() => { window.__navi.store.settings.planFold = true; });
   await page.click('#plan .icon-btn[aria-label="뒤로"]');
   await page.waitForFunction(() => window.__navi.S.screen === 'home');
@@ -131,10 +131,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.click('.chip--route');
   await page.waitForSelector('.rcard .tag--follow');
   const f1 = await st();
-  ok(f1.mini && /대학로 사무실/.test(f1.text) && /기록한 길 · 출근길/.test(f1.text), '접힌 줄: ' + f1.text);
+  ok(f1.mini && /대학로 사무실/.test(f1.text) && /즐겨찾는 경로 · 출근길/.test(f1.text), '접힌 줄: ' + f1.text);
   await page.click('#planSum');
   await page.waitForTimeout(500);
-  ok(!(await st()).mini && await page.isVisible('#btnFollowOff'), '펼치면 기록한 길 줄·보통 길로 찾기');
+  ok(!(await st()).mini && await page.isVisible('#btnFollowOff'), '펼치면 즐겨찾는 경로 줄·보통 길로 찾기');
   await page.click('#plan .icon-btn[aria-label="뒤로"]');
   await page.waitForFunction(() => window.__navi.S.screen === 'home');
 
