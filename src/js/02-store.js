@@ -158,12 +158,18 @@ function cleanRoute(r) {
   if (pts.length < 2 || pts.some(p => !isFinite(p[0]) || !isFinite(p[1]))) return null;
   const pl = (p, c) => (p && isFinite(+p.lat) && isFinite(+p.lon) ? { name: String(p.name || '').slice(0, 80), lat: +p.lat, lon: +p.lon } : { name: '', lat: c[1], lon: c[0] });
   const memo = String(r.memo || '').trim().slice(0, 120);
+  // 꼭 지날 곳(v5.8): 경로 화면에서 지도를 눌러 넣었던 곳이 길 위 어디인지 [[경도, 위도]] — 따라갈 때 지나는 점으로 먼저 넣는다.
+  // 많아야 8곳(공개 경로 서버의 한 요청 지점 한도 10곳에서 출발·도착을 뺀 수)
+  const keep = (Array.isArray(r.keep) ? r.keep : [])
+    .filter(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && isFinite(v)) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90)
+    .slice(0, 8).map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]);
   return {
     id: String(r.id || uid()).slice(0, 40), name: String(r.name || '').trim().slice(0, 40) || '즐겨찾는 경로', ...(memo ? { memo } : {}),
     from: pl(r.from, pts[0]), dest: pl(r.dest, pts[pts.length - 1]), track: r.track,
     len: isFinite(+r.len) && +r.len > 0 ? +r.len : Math.round(lineLen(pts)),
     roads: (Array.isArray(r.roads) ? r.roads : []).map(x => String(x).slice(0, 40)).slice(0, 8),
     mode: r.mode === 'walk' ? 'walk' : 'car', ts: +r.ts || Date.now(), n: +r.n || 0, ...(r.tripId ? { tripId: String(r.tripId).slice(0, 40) } : {}),
+    ...(keep.length ? { keep } : {}),
   };
 }
 const routeTrack = r => decodePolyline(r.track, 5);

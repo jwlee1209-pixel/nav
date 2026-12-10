@@ -279,6 +279,11 @@ async function install(context, opt = {}) {
     const req = JSON.parse(new URL(r.request().url()).searchParams.get('json'));
     log.push('valhalla ' + JSON.stringify(req.costing_options) + ' locs=' + req.locations.length + (req.locations[0].heading != null ? ' heading=' + req.locations[0].heading : '') + ' alt=' + (req.alternates || 0));
     if (opt.valhallaDown) return r.fulfill({ status: 503, body: 'down' });
+    // 공개 서버(FOSSGIS)처럼 한 요청에 지점 10곳까지 — 넘으면 400 ‘150 Exceeded max locations: 10’(v5.8: 실제 서버로 확인한 한도)
+    if (req.locations.length > 10) {
+      log.push('valhalla-too-many ' + req.locations.length);
+      return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 150, error: 'Exceeded max locations: 10', status_code: 400, status: 'Bad Request' }) });
+    }
     log.push('valhalla-costing ' + req.costing);
     if (req.turn_lanes) log.push('valhalla-turn_lanes');
     // 가지 않은 길 빼기(v5.4): 빼는 점을 적어 두고, opt.excludeFail 이면 실제 서버가 지금 있는 길을 뺐을 때처럼 442

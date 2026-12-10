@@ -168,15 +168,43 @@ function normValhalla(trip, k) {
 //  · 회전한 곳(줄인 선의 꼭짓점)을 지나 나가는 길 위 약 70 m — 꼭짓점 자체는 교차로라 옆 길에 붙을 수 있다
 //  · 긴 직선은 고르게 채운다(같은 고속도로·큰길을 지키게)
 //  · 점마다 진행 방향(heading)을 붙여 중앙분리대가 있는 길의 반대 차로에 붙지 않게
-// 공개 서버의 지점 수 한도(기본 20) 안에서 출발·도착을 빼고 FOLLOW_MAX 개.
-const FOLLOW_MAX = 15;
-function throughPoints(track, max = FOLLOW_MAX) {
+//  · 꼭 지날 곳(저장한 경로에서 지도를 눌러 넣었던 곳)은 먼저 넣는다(v5.8)
+// 공개 서버(FOSSGIS)는 한 요청에 지점 10곳까지다 — 넘으면 400 ‘150 Exceeded max locations: 10’(2026-12 실제 서버로 확인).
+// v5.7 까지는 20곳으로 알고 지나는 점을 15곳까지 찍어, 점이 9곳 넘게 나오는 긴 길(대개 수십 km)은 따라가는 경로를 늘 찾지 못했다.
+const VAL_MAX_LOCS = 10;
+const FOLLOW_MAX = VAL_MAX_LOCS - 2;            // 출발·도착을 빼고
+// 점의 무게: 꼭 지날 곳 > 다르게 간 곳(고쳐 찾을 때) > 회전 뒤 > 직선 채움. 한도를 넘으면 가벼운 점부터, 같은 무게면 이웃과 가까운 점부터 뺀다
+const VIA_W = { must: 3, gap: 2, turn: 1, fill: 0 };
+function fitVias(list, max, total) {
+  const out = [];
+  for (const x of list.slice().sort((a, b) => a.d - b.d)) {
+    const p = out[out.length - 1];
+    if (p && x.d - p.d < 50) { if (VIA_W[x.kind] > VIA_W[p.kind]) out[out.length - 1] = x; continue; }   // 50 m 안의 두 점은 무거운 것 하나
+    out.push(x);
+  }
+  while (out.length > max) {
+    const w = Math.min(...out.map(x => VIA_W[x.kind]));
+    let best = -1, bg = Infinity;
+    out.forEach((x, k) => {
+      if (VIA_W[x.kind] !== w) return;
+      const g = (k > 0 ? x.d - out[k - 1].d : x.d) + (k < out.length - 1 ? out[k + 1].d - x.d : total - x.d);
+      if (g < bg) { bg = g; best = k; }
+    });
+    out.splice(best, 1);
+  }
+  return out;
+}
+const viaAt = (track, cum, d, kind) => { const a = pointAt(track, cum, d); return { lon: a.p[0], lat: a.p[1], h: a.brg, d, kind }; };
+// must: 꼭 지날 곳(길 위 거리, m)
+function throughPoints(track, max = FOLLOW_MAX, must = []) {
   const cum = cumDist(track), total = cum[cum.length - 1];
   if (!(total >= 400)) return [];
+  const keep = must.filter(d => d > 60 && d < total - 60);
+  const room = Math.max(1, max - keep.length);
   let tol = 12, idx;
   for (;;) {
     idx = simplifyIdx(track, tol).slice(1, -1);
-    if (idx.length <= Math.round(max * 0.75) || tol > 4000) break;
+    if (idx.length <= Math.round(room * 0.75) || tol > 4000) break;
     tol *= 1.5;
   }
   const turns = [];
@@ -185,28 +213,26 @@ function throughPoints(track, max = FOLLOW_MAX) {
     const off = Math.min(70, (bounds[k + 1] - cum[i]) / 2);
     if (off >= 8) turns.push(cum[i] + off);
   });
-  const spacing = Math.max(2500, total / (max + 1));
+  const spacing = Math.max(2500, total / (room + 1));
   const all = [];
   let prev = 0;
   for (const d of [...turns, total]) {
     const gap = d - prev;
-    if (gap > spacing * 1.5) { const n = Math.floor(gap / spacing); for (let j = 1; j <= n; j++) all.push({ d: prev + gap * j / (n + 1), fill: true }); }
-    if (d < total) all.push({ d, fill: false });
+    if (gap > spacing * 1.5) { const n = Math.floor(gap / spacing); for (let j = 1; j <= n; j++) all.push({ d: prev + gap * j / (n + 1), kind: 'fill' }); }
+    if (d < total) all.push({ d, kind: 'turn' });
     prev = d;
   }
   let pts = all.filter(x => x.d > 150 && x.d < total - 150).sort((a, b) => a.d - b.d);
   pts = pts.filter((x, k) => k === 0 || x.d - pts[k - 1].d >= 60);
-  // 많으면 채운 점부터, 그래도 많으면 이웃과 가장 가까운 점부터 뺀다
-  while (pts.length > max) {
-    const cand = pts.some(x => x.fill) ? pts.map((x, k) => [x, k]).filter(([x]) => x.fill) : pts.map((x, k) => [x, k]);
-    let best = cand[0][1], bg = Infinity;
-    for (const [, k] of cand) {
-      const g = (k > 0 ? pts[k].d - pts[k - 1].d : pts[k].d) + (k < pts.length - 1 ? pts[k + 1].d - pts[k].d : total - pts[k].d);
-      if (g < bg) { bg = g; best = k; }
-    }
-    pts.splice(best, 1);
-  }
-  return pts.map(x => { const a = pointAt(track, cum, x.d); return { lon: a.p[0], lat: a.p[1], h: a.brg, d: x.d }; });
+  return fitVias([...pts, ...keep.map(d => ({ d, kind: 'must' }))], max, total).map(x => viaAt(track, cum, x.d, x.kind));
+}
+// 경로 위에서 그 점들(지도를 눌러 넣은 지나는 곳)에 가장 가까운 곳 [[경도, 위도]] — 경로가 그 곁(손가락 오차 + 50 m, 적어도 400 m)을 지나는 것만
+function keepOn(coords, pts, cum = null) {
+  if (!coords || coords.length < 2 || !pts || !pts.length) return [];
+  const c = cum || cumDist(coords);
+  return pts.map(p => (p && isFinite(+p.lat) && isFinite(+p.lon) ? { p, q: nearestOnLine(coords, [+p.lon, +p.lat], 0, coords.length - 1, c) } : null))
+    .filter(x => x && x.q.d < Math.max(400, (+x.p.reach || 0) + 50))
+    .map(x => pointAt(coords, c, x.q.along).p.map(v => +v.toFixed(5)));
 }
 
 // 지점: 출발(지금 위치) → 지나는 점들 → 도착
@@ -254,40 +280,46 @@ function favRoutesFor(start, dest, mode = 'car', max = 2) {
 // a 초가 b 초보다 훨씬 오래 걸리는가(5분, 긴 길은 25% 넘게) — 안내 중 원래 경로로 되돌아갈지 견줄 때
 const muchSlower = (a, b) => a > b + Math.max(300, b * 0.25);
 
-// track: 기록한 길 [[경도, 위도], …], start: 지금 위치(또는 고른 출발지), dest: 도착지, exclude: 빼고 찾을 길 위의 점(v5.4)
-async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal, exclude = null } = {}) {
+// track: 기록한 길 [[경도, 위도], …], start: 지금 위치(또는 고른 출발지), dest: 도착지, exclude: 빼고 찾을 길 위의 점(v5.4),
+// keep: 꼭 지날 곳 [[경도, 위도], …](저장한 경로에서 지도를 눌러 넣었던 곳 — 남은 길 30 m 안의 것만, v5.8),
+// rounds: 기록과 다르게 간 곳을 고쳐 다시 찾는 횟수(안내 중 다시 찾을 때는 빨리 1번)
+async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal, exclude = null, keep = null, rounds = 2 } = {}) {
   const cum = cumDist(track);
   const near = nearestOnLine(track, [start.lon, start.lat], 0, track.length - 1, cum);
   // 지금 위치에서 기록에 가장 가까운 곳부터 남은 길
   const rest = [pointAt(track, cum, near.along).p, ...track.slice(near.i + 1)];
   if (lineLen(rest) < 50) { const e = new Error('track-done'); e.status = 400; throw e; }
-  let vias = throughPoints(rest);
-  let r;
+  const rc = cumDist(rest), total = rc[rc.length - 1];
+  const must = (keep || []).map(p => nearestOnLine(rest, p, 0, rest.length - 1, rc)).filter(q => q.d < 30).map(q => q.along);
+  let vias = throughPoints(rest, FOLLOW_MAX, must);
+  let r, head = true;
   try { r = await alongRequest(start, vias, dest, mode, heading, signal, true, exclude); }
   catch (e) {
     if (signal && signal.aborted) throw e;
     if (e.status !== 400) throw e;
+    head = false;
     r = await alongRequest(start, vias, dest, mode, heading, signal, false, exclude);   // 진행 방향을 빼고 한 번 더(점이 길에서 조금 떨어진 경우)
   }
   let cov = coverage(rest, r.coords);
-  // 기록과 다르게 간 곳: 그 구간이 시작되는 곳(기록 위) 조금 뒤에 점을 더 넣어 한 번 더 찾는다
-  if (cov.share < 0.92 && vias.length < FOLLOW_MAX) {
-    const rc = cumDist(rest);
-    const extra = cov.gaps.filter(([a, b]) => b - a >= 40).slice(0, FOLLOW_MAX - vias.length).map(([a, b]) => {
-      const d = Math.min(b, a + Math.min(80, (b - a) / 2) + 20);
-      const q = pointAt(rest, rc, d);
-      return { lon: q.p[0], lat: q.p[1], h: q.brg, d };
-    }).filter(x => x.d > 60 && x.d < rc[rc.length - 1] - 60);
-    const merged = vias.concat(extra).sort((a, b) => a.d - b.d).filter((x, k, arr) => k === 0 || x.d - arr[k - 1].d >= 50);
-    if (merged.length > vias.length) {
-      try {
-        const r2 = await alongRequest(start, merged.slice(0, FOLLOW_MAX), dest, mode, heading, signal, true, exclude);
-        const cov2 = coverage(rest, r2.coords);
-        if (cov2.share > cov.share) { r = r2; cov = cov2; vias = merged.slice(0, FOLLOW_MAX); }
-      } catch (e) { if (signal && signal.aborted) throw e; }
-    }
+  // 기록과 다르게 간 곳: 그 구간이 시작되는 곳(기록 위) 조금 뒤에 점을 넣는다(긴 구간부터). 지점 한도를 넘으면 가벼운 점
+  // (직선 채움 → 회전 뒤)을 빼고 — 꼭 지날 곳은 그대로 — 다시 찾아, 기록을 더 많이 따르면 그 경로로. 많아야 rounds 번.
+  // 비율이 높아도 150 m 넘게 다르게 간 곳이 있으면 고친다(긴 길에서 몇 km 돌아가는 옆길을 건너뛰지 않게). 다만 지금 위치에서
+  // 기록으로 들어가는 첫머리(기록에서 떨어진 거리의 세 배, 적어도 300 m)는 빼고 — 거기에 점을 찍으면 기록의 첫 점까지 되짚어 간다
+  const lead = Math.max(300, near.d * 3);
+  const off = c => c.gaps.map(([a, b]) => (a > 0 ? [a, b] : [Math.min(b, lead), b])).filter(([a, b]) => b - a >= 40);
+  for (let k = 0; k < rounds && (cov.share < 0.95 || off(cov).some(([a, b]) => b - a >= 150)); k++) {
+    const add = off(cov).sort((x, y) => (y[1] - y[0]) - (x[1] - x[0])).slice(0, FOLLOW_MAX)
+      .map(([a, b]) => Math.min(b, a + Math.min(80, (b - a) / 2) + 20))
+      .filter(d => d > 60 && d < total - 60).map(d => viaAt(rest, rc, d, 'gap'));
+    const next = fitVias([...vias, ...add], FOLLOW_MAX, total);
+    if (next.length === vias.length && next.every((x, i) => x === vias[i])) break;
+    let r2;
+    try { r2 = await alongRequest(start, next, dest, mode, heading, signal, head, exclude); }
+    catch (e) { if (signal && signal.aborted) throw e; break; }
+    const cov2 = coverage(rest, r2.coords);
+    if (cov2.share > cov.share) { r = r2; cov = cov2; vias = next; } else break;
   }
-  r.follow = { share: cov.share, vias: vias.length, join: near.d, len: lineLen(rest) };
+  r.follow = { share: cov.share, vias: vias.length, join: near.d, len: total };
   return { engine: 'valhalla', routes: [r] };
 }
 

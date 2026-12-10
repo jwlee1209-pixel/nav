@@ -3,7 +3,7 @@
 //  ② 지도를 길게 눌러 지나는 곳(v3.7·v3.8): 처음엔 묻기 → 그곳을 지나는 최적 길을 목록 끝에 넣고 고름
 //     (요청: through·다음 곳 쪽 ±90°·경로 옵션 그대로, 고속도로 → 큰길 차례로), 지도에 번호, 목록 아래 ‘지나는 곳’ 칸
 //  ③ 둘째 곳부터는 묻지 않고 넣어 모두 지나는 길 하나로(앞서 찾은 길은 바꿈) — 누른 차례대로, 모두 지나는 길이 없으면 넣지 않음
-//  ④ 하나 빼기(×)·초기화, 10곳까지, 지도의 번호를 눌러 빼기(v5.1)·알림의 ‘되돌리기’
+//  ④ 하나 빼기(×)·초기화, 8곳까지(v5.8: 공개 경로 서버의 한 요청 지점 한도 10곳 — 출발·도착과 함께), 지도의 번호를 눌러 빼기(v5.1)·알림의 ‘되돌리기’
 //  ⑤ 지나는 곳 길로 안내, 안내를 시작하면 찾던 요청은 그만
 //  ⑥ 취소·장소 보기, 경로 옵션(무료도로·최단거리)도 지나는 길에, 옵션을 바꿔도 지나는 곳은 남아 다시 찾음, 도보는 지우고 묻지 않음
 //  ⑦ 즐겨찾는 경로(v3.0): 이 길에 맞는 것은 이어서 찾아 3가지 뒤에(‘★ 이름’), 보이던 길과 같으면 표시만, 그 길로 안내
@@ -214,7 +214,7 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(OUT, 'routes-3-pass2-map.png') });
 
-  console.log('④ 하나 빼기·초기화·10곳까지');
+  console.log('④ 하나 빼기·초기화·8곳까지');
   // 빼고 남은 곳으로는 조용히 다시 찾는다(알림은 ‘뺐습니다 · 되돌리기’ 하나) — 다 찾을 때까지
   const passIdle = n => page.waitForFunction(n => { const t = window.__navi.S.trip; return t && !t.passBusy && (t.pass || []).length === n && (!n || t.routes.some(r => r.via && r.via.n === n)); }, n, { timeout: 10000 });
   const toastIs = async re => { const x = await page.textContent('#toast'); return re.test(x) ? true : (console.log('  알림:', x), false); };
@@ -231,11 +231,11 @@ const AT = { row10: [126.9875, 37.5769], row9: [126.985, 37.5757], row6: [126.98
   await page.waitForTimeout(400);
   Lv = await listOf();
   ok(vreq.length === k4 && keysOf(Lv) === 'easy,main,hwy' && !(await page.$('.pass')) && await toastIs(/^① 청계천로를 뺐습니다되돌리기$/), '마지막 곳을 빼면 초기화와 같음(요청 없음)');
-  await ev(() => { const t = window.__navi.S.trip; t.pass = Array.from({ length: 10 }, (_, i) => ({ lat: 37.574, lon: 126.98 + i * 0.001, reach: 50, lvl: 2, name: '곳' + i })); });
+  await ev(() => { const t = window.__navi.S.trip; t.pass = Array.from({ length: 8 }, (_, i) => ({ lat: 37.574, lon: 126.98 + i * 0.001, reach: 50, lvl: 2, name: '곳' + i })); });
   k4 = vreq.length;
   await press(AT.row10);
   await page.waitForFunction(() => /까지 넣을 수/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
-  ok(/^지나는 곳은 10곳까지 넣을 수 있습니다$/.test(await page.textContent('#toast')) && vreq.length === k4 && (await ev(() => window.__navi.S.trip.pass.length)) === 10, '10곳이 차면 더 넣지 않음(알림)');
+  ok(/^지나는 곳은 8곳까지 넣을 수 있습니다$/.test(await page.textContent('#toast')) && vreq.length === k4 && (await ev(() => window.__navi.S.trip.pass.length)) === 8, '8곳이 차면 더 넣지 않음(알림)');
   await ev(() => { window.__navi.S.trip.pass = []; });
 
   console.log('④-2 지도의 번호를 눌러 빼기·되돌리기(v5.1)');

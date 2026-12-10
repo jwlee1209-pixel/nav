@@ -10,6 +10,8 @@
 //  ⑧ 주행 기록을 따라가는 화면에서 저장: 그 기록을 즐겨찾는 경로로 등록(기록과 이어짐)
 //  ⑨ 경유지가 있으면 저장 단추 없음, 도보 경로도 저장(도보로)
 //  ⑩ 좁은 화면(360·320 px)에서도 세 단추가 한 줄에
+//  v5.8: 누른 곳(지나는 곳)을 길 위 점(keep)으로 함께 저장하고, 따라갈 때 그 점을 지나는 점으로 먼저 넣는다.
+//        경로 서버 요청은 어느 것도 지점 10곳을 넘지 않는다(가짜 서버도 실제처럼 넘으면 400)
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const mock = require('./mocknet');
@@ -130,6 +132,8 @@ const Z1 = [126.990, 37.5715], Z2 = [126.984, 37.5697];
   ok(fr.name === '돈화문로 출근길' && fr.memo === '아침' && fr.mode === 'car' && fr.n === 0 && !fr.tripId, '저장: 이름·메모·차량');
   ok(fr.from.name === '집' && fr.dest.name === '회사' && Math.abs(fr.dest.lat - P.G[1]) < 1e-6, `출발·도착: ${fr.from.name} → ${fr.dest.name}`);
   ok(fr.roads[0] === '돈화문로' && fr.roads[1] === '청계천로' && fr.roads.includes('원남로') && fr.roads.length <= 8, '지난 도로(누른 곳의 길 먼저): ' + fr.roads.join('·'));
+  ok(fr.keep && fr.keep.length === 2 && G.hav(fr.keep[0], Z1) < 10 && G.hav(fr.keep[1], Z2) < 10 && fr.keep.every(k => G.nearestOnLine(trk, k).d < 3),
+    `누른 곳 2곳을 길 위 점으로 함께 저장(v5.8): ${JSON.stringify(fr.keep)}`);
   ok(Math.abs(fr.len - Math.round(via.dist)) <= 1 && trk.length >= 4 && trk.length < via.n && G.hav(trk[0], via.a) < 1.5 && G.hav(trk[trk.length - 1], via.b) < 1.5 && Math.abs(G.lineLen(trk) - via.dist) < via.dist * 0.01,
     `길: 점 ${via.n} → ${trk.length}개로 줄여 저장(길이 ${Math.round(G.lineLen(trk))} m ≈ ${Math.round(via.dist)} m)`);
   ok(/^‘돈화문로 출근길’을 즐겨찾는 경로로 저장했습니다\. 첫 화면에서 바로 고를 수 있습니다$/.test(await page.textContent('#toast')), '알림: ' + await page.textContent('#toast'));
@@ -193,6 +197,13 @@ const Z1 = [126.990, 37.5715], Z2 = [126.984, 37.5697];
   ok((await page.textContent('.rcard .tag--follow')) === '즐겨찾는 경로' && /즐겨찾는 경로 그대로/.test(await cardText(0)), '카드: 즐겨찾는 경로 · 즐겨찾는 경로 그대로');
   ok(/즐겨찾는 경로 위 \d+곳을 지나도록 찾았습니다/.test(await page.textContent('.note')) && /즐겨찾는 경로로 되돌아가게/.test(await page.textContent('.note')), '아래 설명도 즐겨찾는 경로');
   ok((await saveBtn()).text === '저장됨', '단추: 저장됨');
+  {
+    // 따라가는 경로 요청(v5.8): 저장한 누른 곳 2곳이 지나는 점으로 들어감(그 곁 2 m), 지점은 10곳 안
+    const fq = vreq.map(x => x.q).filter(q => q.locations.some(l => l.type === 'through')).pop();
+    const th = fq.locations.filter(l => l.type === 'through').map(l => [l.lon, l.lat]);
+    const keep = await ev(() => window.__navi.store.froutes[0].keep);
+    ok(keep.every(k => th.some(p => G.hav(p, k) < 2)) && fq.locations.length <= 10, `따라가는 요청에 누른 곳이 지나는 점으로(지점 ${fq.locations.length}곳)`);
+  }
   await shot('5-follow');
   await page.click('#btnSaveRoute');
   await page.click('#pfDel');
@@ -257,6 +268,7 @@ const Z1 = [126.990, 37.5715], Z2 = [126.984, 37.5697];
     await home();
   }
 
+  ok(vreq.length > 10 && vreq.every(x => x.q.locations.length <= 10), `경로 서버 요청 ${vreq.length}번 모두 지점 10곳 안(가장 많은 ${Math.max(...vreq.map(x => x.q.locations.length))}곳)`);
   ok(errors.length === 0, '오류 없음' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
   console.log(`e2e-save: ${n}개 확인 통과`);

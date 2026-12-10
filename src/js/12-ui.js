@@ -746,12 +746,12 @@ async function favRoutes(t, pts, heading, ctl) {
   if (S.screen === 'preview') renderSheet(true);
   for (const it of list) {
     let r = null;
-    try { r = (await findRoutesAlong(it.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal })).routes[0]; }
+    try { r = (await findRoutesAlong(it.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal, keep: it.fav.keep })).routes[0]; }
     catch (e) { if (!alive()) return; t.favMiss.push(it.fav.name); }
     if (!alive()) return;
     t.favWait.shift();
     if (r) {
-      const fav = { id: it.fav.id, name: it.fav.name, track: it.track };
+      const fav = { id: it.fav.id, name: it.fav.name, track: it.track, keep: it.fav.keep || null };
       const same = t.pool.find(u => sameWay(u, r));
       if (same) { if (!same.fav) same.fav = fav; }
       else { Object.assign(r, { favReq: true, fav }); t.pool.push(r); }
@@ -820,7 +820,7 @@ function drawRoutes(t) {
 //    찾은 단계는 기억해 두고, 새로 넣은 곳만 큰길부터 한 단계씩 내려 본다
 //  · 아래 목록의 ‘지나는 곳’ 칸: 차례·길 이름, 하나씩 빼기(×), 초기화. 경로 옵션·출발지를 바꾸면 남긴 곳들로 다시 찾는다
 //  · 지도의 번호(v5.1)를 누르면 그곳을 뺀다(×와 같음). 뺄 때는 알림에 ‘되돌리기’ — 잘못 눌렀으면 그 자리·차례 그대로 되돌린다
-const PASS_MAX = 10;
+const PASS_MAX = FOLLOW_MAX;      // 출발·도착과 함께 공개 경로 서버의 한 요청 지점 한도(10곳) 안 — v5.7 까지 10곳(9곳부터 늘 찾지 못했다)
 function canPass(t) {
   return !!(t && (t.mode || 'car') === 'car' && !t.stops.length && !t.follow && t.pool && t.routes.length && !t.loading);
 }

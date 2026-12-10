@@ -419,12 +419,13 @@ function navEvent(name, data) {
 // 그 밖에는 고른 경로 자체(route). 경유지가 있으면 없음(보통처럼 다시 찾는다)
 function keepOf(route, t) {
   const base = { idx: 0, n: 0 };
-  if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null, fav: !!(t.follow.fav || t.follow.favId) };
-  if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id, fav: true };
+  // keep: 꼭 지날 곳(v5.8) — 저장한 경로·지나는 곳을 넣은 경로에서 지도를 눌러 넣었던 곳. 되돌아갈 때 지나는 점으로 먼저 넣는다
+  if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null, fav: !!(t.follow.fav || t.follow.favId), keep: t.follow.keep || null };
+  if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id, fav: true, keep: route.fav.keep || keepOn(route.coords, route.via && route.via.pts, route.cum) };
   // 도보(v5.2): 걷는 사람이 길을 벗어나는 것은 대개 지름길·다른 길로 간 것 — 고른 경로로 되돌리지 않고 지금 자리에서 새로 찾는다
   if (t.mode === 'walk') return null;
   if (t.stops.length || !route.coords || route.coords.length < 2) return null;
-  return { ...base, kind: 'route', track: route.coords, name: '', route };
+  return { ...base, kind: 'route', track: route.coords, name: '', route, keep: route.via ? keepOn(route.coords, route.via.pts, route.cum) : null };
 }
 
 // 길을 벗어나면 다시 찾기. 되돌아갈 길(n.follow)이 있으면 그 길을 먼저:
@@ -469,7 +470,8 @@ async function reroute(at) {
         note = `가지 않은 길은 빼고 ${other}로 안내합니다`;
       }
       if (!why) {
-        try { r = await findRoutesAlong(fl.track.slice(from), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal, exclude }); }
+        // 달리는 중이라 빨리: 기록과 다르게 간 곳 고쳐 찾기는 한 번만
+        try { r = await findRoutesAlong(fl.track.slice(from), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal, exclude, keep: fl.keep, rounds: 1 }); }
         catch (e) { if (ctl.signal.aborted) throw e; why = e.message === 'track-done' ? 'done' : 'fail'; }
       }
       if (r && own && fl.route) {

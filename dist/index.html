@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v5.7">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v5.8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -884,7 +884,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '5.7';
+const APP_VERSION = '5.8';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -1440,12 +1440,18 @@ function cleanRoute(r) {
   if (pts.length < 2 || pts.some(p => !isFinite(p[0]) || !isFinite(p[1]))) return null;
   const pl = (p, c) => (p && isFinite(+p.lat) && isFinite(+p.lon) ? { name: String(p.name || '').slice(0, 80), lat: +p.lat, lon: +p.lon } : { name: '', lat: c[1], lon: c[0] });
   const memo = String(r.memo || '').trim().slice(0, 120);
+  // \uaf2d \uc9c0\ub0a0 \uacf3(v5.8): \uacbd\ub85c \ud654\uba74\uc5d0\uc11c \uc9c0\ub3c4\ub97c \ub20c\ub7ec \ub123\uc5c8\ub358 \uacf3\uc774 \uae38 \uc704 \uc5b4\ub514\uc778\uc9c0 [[\uacbd\ub3c4, \uc704\ub3c4]] \u2014 \ub530\ub77c\uac08 \ub54c \uc9c0\ub098\ub294 \uc810\uc73c\ub85c \uba3c\uc800 \ub123\ub294\ub2e4.
+  // \ub9ce\uc544\uc57c 8\uacf3(\uacf5\uac1c \uacbd\ub85c \uc11c\ubc84\uc758 \ud55c \uc694\uccad \uc9c0\uc810 \ud55c\ub3c4 10\uacf3\uc5d0\uc11c \ucd9c\ubc1c\u00b7\ub3c4\ucc29\uc744 \ube80 \uc218)
+  const keep = (Array.isArray(r.keep) ? r.keep : [])
+    .filter(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && isFinite(v)) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90)
+    .slice(0, 8).map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]);
   return {
     id: String(r.id || uid()).slice(0, 40), name: String(r.name || '').trim().slice(0, 40) || '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c', ...(memo ? { memo } : {}),
     from: pl(r.from, pts[0]), dest: pl(r.dest, pts[pts.length - 1]), track: r.track,
     len: isFinite(+r.len) && +r.len > 0 ? +r.len : Math.round(lineLen(pts)),
     roads: (Array.isArray(r.roads) ? r.roads : []).map(x => String(x).slice(0, 40)).slice(0, 8),
     mode: r.mode === 'walk' ? 'walk' : 'car', ts: +r.ts || Date.now(), n: +r.n || 0, ...(r.tripId ? { tripId: String(r.tripId).slice(0, 40) } : {}),
+    ...(keep.length ? { keep } : {}),
   };
 }
 const routeTrack = r => decodePolyline(r.track, 5);
@@ -2178,15 +2184,43 @@ function normValhalla(trip, k) {
 //  \u00b7 \ud68c\uc804\ud55c \uacf3(\uc904\uc778 \uc120\uc758 \uaf2d\uc9d3\uc810)\uc744 \uc9c0\ub098 \ub098\uac00\ub294 \uae38 \uc704 \uc57d 70 m \u2014 \uaf2d\uc9d3\uc810 \uc790\uccb4\ub294 \uad50\ucc28\ub85c\ub77c \uc606 \uae38\uc5d0 \ubd99\uc744 \uc218 \uc788\ub2e4
 //  \u00b7 \uae34 \uc9c1\uc120\uc740 \uace0\ub974\uac8c \ucc44\uc6b4\ub2e4(\uac19\uc740 \uace0\uc18d\ub3c4\ub85c\u00b7\ud070\uae38\uc744 \uc9c0\ud0a4\uac8c)
 //  \u00b7 \uc810\ub9c8\ub2e4 \uc9c4\ud589 \ubc29\ud5a5(heading)\uc744 \ubd99\uc5ec \uc911\uc559\ubd84\ub9ac\ub300\uac00 \uc788\ub294 \uae38\uc758 \ubc18\ub300 \ucc28\ub85c\uc5d0 \ubd99\uc9c0 \uc54a\uac8c
-// \uacf5\uac1c \uc11c\ubc84\uc758 \uc9c0\uc810 \uc218 \ud55c\ub3c4(\uae30\ubcf8 20) \uc548\uc5d0\uc11c \ucd9c\ubc1c\u00b7\ub3c4\ucc29\uc744 \ube7c\uace0 FOLLOW_MAX \uac1c.
-const FOLLOW_MAX = 15;
-function throughPoints(track, max = FOLLOW_MAX) {
+//  \u00b7 \uaf2d \uc9c0\ub0a0 \uacf3(\uc800\uc7a5\ud55c \uacbd\ub85c\uc5d0\uc11c \uc9c0\ub3c4\ub97c \ub20c\ub7ec \ub123\uc5c8\ub358 \uacf3)\uc740 \uba3c\uc800 \ub123\ub294\ub2e4(v5.8)
+// \uacf5\uac1c \uc11c\ubc84(FOSSGIS)\ub294 \ud55c \uc694\uccad\uc5d0 \uc9c0\uc810 10\uacf3\uae4c\uc9c0\ub2e4 \u2014 \ub118\uc73c\uba74 400 \u2018150 Exceeded max locations: 10\u2019(2026-12 \uc2e4\uc81c \uc11c\ubc84\ub85c \ud655\uc778).
+// v5.7 \uae4c\uc9c0\ub294 20\uacf3\uc73c\ub85c \uc54c\uace0 \uc9c0\ub098\ub294 \uc810\uc744 15\uacf3\uae4c\uc9c0 \ucc0d\uc5b4, \uc810\uc774 9\uacf3 \ub118\uac8c \ub098\uc624\ub294 \uae34 \uae38(\ub300\uac1c \uc218\uc2ed km)\uc740 \ub530\ub77c\uac00\ub294 \uacbd\ub85c\ub97c \ub298 \ucc3e\uc9c0 \ubabb\ud588\ub2e4.
+const VAL_MAX_LOCS = 10;
+const FOLLOW_MAX = VAL_MAX_LOCS - 2;            // \ucd9c\ubc1c\u00b7\ub3c4\ucc29\uc744 \ube7c\uace0
+// \uc810\uc758 \ubb34\uac8c: \uaf2d \uc9c0\ub0a0 \uacf3 > \ub2e4\ub974\uac8c \uac04 \uacf3(\uace0\uccd0 \ucc3e\uc744 \ub54c) > \ud68c\uc804 \ub4a4 > \uc9c1\uc120 \ucc44\uc6c0. \ud55c\ub3c4\ub97c \ub118\uc73c\uba74 \uac00\ubcbc\uc6b4 \uc810\ubd80\ud130, \uac19\uc740 \ubb34\uac8c\uba74 \uc774\uc6c3\uacfc \uac00\uae4c\uc6b4 \uc810\ubd80\ud130 \ube80\ub2e4
+const VIA_W = { must: 3, gap: 2, turn: 1, fill: 0 };
+function fitVias(list, max, total) {
+  const out = [];
+  for (const x of list.slice().sort((a, b) => a.d - b.d)) {
+    const p = out[out.length - 1];
+    if (p && x.d - p.d < 50) { if (VIA_W[x.kind] > VIA_W[p.kind]) out[out.length - 1] = x; continue; }   // 50 m \uc548\uc758 \ub450 \uc810\uc740 \ubb34\uac70\uc6b4 \uac83 \ud558\ub098
+    out.push(x);
+  }
+  while (out.length > max) {
+    const w = Math.min(...out.map(x => VIA_W[x.kind]));
+    let best = -1, bg = Infinity;
+    out.forEach((x, k) => {
+      if (VIA_W[x.kind] !== w) return;
+      const g = (k > 0 ? x.d - out[k - 1].d : x.d) + (k < out.length - 1 ? out[k + 1].d - x.d : total - x.d);
+      if (g < bg) { bg = g; best = k; }
+    });
+    out.splice(best, 1);
+  }
+  return out;
+}
+const viaAt = (track, cum, d, kind) => { const a = pointAt(track, cum, d); return { lon: a.p[0], lat: a.p[1], h: a.brg, d, kind }; };
+// must: \uaf2d \uc9c0\ub0a0 \uacf3(\uae38 \uc704 \uac70\ub9ac, m)
+function throughPoints(track, max = FOLLOW_MAX, must = []) {
   const cum = cumDist(track), total = cum[cum.length - 1];
   if (!(total >= 400)) return [];
+  const keep = must.filter(d => d > 60 && d < total - 60);
+  const room = Math.max(1, max - keep.length);
   let tol = 12, idx;
   for (;;) {
     idx = simplifyIdx(track, tol).slice(1, -1);
-    if (idx.length <= Math.round(max * 0.75) || tol > 4000) break;
+    if (idx.length <= Math.round(room * 0.75) || tol > 4000) break;
     tol *= 1.5;
   }
   const turns = [];
@@ -2195,28 +2229,26 @@ function throughPoints(track, max = FOLLOW_MAX) {
     const off = Math.min(70, (bounds[k + 1] - cum[i]) / 2);
     if (off >= 8) turns.push(cum[i] + off);
   });
-  const spacing = Math.max(2500, total / (max + 1));
+  const spacing = Math.max(2500, total / (room + 1));
   const all = [];
   let prev = 0;
   for (const d of [...turns, total]) {
     const gap = d - prev;
-    if (gap > spacing * 1.5) { const n = Math.floor(gap / spacing); for (let j = 1; j <= n; j++) all.push({ d: prev + gap * j / (n + 1), fill: true }); }
-    if (d < total) all.push({ d, fill: false });
+    if (gap > spacing * 1.5) { const n = Math.floor(gap / spacing); for (let j = 1; j <= n; j++) all.push({ d: prev + gap * j / (n + 1), kind: 'fill' }); }
+    if (d < total) all.push({ d, kind: 'turn' });
     prev = d;
   }
   let pts = all.filter(x => x.d > 150 && x.d < total - 150).sort((a, b) => a.d - b.d);
   pts = pts.filter((x, k) => k === 0 || x.d - pts[k - 1].d >= 60);
-  // \ub9ce\uc73c\uba74 \ucc44\uc6b4 \uc810\ubd80\ud130, \uadf8\ub798\ub3c4 \ub9ce\uc73c\uba74 \uc774\uc6c3\uacfc \uac00\uc7a5 \uac00\uae4c\uc6b4 \uc810\ubd80\ud130 \ube80\ub2e4
-  while (pts.length > max) {
-    const cand = pts.some(x => x.fill) ? pts.map((x, k) => [x, k]).filter(([x]) => x.fill) : pts.map((x, k) => [x, k]);
-    let best = cand[0][1], bg = Infinity;
-    for (const [, k] of cand) {
-      const g = (k > 0 ? pts[k].d - pts[k - 1].d : pts[k].d) + (k < pts.length - 1 ? pts[k + 1].d - pts[k].d : total - pts[k].d);
-      if (g < bg) { bg = g; best = k; }
-    }
-    pts.splice(best, 1);
-  }
-  return pts.map(x => { const a = pointAt(track, cum, x.d); return { lon: a.p[0], lat: a.p[1], h: a.brg, d: x.d }; });
+  return fitVias([...pts, ...keep.map(d => ({ d, kind: 'must' }))], max, total).map(x => viaAt(track, cum, x.d, x.kind));
+}
+// \uacbd\ub85c \uc704\uc5d0\uc11c \uadf8 \uc810\ub4e4(\uc9c0\ub3c4\ub97c \ub20c\ub7ec \ub123\uc740 \uc9c0\ub098\ub294 \uacf3)\uc5d0 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uacf3 [[\uacbd\ub3c4, \uc704\ub3c4]] \u2014 \uacbd\ub85c\uac00 \uadf8 \uacc1(\uc190\uac00\ub77d \uc624\ucc28 + 50 m, \uc801\uc5b4\ub3c4 400 m)\uc744 \uc9c0\ub098\ub294 \uac83\ub9cc
+function keepOn(coords, pts, cum = null) {
+  if (!coords || coords.length < 2 || !pts || !pts.length) return [];
+  const c = cum || cumDist(coords);
+  return pts.map(p => (p && isFinite(+p.lat) && isFinite(+p.lon) ? { p, q: nearestOnLine(coords, [+p.lon, +p.lat], 0, coords.length - 1, c) } : null))
+    .filter(x => x && x.q.d < Math.max(400, (+x.p.reach || 0) + 50))
+    .map(x => pointAt(coords, c, x.q.along).p.map(v => +v.toFixed(5)));
 }
 
 // \uc9c0\uc810: \ucd9c\ubc1c(\uc9c0\uae08 \uc704\uce58) \u2192 \uc9c0\ub098\ub294 \uc810\ub4e4 \u2192 \ub3c4\ucc29
@@ -2264,40 +2296,46 @@ function favRoutesFor(start, dest, mode = 'car', max = 2) {
 // a \ucd08\uac00 b \ucd08\ubcf4\ub2e4 \ud6e8\uc52c \uc624\ub798 \uac78\ub9ac\ub294\uac00(5\ubd84, \uae34 \uae38\uc740 25% \ub118\uac8c) \u2014 \uc548\ub0b4 \uc911 \uc6d0\ub798 \uacbd\ub85c\ub85c \ub418\ub3cc\uc544\uac08\uc9c0 \uacac\uc904 \ub54c
 const muchSlower = (a, b) => a > b + Math.max(300, b * 0.25);
 
-// track: \uae30\ub85d\ud55c \uae38 [[\uacbd\ub3c4, \uc704\ub3c4], \u2026], start: \uc9c0\uae08 \uc704\uce58(\ub610\ub294 \uace0\ub978 \ucd9c\ubc1c\uc9c0), dest: \ub3c4\ucc29\uc9c0, exclude: \ube7c\uace0 \ucc3e\uc744 \uae38 \uc704\uc758 \uc810(v5.4)
-async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal, exclude = null } = {}) {
+// track: \uae30\ub85d\ud55c \uae38 [[\uacbd\ub3c4, \uc704\ub3c4], \u2026], start: \uc9c0\uae08 \uc704\uce58(\ub610\ub294 \uace0\ub978 \ucd9c\ubc1c\uc9c0), dest: \ub3c4\ucc29\uc9c0, exclude: \ube7c\uace0 \ucc3e\uc744 \uae38 \uc704\uc758 \uc810(v5.4),
+// keep: \uaf2d \uc9c0\ub0a0 \uacf3 [[\uacbd\ub3c4, \uc704\ub3c4], \u2026](\uc800\uc7a5\ud55c \uacbd\ub85c\uc5d0\uc11c \uc9c0\ub3c4\ub97c \ub20c\ub7ec \ub123\uc5c8\ub358 \uacf3 \u2014 \ub0a8\uc740 \uae38 30 m \uc548\uc758 \uac83\ub9cc, v5.8),
+// rounds: \uae30\ub85d\uacfc \ub2e4\ub974\uac8c \uac04 \uacf3\uc744 \uace0\uccd0 \ub2e4\uc2dc \ucc3e\ub294 \ud69f\uc218(\uc548\ub0b4 \uc911 \ub2e4\uc2dc \ucc3e\uc744 \ub54c\ub294 \ube68\ub9ac 1\ubc88)
+async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal, exclude = null, keep = null, rounds = 2 } = {}) {
   const cum = cumDist(track);
   const near = nearestOnLine(track, [start.lon, start.lat], 0, track.length - 1, cum);
   // \uc9c0\uae08 \uc704\uce58\uc5d0\uc11c \uae30\ub85d\uc5d0 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uacf3\ubd80\ud130 \ub0a8\uc740 \uae38
   const rest = [pointAt(track, cum, near.along).p, ...track.slice(near.i + 1)];
   if (lineLen(rest) < 50) { const e = new Error('track-done'); e.status = 400; throw e; }
-  let vias = throughPoints(rest);
-  let r;
+  const rc = cumDist(rest), total = rc[rc.length - 1];
+  const must = (keep || []).map(p => nearestOnLine(rest, p, 0, rest.length - 1, rc)).filter(q => q.d < 30).map(q => q.along);
+  let vias = throughPoints(rest, FOLLOW_MAX, must);
+  let r, head = true;
   try { r = await alongRequest(start, vias, dest, mode, heading, signal, true, exclude); }
   catch (e) {
     if (signal && signal.aborted) throw e;
     if (e.status !== 400) throw e;
+    head = false;
     r = await alongRequest(start, vias, dest, mode, heading, signal, false, exclude);   // \uc9c4\ud589 \ubc29\ud5a5\uc744 \ube7c\uace0 \ud55c \ubc88 \ub354(\uc810\uc774 \uae38\uc5d0\uc11c \uc870\uae08 \ub5a8\uc5b4\uc9c4 \uacbd\uc6b0)
   }
   let cov = coverage(rest, r.coords);
-  // \uae30\ub85d\uacfc \ub2e4\ub974\uac8c \uac04 \uacf3: \uadf8 \uad6c\uac04\uc774 \uc2dc\uc791\ub418\ub294 \uacf3(\uae30\ub85d \uc704) \uc870\uae08 \ub4a4\uc5d0 \uc810\uc744 \ub354 \ub123\uc5b4 \ud55c \ubc88 \ub354 \ucc3e\ub294\ub2e4
-  if (cov.share < 0.92 && vias.length < FOLLOW_MAX) {
-    const rc = cumDist(rest);
-    const extra = cov.gaps.filter(([a, b]) => b - a >= 40).slice(0, FOLLOW_MAX - vias.length).map(([a, b]) => {
-      const d = Math.min(b, a + Math.min(80, (b - a) / 2) + 20);
-      const q = pointAt(rest, rc, d);
-      return { lon: q.p[0], lat: q.p[1], h: q.brg, d };
-    }).filter(x => x.d > 60 && x.d < rc[rc.length - 1] - 60);
-    const merged = vias.concat(extra).sort((a, b) => a.d - b.d).filter((x, k, arr) => k === 0 || x.d - arr[k - 1].d >= 50);
-    if (merged.length > vias.length) {
-      try {
-        const r2 = await alongRequest(start, merged.slice(0, FOLLOW_MAX), dest, mode, heading, signal, true, exclude);
-        const cov2 = coverage(rest, r2.coords);
-        if (cov2.share > cov.share) { r = r2; cov = cov2; vias = merged.slice(0, FOLLOW_MAX); }
-      } catch (e) { if (signal && signal.aborted) throw e; }
-    }
+  // \uae30\ub85d\uacfc \ub2e4\ub974\uac8c \uac04 \uacf3: \uadf8 \uad6c\uac04\uc774 \uc2dc\uc791\ub418\ub294 \uacf3(\uae30\ub85d \uc704) \uc870\uae08 \ub4a4\uc5d0 \uc810\uc744 \ub123\ub294\ub2e4(\uae34 \uad6c\uac04\ubd80\ud130). \uc9c0\uc810 \ud55c\ub3c4\ub97c \ub118\uc73c\uba74 \uac00\ubcbc\uc6b4 \uc810
+  // (\uc9c1\uc120 \ucc44\uc6c0 \u2192 \ud68c\uc804 \ub4a4)\uc744 \ube7c\uace0 \u2014 \uaf2d \uc9c0\ub0a0 \uacf3\uc740 \uadf8\ub300\ub85c \u2014 \ub2e4\uc2dc \ucc3e\uc544, \uae30\ub85d\uc744 \ub354 \ub9ce\uc774 \ub530\ub974\uba74 \uadf8 \uacbd\ub85c\ub85c. \ub9ce\uc544\uc57c rounds \ubc88.
+  // \ube44\uc728\uc774 \ub192\uc544\ub3c4 150 m \ub118\uac8c \ub2e4\ub974\uac8c \uac04 \uacf3\uc774 \uc788\uc73c\uba74 \uace0\uce5c\ub2e4(\uae34 \uae38\uc5d0\uc11c \uba87 km \ub3cc\uc544\uac00\ub294 \uc606\uae38\uc744 \uac74\ub108\ub6f0\uc9c0 \uc54a\uac8c). \ub2e4\ub9cc \uc9c0\uae08 \uc704\uce58\uc5d0\uc11c
+  // \uae30\ub85d\uc73c\ub85c \ub4e4\uc5b4\uac00\ub294 \uccab\uba38\ub9ac(\uae30\ub85d\uc5d0\uc11c \ub5a8\uc5b4\uc9c4 \uac70\ub9ac\uc758 \uc138 \ubc30, \uc801\uc5b4\ub3c4 300 m)\ub294 \ube7c\uace0 \u2014 \uac70\uae30\uc5d0 \uc810\uc744 \ucc0d\uc73c\uba74 \uae30\ub85d\uc758 \uccab \uc810\uae4c\uc9c0 \ub418\uc9da\uc5b4 \uac04\ub2e4
+  const lead = Math.max(300, near.d * 3);
+  const off = c => c.gaps.map(([a, b]) => (a > 0 ? [a, b] : [Math.min(b, lead), b])).filter(([a, b]) => b - a >= 40);
+  for (let k = 0; k < rounds && (cov.share < 0.95 || off(cov).some(([a, b]) => b - a >= 150)); k++) {
+    const add = off(cov).sort((x, y) => (y[1] - y[0]) - (x[1] - x[0])).slice(0, FOLLOW_MAX)
+      .map(([a, b]) => Math.min(b, a + Math.min(80, (b - a) / 2) + 20))
+      .filter(d => d > 60 && d < total - 60).map(d => viaAt(rest, rc, d, 'gap'));
+    const next = fitVias([...vias, ...add], FOLLOW_MAX, total);
+    if (next.length === vias.length && next.every((x, i) => x === vias[i])) break;
+    let r2;
+    try { r2 = await alongRequest(start, next, dest, mode, heading, signal, head, exclude); }
+    catch (e) { if (signal && signal.aborted) throw e; break; }
+    const cov2 = coverage(rest, r2.coords);
+    if (cov2.share > cov.share) { r = r2; cov = cov2; vias = next; } else break;
   }
-  r.follow = { share: cov.share, vias: vias.length, join: near.d, len: lineLen(rest) };
+  r.follow = { share: cov.share, vias: vias.length, join: near.d, len: total };
   return { engine: 'valhalla', routes: [r] };
 }
 
@@ -7122,12 +7160,12 @@ async function favRoutes(t, pts, heading, ctl) {
   if (S.screen === 'preview') renderSheet(true);
   for (const it of list) {
     let r = null;
-    try { r = (await findRoutesAlong(it.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal })).routes[0]; }
+    try { r = (await findRoutesAlong(it.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal, keep: it.fav.keep })).routes[0]; }
     catch (e) { if (!alive()) return; t.favMiss.push(it.fav.name); }
     if (!alive()) return;
     t.favWait.shift();
     if (r) {
-      const fav = { id: it.fav.id, name: it.fav.name, track: it.track };
+      const fav = { id: it.fav.id, name: it.fav.name, track: it.track, keep: it.fav.keep || null };
       const same = t.pool.find(u => sameWay(u, r));
       if (same) { if (!same.fav) same.fav = fav; }
       else { Object.assign(r, { favReq: true, fav }); t.pool.push(r); }
@@ -7196,7 +7234,7 @@ function drawRoutes(t) {
 //    \ucc3e\uc740 \ub2e8\uacc4\ub294 \uae30\uc5b5\ud574 \ub450\uace0, \uc0c8\ub85c \ub123\uc740 \uacf3\ub9cc \ud070\uae38\ubd80\ud130 \ud55c \ub2e8\uacc4\uc529 \ub0b4\ub824 \ubcf8\ub2e4
 //  \u00b7 \uc544\ub798 \ubaa9\ub85d\uc758 \u2018\uc9c0\ub098\ub294 \uacf3\u2019 \uce78: \ucc28\ub840\u00b7\uae38 \uc774\ub984, \ud558\ub098\uc529 \ube7c\uae30(\u00d7), \ucd08\uae30\ud654. \uacbd\ub85c \uc635\uc158\u00b7\ucd9c\ubc1c\uc9c0\ub97c \ubc14\uafb8\uba74 \ub0a8\uae34 \uacf3\ub4e4\ub85c \ub2e4\uc2dc \ucc3e\ub294\ub2e4
 //  \u00b7 \uc9c0\ub3c4\uc758 \ubc88\ud638(v5.1)\ub97c \ub204\ub974\uba74 \uadf8\uacf3\uc744 \ube80\ub2e4(\u00d7\uc640 \uac19\uc74c). \ube84 \ub54c\ub294 \uc54c\ub9bc\uc5d0 \u2018\ub418\ub3cc\ub9ac\uae30\u2019 \u2014 \uc798\ubabb \ub20c\ub800\uc73c\uba74 \uadf8 \uc790\ub9ac\u00b7\ucc28\ub840 \uadf8\ub300\ub85c \ub418\ub3cc\ub9b0\ub2e4
-const PASS_MAX = 10;
+const PASS_MAX = FOLLOW_MAX;      // \ucd9c\ubc1c\u00b7\ub3c4\ucc29\uacfc \ud568\uaed8 \uacf5\uac1c \uacbd\ub85c \uc11c\ubc84\uc758 \ud55c \uc694\uccad \uc9c0\uc810 \ud55c\ub3c4(10\uacf3) \uc548 \u2014 v5.7 \uae4c\uc9c0 10\uacf3(9\uacf3\ubd80\ud130 \ub298 \ucc3e\uc9c0 \ubabb\ud588\ub2e4)
 function canPass(t) {
   return !!(t && (t.mode || 'car') === 'car' && !t.stops.length && !t.follow && t.pool && t.routes.length && !t.loading);
 }
@@ -8470,12 +8508,13 @@ function navEvent(name, data) {
 // \uadf8 \ubc16\uc5d0\ub294 \uace0\ub978 \uacbd\ub85c \uc790\uccb4(route). \uacbd\uc720\uc9c0\uac00 \uc788\uc73c\uba74 \uc5c6\uc74c(\ubcf4\ud1b5\ucc98\ub7fc \ub2e4\uc2dc \ucc3e\ub294\ub2e4)
 function keepOf(route, t) {
   const base = { idx: 0, n: 0 };
-  if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null, fav: !!(t.follow.fav || t.follow.favId) };
-  if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id, fav: true };
+  // keep: \uaf2d \uc9c0\ub0a0 \uacf3(v5.8) \u2014 \uc800\uc7a5\ud55c \uacbd\ub85c\u00b7\uc9c0\ub098\ub294 \uacf3\uc744 \ub123\uc740 \uacbd\ub85c\uc5d0\uc11c \uc9c0\ub3c4\ub97c \ub20c\ub7ec \ub123\uc5c8\ub358 \uacf3. \ub418\ub3cc\uc544\uac08 \ub54c \uc9c0\ub098\ub294 \uc810\uc73c\ub85c \uba3c\uc800 \ub123\ub294\ub2e4
+  if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null, fav: !!(t.follow.fav || t.follow.favId), keep: t.follow.keep || null };
+  if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id, fav: true, keep: route.fav.keep || keepOn(route.coords, route.via && route.via.pts, route.cum) };
   // \ub3c4\ubcf4(v5.2): \uac77\ub294 \uc0ac\ub78c\uc774 \uae38\uc744 \ubc97\uc5b4\ub098\ub294 \uac83\uc740 \ub300\uac1c \uc9c0\ub984\uae38\u00b7\ub2e4\ub978 \uae38\ub85c \uac04 \uac83 \u2014 \uace0\ub978 \uacbd\ub85c\ub85c \ub418\ub3cc\ub9ac\uc9c0 \uc54a\uace0 \uc9c0\uae08 \uc790\ub9ac\uc5d0\uc11c \uc0c8\ub85c \ucc3e\ub294\ub2e4
   if (t.mode === 'walk') return null;
   if (t.stops.length || !route.coords || route.coords.length < 2) return null;
-  return { ...base, kind: 'route', track: route.coords, name: '', route };
+  return { ...base, kind: 'route', track: route.coords, name: '', route, keep: route.via ? keepOn(route.coords, route.via.pts, route.cum) : null };
 }
 
 // \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \ub2e4\uc2dc \ucc3e\uae30. \ub418\ub3cc\uc544\uac08 \uae38(n.follow)\uc774 \uc788\uc73c\uba74 \uadf8 \uae38\uc744 \uba3c\uc800:
@@ -8520,7 +8559,8 @@ async function reroute(at) {
         note = `\uac00\uc9c0 \uc54a\uc740 \uae38\uc740 \ube7c\uace0 ${other}\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4`;
       }
       if (!why) {
-        try { r = await findRoutesAlong(fl.track.slice(from), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal, exclude }); }
+        // \ub2ec\ub9ac\ub294 \uc911\uc774\ub77c \ube68\ub9ac: \uae30\ub85d\uacfc \ub2e4\ub974\uac8c \uac04 \uacf3 \uace0\uccd0 \ucc3e\uae30\ub294 \ud55c \ubc88\ub9cc
+        try { r = await findRoutesAlong(fl.track.slice(from), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal, exclude, keep: fl.keep, rounds: 1 }); }
         catch (e) { if (ctl.signal.aborted) throw e; why = e.message === 'track-done' ? 'done' : 'fail'; }
       }
       if (r && own && fl.route) {
@@ -9160,10 +9200,12 @@ function favDraft(r, { dest, from = null, pass = [], mode = 'car', tripId = null
   const roads = [...new Set([...names, ...(r.roads || []), ...along])].slice(0, 8);
   const dn = (dest.label || dest.name || '\ub3c4\ucc29\uc9c0').slice(0, 80), fn = (from && from.name) || '';
   const name = names.length ? `${dn} (${names.slice(0, 3).join('\u00b7')})` : roads.length ? `${dn} (${roads[0]})` : `${fn || '\ucd9c\ubc1c\uc9c0'} \u2192 ${dn}`;
+  // \uaf2d \uc9c0\ub0a0 \uacf3(v5.8): \ub204\ub978 \uacf3\uc774 \uae38 \uc704 \uc5b4\ub514\uc778\uc9c0 \u2014 \ub530\ub77c\uac08 \ub54c \uc9c0\ub098\ub294 \uc810\uc73c\ub85c \uba3c\uc800 \ub123\uc5b4, \uba87 km \ub3cc\uc544\uac00\ub294 \uc606\uae38\ub3c4 \uadf8\ub300\ub85c \uc9c0\ub098\uac8c
+  const keep = keepOn(r.coords, pass, r.cum).slice(0, FOLLOW_MAX);
   return {
     name: name.slice(0, 40), from: from && isFinite(+from.lat) ? { name: fn, lat: +from.lat, lon: +from.lon } : null,
     dest: { name: dn, lat: +dest.lat, lon: +dest.lon }, track: encodePolyline(trk, 5), len: Math.round(r.distance || lineLen(trk)),
-    roads, mode: mode === 'walk' ? 'walk' : 'car', ...(tripId ? { tripId } : {}),
+    roads, mode: mode === 'walk' ? 'walk' : 'car', ...(tripId ? { tripId } : {}), ...(keep.length ? { keep } : {}),
   };
 }
 // \uc800\uc7a5\ud560 \uc218 \uc788\ub294\uac00: \ucc28\ub7c9\u00b7\ub3c4\ubcf4, \uacbd\uc720\uc9c0 \uc5c6\uc74c, \ucc3e\uc740 \uacbd\ub85c\uac00 \uc788\uc74c
@@ -9202,7 +9244,7 @@ function saveRouteFav(t) {
       const gone = pushFav(fr);
       // \uc774 \uacbd\ub85c\uc5d0 \ud45c\uc2dc: \uce74\ub4dc\uc5d0 \u2018\u2605 \uc774\ub984\u2019, \uc548\ub0b4\ub97c \uc2dc\uc791\ud558\uba74 \uc4f4 \ud69f\uc218\ub97c \uc138\uace0 \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \uc774 \uae38\ub85c \ub418\ub3cc\uc544\uac00\uac8c
       if (own) Object.assign(t.follow, { favId: fr.id, fav: true, name: fr.name });
-      else { r.fav = { id: fr.id, name: fr.name, track: routeTrack(fr) }; r.tags = (r.tags || []).filter(k => k !== 'fav').concat('fav'); }
+      else { r.fav = { id: fr.id, name: fr.name, track: routeTrack(fr), keep: fr.keep || null }; r.tags = (r.tags || []).filter(k => k !== 'fav').concat('fav'); }
       if (!fr.from.name) nameOrigin(fr.from).then(() => { saveStore(); if (S.screen === 'home') { renderChips(); renderSheet(); } });
       toast(`${objOf(fr.name)} \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4. \uccab \ud654\uba74\uc5d0\uc11c \ubc14\ub85c \uace0\ub97c \uc218 \uc788\uc2b5\ub2c8\ub2e4${gone ? ` (${FROUTE_MAX}\uac1c\uac00 \ub118\uc5b4 \uac00\uc7a5 \uc624\ub798\ub41c ${objOf(gone.name)} \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4)` : ''}`, gone ? 5000 : 3600);
       renderChips();
@@ -9244,13 +9286,14 @@ function favChanged(id) {
 // \u2500\u2500 \uae30\ub85d\ud55c \uae38\ub85c \uc548\ub0b4(\uacbd\ub85c \ubbf8\ub9ac\ubcf4\uae30 \u2192 \uc548\ub0b4 \uc2dc\uc791) \u2500\u2500
 // \ub530\ub77c\uac00\ub294 \uae38\uc744 \ubd80\ub974\ub294 \ub9d0: \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c(\uacbd\ub85c \ud654\uba74\uc5d0\uc11c \uc800\uc7a5\ud55c \uae38\ub3c4)\uba74 \u2018\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\u2019, \uc8fc\ud589 \uae30\ub85d\uc774\uba74 \u2018\uae30\ub85d\ud55c \uae38\u2019
 const trackWord = f => (f && (f.fav || f.favId) ? '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c' : '\uae30\ub85d\ud55c \uae38');
-function startFollow({ track, dest, name, mode = 'car', favId = null, tripId = null, from = null }) {
+// keep: \uaf2d \uc9c0\ub0a0 \uacf3(\uc800\uc7a5\ud55c \uacbd\ub85c\uc5d0\uc11c \uc9c0\ub3c4\ub97c \ub20c\ub7ec \ub123\uc5c8\ub358 \uacf3, v5.8)
+function startFollow({ track, dest, name, mode = 'car', favId = null, tripId = null, from = null, keep = null }) {
   if (S.nav) return;
   const d = cleanPlace({ name: dest.name || '\ub3c4\ucc29\uc9c0', addr: dest.addr || '', lat: dest.lat, lon: dest.lon });
   if (!d || !track || track.length < 2) return;
   S.tripView = null;
   S.trip = { origin: null, stops: [], dest: d, mode, pref: 'fast', routes: [], sel: 0, loading: false, err: '', warn: '', pass: [],
-    follow: { track, name, favId, tripId, from, fav: !!favId } };
+    follow: { track, name, favId, tripId, from, fav: !!favId, keep: keep && keep.length ? keep : null } };
   S.pick = null; S.results = null;
   go('preview');
   computeRoutes();
@@ -9261,14 +9304,14 @@ function followTrip(t) {
   startFollow({ track: trk, dest: t.dest, name: tripTitle(t), mode: t.mode === 'walk' ? 'walk' : 'car', tripId: t.id, from: t.from });
 }
 function followFav(r) {
-  startFollow({ track: routeTrack(r), dest: r.dest, name: r.name, mode: r.mode, favId: r.id, from: r.from });
+  startFollow({ track: routeTrack(r), dest: r.dest, name: r.name, mode: r.mode, favId: r.id, from: r.from, keep: r.keep });
 }
 
 // \uacbd\ub85c \ubbf8\ub9ac\ubcf4\uae30: \uae30\ub85d\ud55c \uae38\uc744 \ub530\ub77c\uac00\ub294 \uacbd\ub85c\ub97c \ucc3e\uace0, \ube44\uad50\uc6a9\uc73c\ub85c \ubcf4\ud1b5 \uae38(\uac00\uc7a5 \ube60\ub978 \uae38)\ub3c4 \ud558\ub098
 async function computeFollow(t, pts, heading, ctl) {
   const walk = t.mode === 'walk';
   try {
-    const r = await findRoutesAlong(t.follow.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal });
+    const r = await findRoutesAlong(t.follow.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal, keep: t.follow.keep });
     if (ctl.signal.aborted || S.trip !== t) return true;
     const fr = r.routes[0];
     fr.tags = ['follow'];
