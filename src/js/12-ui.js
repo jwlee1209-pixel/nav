@@ -270,7 +270,7 @@ function renderChips() {
       h('span', { svg: ic(k, 17) }), p ? label : label + ' 등록'));
   }
   // 즐겨찾는 경로: 많이 쓴 것 4개(같으면 나중에 등록한 것 먼저)
-  for (const r of [...store.froutes].sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 4)) kids.push(h('button', { class: 'chip chip--route', type: 'button', title: `즐겨찾는 경로: ${r.from.name || '출발지'} → ${r.dest.name || '도착지'}`, onclick: () => followFav(r) }, h('span', { svg: ic('route', 16) }), r.name));
+  for (const r of [...store.froutes].sort((a, b) => (b.pri ? 1 : 0) - (a.pri ? 1 : 0) || (b.n || 0) - (a.n || 0)).slice(0, 4)) kids.push(h('button', { class: 'chip chip--route' + (r.pri ? ' chip--pri' : ''), type: 'button', title: `${r.pri ? '우선 경로' : '즐겨찾는 경로'}: ${r.from.name || '출발지'} → ${r.dest.name || '도착지'}`, onclick: () => followFav(r) }, h('span', { svg: ic('route', 16) }), r.name));
   for (const f of store.favs.slice(0, 8)) kids.push(h('button', { class: 'chip chip--fav', type: 'button', onclick: () => startTrip(f) }, h('span', { svg: ic('star', 16, true) }), f.name));
   box.replaceChildren(...kids);
 }
@@ -687,7 +687,7 @@ async function computeRoutes() {
     renderSheet(); return;
   }
   const ctl = S.routeCtl = new AbortController();
-  t.loading = true; t.err = ''; t.warn = ''; t.routes = []; t.favWait = null; t.favMiss = null;
+  t.loading = true; t.err = ''; t.warn = ''; t.routes = []; t.favWait = null; t.favMiss = null; t.priWait = null; t.priTried = null;
   MV.clearRoutes();
   renderSheet();
   S.mapMoved = false;
@@ -698,6 +698,30 @@ async function computeRoutes() {
   if (t.follow && !taxi && !t.follow.failed && await computeFollow(t, pts, heading, ctl)) return;
   if (ctl.signal.aborted || S.trip !== t) return;
   const followWarn = t.warn;
+  // 우선 경로(v5.9): 이 길(출발지 곁 → 도착지 곁)에 맞는 우선 경로가 있으면 — 경로 옵션이 기본값일 때 — 그 길을 맨 먼저 찾아
+  // 바로 보여 주고 고른다(곧바로 안내를 시작해도 된다). 보통 길(추천 3가지)은 이어서 찾아 그 아래에 둔다
+  t.priOn = !t.follow && !taxi && pts.length === 2 && t.pref === modePref(t.mode);
+  const pit = t.priOn ? favRoutesFor(pts[0], t.dest, t.mode).find(x => x.fav.pri) : null;
+  let pri = null;
+  if (pit) {
+    t.priWait = pit.fav.name; t.priTried = pit.fav.id;
+    if (S.screen === 'preview') renderSheet(true);
+    try { pri = (await findRoutesAlong(pit.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal, keep: pit.fav.keep })).routes[0] || null; }
+    catch (e) { if (ctl.signal.aborted || S.trip !== t) return; t.favMiss = [pit.fav.name]; }
+    t.priWait = null;
+    if (ctl.signal.aborted || S.trip !== t) return;
+    if (pri) {
+      Object.assign(pri, { favReq: true, fav: favRef(pit) });
+      pri.p = personalize(pri);
+      pri.tags = ['fav', 'pri'];
+      // 보통 길이 올 때까지는 이 길 하나(후보 t.pool 은 비워 둔다 — 교통을 받아 다시 정리해도 이 길이 지워지지 않게)
+      t.pool = null; t.routes = [pri]; t.sel = 0; t.userSel = false; t.info = null; t.engine = 'valhalla';
+      if (!walk) attachCams(t.routes);
+      if (S.screen === 'preview') renderSheet();
+      drawRoutes(t);
+      fitTrip(t);
+    }
+  }
   try {
     const r = await findRoutes(pts, { pref: taxi ? 'fast' : t.pref, mode: walk ? 'walk' : 'car', heading, engine: store.settings.engine, signal: ctl.signal });
     if (ctl.signal.aborted || S.trip !== t) return;
@@ -716,33 +740,47 @@ async function computeRoutes() {
       } catch (err) { if (ctl.signal.aborted) return; }
       if (S.trip !== t) return;
     }
+    // 먼저 찾은 우선 경로를 함께 — 보통 길과 사실상 같은 길이면 그 길에 ★·우선 표시만(추천 계산은 그대로)
+    if (pri) {
+      const same = all.find(u => sameWay(u, pri));
+      if (same) same.fav = pri.fav; else all = [pri, ...all];
+    }
     // 후보(t.pool)는 남겨 둔다 — 지도를 길게 눌러 넣은 곳들을 지나는 길을 더해 다시 정리한다(passRoute)
+    const keepSel = pri && t.userSel && t.routes[t.sel] === pri;     // 우선 경로를 보는 동안 손으로 골랐으면 그대로
     t.pool = all; t.routes = []; t.sel = 0; t.userSel = false;
     applyRank(t);
+    if (keepSel) t.userSel = true;
     t.warn = [followWarn, r.warn].filter(Boolean).join(' '); t.engine = r.engine;
     if (taxi) t.routes = t.routes.slice(0, 1);
     else if (!walk) attachCams(t.routes);
   } catch (e) {
     if (ctl.signal.aborted || S.trip !== t) return;
-    t.err = e.noPath ? `이 조건으로 ${walk ? '걸어서 ' : ''}갈 수 있는 길을 찾지 못했습니다. 경로 옵션을 바꾸거나 출발·도착 위치를 ${walk ? '길' : '도로'} 가까이로 옮겨 보세요.` : '경로 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.';
+    if (pri) {
+      // 보통 길은 찾지 못했어도 먼저 찾은 우선 경로로 안내할 수 있다
+      t.routes = [pri]; t.sel = 0; t.pool = null;
+      t.warn = [followWarn, e.noPath ? '이 조건으로 다른 길은 찾지 못했습니다.' : '경로 서버가 응답하지 않아 다른 길은 찾지 못했습니다.'].filter(Boolean).join(' ');
+    } else t.err = e.noPath ? `이 조건으로 ${walk ? '걸어서 ' : ''}갈 수 있는 길을 찾지 못했습니다. 경로 옵션을 바꾸거나 출발·도착 위치를 ${walk ? '길' : '도로'} 가까이로 옮겨 보세요.` : '경로 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.';
   }
   t.loading = false;
   if (S.screen === 'preview') renderSheet();
   if (t.routes.length) {
     drawRoutes(t);
-    fitTrip(t);
-    if (!t.follow && !taxi && pts.length === 2) favRoutes(t, pts, heading, ctl);
+    if (!pri || !S.mapMoved) fitTrip(t);
+    if (!t.follow && !taxi && pts.length === 2 && t.pool) favRoutes(t, pts, heading, ctl);
     if (t.pass && t.pass.length) passRoute(t);    // 남겨 둔 지나는 곳으로 다시(경로 옵션·출발지를 바꿨을 때)
   }
 }
 
 // 즐겨찾는 경로가 이 길(출발지 곁 → 도착지 곁)에 맞으면 그 길을 따라가는 경로도 찾아 목록에 넣는다(3가지 다음).
 // 보통 경로를 먼저 보여 주고 이어서 하나씩. 이미 있던 길과 같으면 그 길에 ‘★ 이름’만 붙인다
+// 목록에 넣는 즐겨찾는 경로 표시(카드의 ‘★ 이름’, 안내 중 벗어나면 이 길로 되돌아가기, 우선 경로)
+const favRef = it => ({ id: it.fav.id, name: it.fav.name, track: it.track, keep: it.fav.keep || null, pri: !!it.fav.pri });
 async function favRoutes(t, pts, heading, ctl) {
-  const list = favRoutesFor(pts[0], t.dest, t.mode);
+  // 이미 목록에 있는 것(먼저 찾은 우선 경로)과 먼저 찾다 못 찾은 우선 경로는 빼고
+  const list = favRoutesFor(pts[0], t.dest, t.mode).filter(x => x.fav.id !== t.priTried && !t.pool.some(u => u.fav && u.fav.id === x.fav.id));
   if (!list.length) return;
   const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
-  t.favWait = list.map(x => x.fav.name); t.favMiss = [];
+  t.favWait = list.map(x => x.fav.name); t.favMiss = t.favMiss || [];
   if (S.screen === 'preview') renderSheet(true);
   for (const it of list) {
     let r = null;
@@ -751,7 +789,7 @@ async function favRoutes(t, pts, heading, ctl) {
     if (!alive()) return;
     t.favWait.shift();
     if (r) {
-      const fav = { id: it.fav.id, name: it.fav.name, track: it.track, keep: it.fav.keep || null };
+      const fav = favRef(it);
       const same = t.pool.find(u => sameWay(u, r));
       if (same) { if (!same.fav) same.fav = fav; }
       else { Object.assign(r, { favReq: true, fav }); t.pool.push(r); }
@@ -769,14 +807,14 @@ function applyRank(t) {
   const walk = t.mode === 'walk';
   const cur = t.routes && t.routes[t.sel];
   const keepId = t.userSel && cur ? cur.id : null;
-  const ranked = rankRoutes(t.pool, { pref: t.pref, easyPrefer: !walk && store.settings.easyPrefer, easyMin: store.settings.easyMin });
+  const ranked = rankRoutes(t.pool, { pref: t.pref, easyPrefer: !walk && store.settings.easyPrefer, easyMin: store.settings.easyMin, pri: !!t.priOn });
   if (ranked.all) t.pool.splice(0, t.pool.length, ...ranked.all);   // 같은 길은 하나로
   t.routes = ranked.routes; t.info = ranked.info;
   let i = keepId ? t.routes.findIndex(r => r.id === keepId) : -1;
   // 손으로 고른 경로가 다시 정리하며 목록 밖으로 밀렸으면(실시간 교통으로 느려졌을 때 등) 끝에 붙여 고른 채로 둔다
   if (keepId && i < 0) {
     const r = t.pool.find(x => x.id === keepId);
-    if (r) { r.tags = [r.fav ? 'fav' : '', r.via ? 'via' : ''].filter(Boolean); t.routes.push(r); i = t.routes.length - 1; }
+    if (r) { r.tags = [r.fav ? 'fav' : '', r.via ? 'via' : '', t.priOn && r.fav && r.fav.pri ? 'pri' : ''].filter(Boolean); t.routes.push(r); i = t.routes.length - 1; }
   }
   if (i >= 0) t.sel = i; else { t.sel = 0; t.userSel = false; }
   if (walk) t.routes.forEach(x => { x.tags = (x.tags || []).filter(k => k !== 'easy'); });
@@ -989,7 +1027,7 @@ function walkLine(r) {
 }
 
 // 경로 카드 표시
-const TAG_KO = { rec: ['tag--rec', '추천'], fast: ['tag--fast', '가장 빠름'], easy: ['tag--easy', '운전 쉬움'] };
+const TAG_KO = { rec: ['tag--rec', '추천'], fast: ['tag--fast', '가장 빠름'], easy: ['tag--easy', '운전 쉬움'], pri: ['tag--pri', '우선 경로'] };
 function routeTag(r, k, t = null) {
   if (k === 'via') return r.via ? ['tag--via', `${r.via.name} 지나감`] : null;
   if (k === 'fav') return r.fav ? ['tag--fav', `★ ${r.fav.name}`] : null;
@@ -1020,13 +1058,17 @@ function previewSheet() {
   if (t.mode === 'taxi') return taxiSheet(t);
   const out = [];
   const walk = t.mode === 'walk';
-  if (t.loading) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), walk ? `도보 ${t.pref === 'fast' ? '' : prefLabel('walk', t.pref) + ' '}경로를 찾는 중…` : `${prefLabel('car', t.pref)} 경로를 찾는 중…`));
+  const findWord = () => (walk ? `도보 ${t.pref === 'fast' ? '' : prefLabel('walk', t.pref) + ' '}경로` : `${prefLabel('car', t.pref)} 경로`);
+  // 우선 경로(v5.9)를 먼저 보여 준 채 다른 길을 찾는 중이면 큰 표시 대신 목록 아래 한 줄
+  const more = t.loading && t.routes.length;
+  if (t.loading && !more) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), t.priWait ? `우선 경로 ‘${t.priWait}’${josa(t.priWait, '을/를').slice(t.priWait.length)} 먼저 찾는 중…` : `${findWord()}를 찾는 중…`));
   if (t.err) out.push(h('p', { class: 'empty', text: t.err }), h('button', { class: 'btn', type: 'button', onclick: computeRoutes, text: '다시 찾기' }));
   if (t.routes.length) {
     const ef = etaFactor();
     const info = t.info;
     // 추천 이유 한 줄
-    const line = recLine(info);
+    const top = t.routes[0].tags || [];
+    const line = recLine(info, top.includes('pri') && !top.includes('rec'));
     if (line) out.push(h('p', { class: 'recline', text: line }));
     const list = h('div', { class: 'routes', role: 'radiogroup', 'aria-label': '경로 후보' });
     t.routes.forEach((r, i) => {
@@ -1059,9 +1101,10 @@ function previewSheet() {
     out.push(list);
     // 지나는 곳 칸: 목록 바로 아래(지나는 길 카드는 목록 끝에 붙으므로 그 카드와 함께 보인다)
     if (t.pass && t.pass.length) out.push(passPanel(t));
+    if (more) out.push(h('p', { class: 'favwait', id: 'moreWait', 'aria-live': 'polite' }, h('span', { class: 'spinner spinner--sm' }), `${findWord()}도 찾는 중…`));
     // 즐겨찾는 경로를 이어서 찾는 중·찾지 못함
     if (t.favWait && t.favWait.length) out.push(h('p', { class: 'favwait', 'aria-live': 'polite' }, h('span', { class: 'spinner spinner--sm' }), `즐겨찾는 경로 ‘${t.favWait[0]}’도 찾는 중…`));
-    if (t.favMiss && t.favMiss.length && !(t.favWait && t.favWait.length)) out.push(h('p', { class: 'favwait', text: `즐겨찾는 경로 ‘${t.favMiss.join('’·‘')}’를 따라가는 길은 찾지 못했습니다.` }));
+    if (t.favMiss && t.favMiss.length && !(t.favWait && t.favWait.length)) out.push(h('p', { class: 'favwait', text: `즐겨찾는 경로 ‘${t.favMiss.join('’·‘')}’${josa(t.favMiss[t.favMiss.length - 1], '을/를').slice(t.favMiss[t.favMiss.length - 1].length)} 따라가는 길은 찾지 못했습니다.` }));
     const notes = [];
     const nRoads = Object.keys(store.roads).length;
     const fr = t.follow && t.routes.find(x => x.follow);

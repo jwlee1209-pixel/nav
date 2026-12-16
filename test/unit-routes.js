@@ -4,6 +4,7 @@
 //  · 즐겨찾는 경로(v3.0): 이 길에 맞는 것 고르기, 3가지 뒤(지나는 길보다 먼저), 이미 있던 길이면 그 길에 ‘★ 이름’
 //  · 지도를 길게 눌러 찾은 ‘지나는 길’: 3가지 뒤에 넣은 차례대로, 이미 있던 길이면 그 길에 표시
 //  · 안내 중 원래 경로로 되돌아갈지 견주기(muchSlower)
+//  · 우선 경로(v5.9): 맞는 것 가운데 먼저, 기본 경로 옵션이면 맨 위, 보통 길과 같으면 그 길을 위로, 겨루는 우선 경로, 저장 꼴
 const assert = require('assert');
 const load = require('./load');
 const F = require('./fixtures');
@@ -162,6 +163,40 @@ t('즐겨찾는 경로를 지나는 길로 또 고르면 표시 둘 다', () => 
   const f = Object.assign(R('past'), { id: 'fav-past', favReq: true, fav: { id: 'f1', name: '단골길' } });
   const r = X.rankRoutes([...base(), f, via('past', '율곡로2길', 1)], { ts: TS });
   assert.strictEqual(ids(r), 'easy:rec+easy main:fast hwy fav-past:fav+via');
+});
+
+console.log('우선 경로(v5.9)');
+t('맞는 것 가운데 우선 경로가 먼저(덜 썼어도)', () => {
+  X.store.froutes = [fav('main', { n: 1 }), fav('past', { n: 3 }), fav('row9', { n: 0, pri: true })];
+  assert.strictEqual(X.favRoutesFor(A0, G0, 'car').map(x => x.fav.name).join(), 'row9,past');
+  X.store.froutes = [fav('main', { n: 1 }), fav('past', { n: 3 })];
+  assert.strictEqual(X.favRoutesFor(A0, G0, 'car').map(x => x.fav.name).join(), 'past,main', '우선 경로가 없으면 예전처럼');
+});
+t('경로 옵션이 기본값이면(pri) 우선 경로를 맨 위로, ‘우선 경로’ 표시 — 아니면 예전처럼 3가지 뒤', () => {
+  const f = () => Object.assign(R('past'), { id: 'fav-past', favReq: true, fav: { id: 'f1', name: '단골길', pri: true } });
+  assert.strictEqual(ids(X.rankRoutes([...base(), via('row10', '돈화문로', 1), f()], { ts: TS, pri: true })), 'fav-past:fav+pri easy:rec+easy main:fast hwy via-row10-1:via');
+  assert.strictEqual(ids(X.rankRoutes([...base(), f()], { ts: TS })), 'easy:rec+easy main:fast hwy fav-past:fav', '옵션 끔');
+  const plain = Object.assign(R('past'), { id: 'fav-past', favReq: true, fav: { id: 'f1', name: '단골길' } });
+  assert.strictEqual(ids(X.rankRoutes([...base(), plain], { ts: TS, pri: true })), 'easy:rec+easy main:fast hwy fav-past:fav', '우선 경로가 아닌 즐겨찾는 경로는 그대로');
+});
+t('우선 경로가 보통 길과 같은 길이면 그 길(추천 표시 그대로)을 맨 위로', () => {
+  const p = base();
+  p[0].fav = { id: 'f2', name: '큰길로', pri: true };
+  assert.strictEqual(ids(X.rankRoutes(p, { ts: TS, pri: true })), 'main:fast+fav+pri easy:rec+easy hwy');
+});
+t('우선 경로끼리 겨루는가: 같은 이동 수단·도착지 300 m·출발지 800 m 안', () => {
+  const a = fav('main'), b = fav('past');
+  assert(X.priClash(a, b), '같은 출발·도착');
+  assert(!X.priClash(a, { ...b, mode: 'walk' }), '도보와 차량은 따로');
+  assert(!X.priClash(a, { ...b, dest: { ...b.dest, lat: b.dest.lat + 0.004 } }), '도착지 440 m 다름');
+  assert(!X.priClash(a, { ...b, from: { ...b.from, lat: b.from.lat - 0.009 } }), '출발지 1 km 다름');
+  assert(X.priClash(a, { ...b, from: { ...b.from, lat: b.from.lat - 0.006 } }), '출발지 670 m 다름');
+});
+t('저장 꼴: 우선 경로 표시는 true 일 때만 남음', () => {
+  const r = X.cleanRoute(fav('main', { pri: true }));
+  assert.strictEqual(r.pri, true);
+  assert.strictEqual('pri' in X.cleanRoute(fav('main', { pri: 'yes' })), false);
+  assert.strictEqual('pri' in X.cleanRoute(fav('main')), false);
 });
 
 console.log('길 이름');

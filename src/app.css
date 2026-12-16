@@ -547,6 +547,14 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .followbar__txt { flex: 1; min-width: 0; font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .followbar .btn { flex: none; }
 .tag--follow, .tag--fav { background: rgba(217, 130, 43, .16); color: #9A5A0C; }
+/* 우선 경로(v5.9): 같은 곳으로 길을 찾으면 맨 위에 두고 고르는 즐겨찾는 경로 */
+.tag--pri { background: #AD5A0B; color: #fff; }   /* 흰 글자 대비 4.9:1 */
+.pri-badge { display: inline-flex; align-items: center; height: 19px; padding: 0 6px; margin-right: 6px; border-radius: 5px; font-size: 11.5px; font-weight: 800; background: #AD5A0B; color: #fff; vertical-align: 2px; }
+.chip--pri { box-shadow: inset 0 0 0 1.5px #D9822B; }
+.pform__opt { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); cursor: pointer; }
+.pform__opt input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #D9822B; }
+.pform__opt b { display: block; font-size: 14.5px; }
+.pform__opt small { display: block; font-size: 12.5px; color: var(--text-3); line-height: 1.4; margin-top: 2px; }
 .rcard__follow { grid-column: 2 / 4; font-size: 12.5px; font-weight: 700; color: #9A5A0C; }
 .btn--danger-text { color: var(--danger, #C62828); }
 :root[data-mode="night"] .followbar, :root[data-mode="night"] .tag--follow, :root[data-mode="night"] .tag--fav, :root[data-mode="night"] .rcard__follow { color: #F0B565; }

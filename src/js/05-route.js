@@ -274,8 +274,12 @@ function favRoutesFor(start, dest, mode = 'car', max = 2) {
     if (len < Math.max(300, direct * 0.9)) continue;
     out.push({ fav: r, track: trk, len, join: near.d });
   }
-  return out.sort((a, b) => (b.fav.n || 0) - (a.fav.n || 0) || a.join - b.join).slice(0, max);
+  // 우선 경로(v5.9)가 먼저, 그다음 많이 쓴 것
+  return out.sort((a, b) => (b.fav.pri ? 1 : 0) - (a.fav.pri ? 1 : 0) || (b.fav.n || 0) - (a.fav.n || 0) || a.join - b.join).slice(0, max);
 }
+// 우선 경로 둘이 같은 길찾기를 두고 겨루는가: 같은 이동 수단, 도착지 300 m·출발지 800 m 안(한 길에 우선 경로는 하나)
+const priClash = (a, b) => (a.mode === 'walk') === (b.mode === 'walk')
+  && hav([+a.dest.lon, +a.dest.lat], [+b.dest.lon, +b.dest.lat]) <= FAV_R.dest && hav([+a.from.lon, +a.from.lat], [+b.from.lon, +b.from.lat]) <= FAV_R.join;
 
 // a 초가 b 초보다 훨씬 오래 걸리는가(5분, 긴 길은 25% 넘게) — 안내 중 원래 경로로 되돌아갈지 견줄 때
 const muchSlower = (a, b) => a > b + Math.max(300, b * 0.25);
@@ -645,7 +649,8 @@ function easyLimit(fastest, easyMin) {
 //  · 보여 주는 것은 3가지. 따로 찾아 넣은 길 — 즐겨찾는 경로(favReq)와 지도를 길게 눌러 찾은 ‘지나는 길’(viaReq) — 은
 //    추천·3가지 고르기에 끼지 않고 그 뒤에 붙는다(즐겨찾는 경로 먼저, 지나는 길은 넣은 차례대로, 느려도 남는다).
 //    이미 있던 길과 같으면 그 길에 ‘★ 이름’·‘○○ 지나감’만 붙는다
-function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts = Date.now() } = {}) {
+// pri: 우선 경로(v5.9)를 맨 위로 — 경로 옵션이 기본값일 때만 켠다(다른 옵션을 고르면 그 조건의 길이 먼저)
+function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts = Date.now(), pri = false } = {}) {
   const extra = r => r.viaReq || r.favReq;
   // 같은 길은 하나로: 보통은 거리·시간으로, 따로 찾아 넣은 길은 실제로 겹치는지(좌표)로 견준다
   const same = (u, r) => (extra(u) || extra(r) ? sameWay(u, r) : sameRoute(u, r));
@@ -685,6 +690,10 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
   const adds = uniq.filter(r => (r.fav || r.via) && !routes.includes(r)).sort((a, b) => seq(a) - seq(b));
   for (const r of adds) { r.tags = []; routes.push(r); }
   for (const r of routes) { if (r.fav) r.tags.push('fav'); if (r.via) r.tags.push('via'); }
+  if (pri) {
+    const k = routes.findIndex(r => r.fav && r.fav.pri);
+    if (k >= 0) { const [p] = routes.splice(k, 1); routes.unshift(p); p.tags.push('pri'); }
+  }
   return {
     routes, rec, all: uniq,
     info: {
@@ -700,13 +709,14 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
 
 // 경로 후보 위에 붙는 '왜 이 길을 추천했는지' 한 줄
 const limWord = info => (info.limit < info.easyMin ? `짧은 길 기준 ${info.limit}분` : `기준 ${info.limit}분`);
-function recLine(info) {
+// priTop: 맨 위가 우선 경로(v5.9)이고 추천 길은 그 아래일 때 — ‘이 길’ 대신 ‘우선 경로 아래 길’
+function recLine(info, priTop = false) {
   if (!info || !info.on) return '';
   if (info.why === 'easy') {
     const m = Math.max(1, Math.round(info.slowerMin));
     const cost = info.distDiff >= 300 ? `약 ${m}분 늦고 ${fmtDistStr(info.distDiff)} 더 멀지만` : `약 ${m}분 늦지만`;
     const gain = info.turnDiff > 0 ? `회전이 ${info.turnDiff}번 적고 큰길 위주라` : info.leftDiff > 0 ? `좌회전·유턴이 ${info.leftDiff}번 적어` : '큰길 위주라';
-    return `가장 빠른 길보다 ${cost} ${gain} 이 길을 추천합니다 (${limWord(info)}).`;
+    return `${priTop ? '우선 경로 아래 길은 ' : ''}가장 빠른 길보다 ${cost} ${gain} ${priTop ? '' : '이 길을 '}추천합니다 (${limWord(info)}).`;
   }
   if (info.why !== 'fast') return '';
   if (info.reject) {

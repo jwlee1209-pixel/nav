@@ -42,7 +42,7 @@ const store = {
   favs: [],              // [{id, name, addr, lat, lon, ts}]
   recents: [],           // [{name, addr, lat, lon, ts, n}]
   trips: [],             // 실제 주행 기록(모의 주행 제외) {id, ts, end, pred, act, dist, rr, arrived, mode, dest, from, roads, len}
-  froutes: [],           // 즐겨찾는 경로 [{id, name, memo, from, dest, track(polyline5), len, roads, mode, ts, n, tripId}]
+  froutes: [],           // 즐겨찾는 경로 [{id, name, memo, from, dest, track(polyline5), len, roads, mode, ts, n, tripId, keep, pri 우선 경로(v5.9)}]
   roads: {},             // 도로별·시간대별 실제 통행 속도 학습 {'도로명|시간대': {r, n, t}}
   view: null,            // 마지막 지도 위치 {c:[lon,lat], z}
   scache: [],            // 검색 결과 캐시 [[key, ts, results]]
@@ -170,6 +170,7 @@ function cleanRoute(r) {
     roads: (Array.isArray(r.roads) ? r.roads : []).map(x => String(x).slice(0, 40)).slice(0, 8),
     mode: r.mode === 'walk' ? 'walk' : 'car', ts: +r.ts || Date.now(), n: +r.n || 0, ...(r.tripId ? { tripId: String(r.tripId).slice(0, 40) } : {}),
     ...(keep.length ? { keep } : {}),
+    ...(r.pri === true ? { pri: true } : {}),
   };
 }
 const routeTrack = r => decodePolyline(r.track, 5);

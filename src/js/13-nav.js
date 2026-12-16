@@ -752,7 +752,8 @@ function importFile() {
 // 내 장소 관리
 // ── 현재 위치 저장 · 내 장소 이름과 메모 ──
 // 이름·메모 입력 창(현재 위치 저장과 고치기에 같이 쓴다). 열린 동안 info()·setName()·enable() 로 내용을 바꾼다
-function placeForm({ title, name = '', memo = '', kinds = null, okText = '저장', onSave, onDelete = null, namePh = '이름(예: 주차한 곳, 우리 아파트)', memoPh = '메모(선택) — 예: 지하 2층 B-37' }) {
+// opt: 켜고 끄는 칸 하나 { id, label, hint, on } — 저장할 때 onSave 의 opt 로(즐겨찾는 경로의 ‘우선 경로’, v5.9)
+function placeForm({ title, name = '', memo = '', kinds = null, okText = '저장', onSave, onDelete = null, namePh = '이름(예: 주차한 곳, 우리 아파트)', memoPh = '메모(선택) — 예: 지하 2층 B-37', opt = null }) {
   const box = $('#dialog');
   let typed = false, kind = kinds ? kinds[0][0] : null, closed = false;
   const close = () => { closed = true; box.hidden = true; box.replaceChildren(); };
@@ -761,12 +762,15 @@ function placeForm({ title, name = '', memo = '', kinds = null, okText = '저장
   const memoIn = h('input', { class: 'field field--wide', id: 'pfMemo', maxlength: '120', value: memo, placeholder: memoPh, 'aria-label': '메모', enterkeyhint: 'done',
     onkeydown: e => { if (e.key === 'Enter') save(); } });
   const infoEl = h('div', { class: 'pform__info', id: 'pfInfo', 'aria-live': 'polite' });
+  const optIn = opt ? h('input', { type: 'checkbox', id: opt.id || 'pfOpt', checked: !!opt.on }) : null;
+  if (optIn) optIn.checked = !!opt.on;
   const ok = h('button', { class: 'btn btn--primary', type: 'button', id: 'pfSave', text: okText, onclick: () => save() });
-  const save = () => { if (ok.disabled) return; const r = onSave({ name: nameIn.value.trim(), memo: memoIn.value.trim(), kind }); if (r !== false) close(); };
+  const save = () => { if (ok.disabled) return; const r = onSave({ name: nameIn.value.trim(), memo: memoIn.value.trim(), kind, opt: optIn ? optIn.checked : null }); if (r !== false) close(); };
   box.replaceChildren(h('div', { class: 'dialog__box pform', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('h2', { text: title }), infoEl,
     kinds ? seg(kinds, kind, k => { kind = k; }, '저장할 곳') : null,
     nameIn, memoIn,
+    optIn ? h('label', { class: 'pform__opt', for: optIn.id }, optIn, h('span', null, h('b', { text: opt.label }), opt.hint ? h('small', { text: opt.hint }) : null)) : null,
     h('div', { class: 'dialog__btns' },
       onDelete ? h('button', { class: 'btn btn--ghost btn--danger-text', type: 'button', id: 'pfDel', text: '지우기', style: 'margin-right:auto', onclick: () => { close(); onDelete(); } }) : null,
       h('button', { class: 'btn', type: 'button', text: '취소', onclick: close }), ok)));

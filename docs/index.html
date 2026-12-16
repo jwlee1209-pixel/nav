@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v5.8">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v5.9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -576,6 +576,14 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .followbar__txt { flex: 1; min-width: 0; font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .followbar .btn { flex: none; }
 .tag--follow, .tag--fav { background: rgba(217, 130, 43, .16); color: #9A5A0C; }
+/* \c6b0 \c120  \acbd \b85c (v5.9): \ac19 \c740  \acf3 \c73c \b85c  \ae38 \c744  \cc3e \c73c \ba74  \b9e8  \c704 \c5d0  \b450 \ace0  \ace0 \b974 \b294  \c990 \aca8 \cc3e \b294  \acbd \b85c  */
+.tag--pri { background: #AD5A0B; color: #fff; }   /* \d770  \ae00 \c790  \b300 \be44  4.9:1 */
+.pri-badge { display: inline-flex; align-items: center; height: 19px; padding: 0 6px; margin-right: 6px; border-radius: 5px; font-size: 11.5px; font-weight: 800; background: #AD5A0B; color: #fff; vertical-align: 2px; }
+.chip--pri { box-shadow: inset 0 0 0 1.5px #D9822B; }
+.pform__opt { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); cursor: pointer; }
+.pform__opt input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #D9822B; }
+.pform__opt b { display: block; font-size: 14.5px; }
+.pform__opt small { display: block; font-size: 12.5px; color: var(--text-3); line-height: 1.4; margin-top: 2px; }
 .rcard__follow { grid-column: 2 / 4; font-size: 12.5px; font-weight: 700; color: #9A5A0C; }
 .btn--danger-text { color: var(--danger, #C62828); }
 :root[data-mode="night"] .followbar, :root[data-mode="night"] .tag--follow, :root[data-mode="night"] .tag--fav, :root[data-mode="night"] .rcard__follow { color: #F0B565; }
@@ -884,7 +892,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '5.8';
+const APP_VERSION = '5.9';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -1324,7 +1332,7 @@ const store = {
   favs: [],              // [{id, name, addr, lat, lon, ts}]
   recents: [],           // [{name, addr, lat, lon, ts, n}]
   trips: [],             // \uc2e4\uc81c \uc8fc\ud589 \uae30\ub85d(\ubaa8\uc758 \uc8fc\ud589 \uc81c\uc678) {id, ts, end, pred, act, dist, rr, arrived, mode, dest, from, roads, len}
-  froutes: [],           // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c [{id, name, memo, from, dest, track(polyline5), len, roads, mode, ts, n, tripId}]
+  froutes: [],           // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c [{id, name, memo, from, dest, track(polyline5), len, roads, mode, ts, n, tripId, keep, pri \uc6b0\uc120 \uacbd\ub85c(v5.9)}]
   roads: {},             // \ub3c4\ub85c\ubcc4\u00b7\uc2dc\uac04\ub300\ubcc4 \uc2e4\uc81c \ud1b5\ud589 \uc18d\ub3c4 \ud559\uc2b5 {'\ub3c4\ub85c\uba85|\uc2dc\uac04\ub300': {r, n, t}}
   view: null,            // \ub9c8\uc9c0\ub9c9 \uc9c0\ub3c4 \uc704\uce58 {c:[lon,lat], z}
   scache: [],            // \uac80\uc0c9 \uacb0\uacfc \uce90\uc2dc [[key, ts, results]]
@@ -1452,6 +1460,7 @@ function cleanRoute(r) {
     roads: (Array.isArray(r.roads) ? r.roads : []).map(x => String(x).slice(0, 40)).slice(0, 8),
     mode: r.mode === 'walk' ? 'walk' : 'car', ts: +r.ts || Date.now(), n: +r.n || 0, ...(r.tripId ? { tripId: String(r.tripId).slice(0, 40) } : {}),
     ...(keep.length ? { keep } : {}),
+    ...(r.pri === true ? { pri: true } : {}),
   };
 }
 const routeTrack = r => decodePolyline(r.track, 5);
@@ -2290,8 +2299,12 @@ function favRoutesFor(start, dest, mode = 'car', max = 2) {
     if (len < Math.max(300, direct * 0.9)) continue;
     out.push({ fav: r, track: trk, len, join: near.d });
   }
-  return out.sort((a, b) => (b.fav.n || 0) - (a.fav.n || 0) || a.join - b.join).slice(0, max);
+  // \uc6b0\uc120 \uacbd\ub85c(v5.9)\uac00 \uba3c\uc800, \uadf8\ub2e4\uc74c \ub9ce\uc774 \uc4f4 \uac83
+  return out.sort((a, b) => (b.fav.pri ? 1 : 0) - (a.fav.pri ? 1 : 0) || (b.fav.n || 0) - (a.fav.n || 0) || a.join - b.join).slice(0, max);
 }
+// \uc6b0\uc120 \uacbd\ub85c \ub458\uc774 \uac19\uc740 \uae38\ucc3e\uae30\ub97c \ub450\uace0 \uaca8\ub8e8\ub294\uac00: \uac19\uc740 \uc774\ub3d9 \uc218\ub2e8, \ub3c4\ucc29\uc9c0 300 m\u00b7\ucd9c\ubc1c\uc9c0 800 m \uc548(\ud55c \uae38\uc5d0 \uc6b0\uc120 \uacbd\ub85c\ub294 \ud558\ub098)
+const priClash = (a, b) => (a.mode === 'walk') === (b.mode === 'walk')
+  && hav([+a.dest.lon, +a.dest.lat], [+b.dest.lon, +b.dest.lat]) <= FAV_R.dest && hav([+a.from.lon, +a.from.lat], [+b.from.lon, +b.from.lat]) <= FAV_R.join;
 
 // a \ucd08\uac00 b \ucd08\ubcf4\ub2e4 \ud6e8\uc52c \uc624\ub798 \uac78\ub9ac\ub294\uac00(5\ubd84, \uae34 \uae38\uc740 25% \ub118\uac8c) \u2014 \uc548\ub0b4 \uc911 \uc6d0\ub798 \uacbd\ub85c\ub85c \ub418\ub3cc\uc544\uac08\uc9c0 \uacac\uc904 \ub54c
 const muchSlower = (a, b) => a > b + Math.max(300, b * 0.25);
@@ -2661,7 +2674,8 @@ function easyLimit(fastest, easyMin) {
 //  \u00b7 \ubcf4\uc5ec \uc8fc\ub294 \uac83\uc740 3\uac00\uc9c0. \ub530\ub85c \ucc3e\uc544 \ub123\uc740 \uae38 \u2014 \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c(favReq)\uc640 \uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \ucc3e\uc740 \u2018\uc9c0\ub098\ub294 \uae38\u2019(viaReq) \u2014 \uc740
 //    \ucd94\ucc9c\u00b73\uac00\uc9c0 \uace0\ub974\uae30\uc5d0 \ub07c\uc9c0 \uc54a\uace0 \uadf8 \ub4a4\uc5d0 \ubd99\ub294\ub2e4(\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \uba3c\uc800, \uc9c0\ub098\ub294 \uae38\uc740 \ub123\uc740 \ucc28\ub840\ub300\ub85c, \ub290\ub824\ub3c4 \ub0a8\ub294\ub2e4).
 //    \uc774\ubbf8 \uc788\ub358 \uae38\uacfc \uac19\uc73c\uba74 \uadf8 \uae38\uc5d0 \u2018\u2605 \uc774\ub984\u2019\u00b7\u2018\u25cb\u25cb \uc9c0\ub098\uac10\u2019\ub9cc \ubd99\ub294\ub2e4
-function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts = Date.now() } = {}) {
+// pri: \uc6b0\uc120 \uacbd\ub85c(v5.9)\ub97c \ub9e8 \uc704\ub85c \u2014 \uacbd\ub85c \uc635\uc158\uc774 \uae30\ubcf8\uac12\uc77c \ub54c\ub9cc \ucf20\ub2e4(\ub2e4\ub978 \uc635\uc158\uc744 \uace0\ub974\uba74 \uadf8 \uc870\uac74\uc758 \uae38\uc774 \uba3c\uc800)
+function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts = Date.now(), pri = false } = {}) {
   const extra = r => r.viaReq || r.favReq;
   // \uac19\uc740 \uae38\uc740 \ud558\ub098\ub85c: \ubcf4\ud1b5\uc740 \uac70\ub9ac\u00b7\uc2dc\uac04\uc73c\ub85c, \ub530\ub85c \ucc3e\uc544 \ub123\uc740 \uae38\uc740 \uc2e4\uc81c\ub85c \uacb9\uce58\ub294\uc9c0(\uc88c\ud45c)\ub85c \uacac\uc900\ub2e4
   const same = (u, r) => (extra(u) || extra(r) ? sameWay(u, r) : sameRoute(u, r));
@@ -2701,6 +2715,10 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
   const adds = uniq.filter(r => (r.fav || r.via) && !routes.includes(r)).sort((a, b) => seq(a) - seq(b));
   for (const r of adds) { r.tags = []; routes.push(r); }
   for (const r of routes) { if (r.fav) r.tags.push('fav'); if (r.via) r.tags.push('via'); }
+  if (pri) {
+    const k = routes.findIndex(r => r.fav && r.fav.pri);
+    if (k >= 0) { const [p] = routes.splice(k, 1); routes.unshift(p); p.tags.push('pri'); }
+  }
   return {
     routes, rec, all: uniq,
     info: {
@@ -2716,13 +2734,14 @@ function rankRoutes(list, { pref = 'fast', easyPrefer = true, easyMin = 10, ts =
 
 // \uacbd\ub85c \ud6c4\ubcf4 \uc704\uc5d0 \ubd99\ub294 '\uc65c \uc774 \uae38\uc744 \ucd94\ucc9c\ud588\ub294\uc9c0' \ud55c \uc904
 const limWord = info => (info.limit < info.easyMin ? `\uc9e7\uc740 \uae38 \uae30\uc900 ${info.limit}\ubd84` : `\uae30\uc900 ${info.limit}\ubd84`);
-function recLine(info) {
+// priTop: \ub9e8 \uc704\uac00 \uc6b0\uc120 \uacbd\ub85c(v5.9)\uc774\uace0 \ucd94\ucc9c \uae38\uc740 \uadf8 \uc544\ub798\uc77c \ub54c \u2014 \u2018\uc774 \uae38\u2019 \ub300\uc2e0 \u2018\uc6b0\uc120 \uacbd\ub85c \uc544\ub798 \uae38\u2019
+function recLine(info, priTop = false) {
   if (!info || !info.on) return '';
   if (info.why === 'easy') {
     const m = Math.max(1, Math.round(info.slowerMin));
     const cost = info.distDiff >= 300 ? `\uc57d ${m}\ubd84 \ub2a6\uace0 ${fmtDistStr(info.distDiff)} \ub354 \uba40\uc9c0\ub9cc` : `\uc57d ${m}\ubd84 \ub2a6\uc9c0\ub9cc`;
     const gain = info.turnDiff > 0 ? `\ud68c\uc804\uc774 ${info.turnDiff}\ubc88 \uc801\uace0 \ud070\uae38 \uc704\uc8fc\ub77c` : info.leftDiff > 0 ? `\uc88c\ud68c\uc804\u00b7\uc720\ud134\uc774 ${info.leftDiff}\ubc88 \uc801\uc5b4` : '\ud070\uae38 \uc704\uc8fc\ub77c';
-    return `\uac00\uc7a5 \ube60\ub978 \uae38\ubcf4\ub2e4 ${cost} ${gain} \uc774 \uae38\uc744 \ucd94\ucc9c\ud569\ub2c8\ub2e4 (${limWord(info)}).`;
+    return `${priTop ? '\uc6b0\uc120 \uacbd\ub85c \uc544\ub798 \uae38\uc740 ' : ''}\uac00\uc7a5 \ube60\ub978 \uae38\ubcf4\ub2e4 ${cost} ${gain} ${priTop ? '' : '\uc774 \uae38\uc744 '}\ucd94\ucc9c\ud569\ub2c8\ub2e4 (${limWord(info)}).`;
   }
   if (info.why !== 'fast') return '';
   if (info.reject) {
@@ -6684,7 +6703,7 @@ function renderChips() {
       h('span', { svg: ic(k, 17) }), p ? label : label + ' \ub4f1\ub85d'));
   }
   // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c: \ub9ce\uc774 \uc4f4 \uac83 4\uac1c(\uac19\uc73c\uba74 \ub098\uc911\uc5d0 \ub4f1\ub85d\ud55c \uac83 \uba3c\uc800)
-  for (const r of [...store.froutes].sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 4)) kids.push(h('button', { class: 'chip chip--route', type: 'button', title: `\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c: ${r.from.name || '\ucd9c\ubc1c\uc9c0'} \u2192 ${r.dest.name || '\ub3c4\ucc29\uc9c0'}`, onclick: () => followFav(r) }, h('span', { svg: ic('route', 16) }), r.name));
+  for (const r of [...store.froutes].sort((a, b) => (b.pri ? 1 : 0) - (a.pri ? 1 : 0) || (b.n || 0) - (a.n || 0)).slice(0, 4)) kids.push(h('button', { class: 'chip chip--route' + (r.pri ? ' chip--pri' : ''), type: 'button', title: `${r.pri ? '\uc6b0\uc120 \uacbd\ub85c' : '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c'}: ${r.from.name || '\ucd9c\ubc1c\uc9c0'} \u2192 ${r.dest.name || '\ub3c4\ucc29\uc9c0'}`, onclick: () => followFav(r) }, h('span', { svg: ic('route', 16) }), r.name));
   for (const f of store.favs.slice(0, 8)) kids.push(h('button', { class: 'chip chip--fav', type: 'button', onclick: () => startTrip(f) }, h('span', { svg: ic('star', 16, true) }), f.name));
   box.replaceChildren(...kids);
 }
@@ -7101,7 +7120,7 @@ async function computeRoutes() {
     renderSheet(); return;
   }
   const ctl = S.routeCtl = new AbortController();
-  t.loading = true; t.err = ''; t.warn = ''; t.routes = []; t.favWait = null; t.favMiss = null;
+  t.loading = true; t.err = ''; t.warn = ''; t.routes = []; t.favWait = null; t.favMiss = null; t.priWait = null; t.priTried = null;
   MV.clearRoutes();
   renderSheet();
   S.mapMoved = false;
@@ -7112,6 +7131,30 @@ async function computeRoutes() {
   if (t.follow && !taxi && !t.follow.failed && await computeFollow(t, pts, heading, ctl)) return;
   if (ctl.signal.aborted || S.trip !== t) return;
   const followWarn = t.warn;
+  // \uc6b0\uc120 \uacbd\ub85c(v5.9): \uc774 \uae38(\ucd9c\ubc1c\uc9c0 \uacc1 \u2192 \ub3c4\ucc29\uc9c0 \uacc1)\uc5d0 \ub9de\ub294 \uc6b0\uc120 \uacbd\ub85c\uac00 \uc788\uc73c\uba74 \u2014 \uacbd\ub85c \uc635\uc158\uc774 \uae30\ubcf8\uac12\uc77c \ub54c \u2014 \uadf8 \uae38\uc744 \ub9e8 \uba3c\uc800 \ucc3e\uc544
+  // \ubc14\ub85c \ubcf4\uc5ec \uc8fc\uace0 \uace0\ub978\ub2e4(\uace7\ubc14\ub85c \uc548\ub0b4\ub97c \uc2dc\uc791\ud574\ub3c4 \ub41c\ub2e4). \ubcf4\ud1b5 \uae38(\ucd94\ucc9c 3\uac00\uc9c0)\uc740 \uc774\uc5b4\uc11c \ucc3e\uc544 \uadf8 \uc544\ub798\uc5d0 \ub454\ub2e4
+  t.priOn = !t.follow && !taxi && pts.length === 2 && t.pref === modePref(t.mode);
+  const pit = t.priOn ? favRoutesFor(pts[0], t.dest, t.mode).find(x => x.fav.pri) : null;
+  let pri = null;
+  if (pit) {
+    t.priWait = pit.fav.name; t.priTried = pit.fav.id;
+    if (S.screen === 'preview') renderSheet(true);
+    try { pri = (await findRoutesAlong(pit.track, { start: pts[0], dest: t.dest, mode: t.mode, heading, signal: ctl.signal, keep: pit.fav.keep })).routes[0] || null; }
+    catch (e) { if (ctl.signal.aborted || S.trip !== t) return; t.favMiss = [pit.fav.name]; }
+    t.priWait = null;
+    if (ctl.signal.aborted || S.trip !== t) return;
+    if (pri) {
+      Object.assign(pri, { favReq: true, fav: favRef(pit) });
+      pri.p = personalize(pri);
+      pri.tags = ['fav', 'pri'];
+      // \ubcf4\ud1b5 \uae38\uc774 \uc62c \ub54c\uae4c\uc9c0\ub294 \uc774 \uae38 \ud558\ub098(\ud6c4\ubcf4 t.pool \uc740 \ube44\uc6cc \ub454\ub2e4 \u2014 \uad50\ud1b5\uc744 \ubc1b\uc544 \ub2e4\uc2dc \uc815\ub9ac\ud574\ub3c4 \uc774 \uae38\uc774 \uc9c0\uc6cc\uc9c0\uc9c0 \uc54a\uac8c)
+      t.pool = null; t.routes = [pri]; t.sel = 0; t.userSel = false; t.info = null; t.engine = 'valhalla';
+      if (!walk) attachCams(t.routes);
+      if (S.screen === 'preview') renderSheet();
+      drawRoutes(t);
+      fitTrip(t);
+    }
+  }
   try {
     const r = await findRoutes(pts, { pref: taxi ? 'fast' : t.pref, mode: walk ? 'walk' : 'car', heading, engine: store.settings.engine, signal: ctl.signal });
     if (ctl.signal.aborted || S.trip !== t) return;
@@ -7130,33 +7173,47 @@ async function computeRoutes() {
       } catch (err) { if (ctl.signal.aborted) return; }
       if (S.trip !== t) return;
     }
+    // \uba3c\uc800 \ucc3e\uc740 \uc6b0\uc120 \uacbd\ub85c\ub97c \ud568\uaed8 \u2014 \ubcf4\ud1b5 \uae38\uacfc \uc0ac\uc2e4\uc0c1 \uac19\uc740 \uae38\uc774\uba74 \uadf8 \uae38\uc5d0 \u2605\u00b7\uc6b0\uc120 \ud45c\uc2dc\ub9cc(\ucd94\ucc9c \uacc4\uc0b0\uc740 \uadf8\ub300\ub85c)
+    if (pri) {
+      const same = all.find(u => sameWay(u, pri));
+      if (same) same.fav = pri.fav; else all = [pri, ...all];
+    }
     // \ud6c4\ubcf4(t.pool)\ub294 \ub0a8\uaca8 \ub454\ub2e4 \u2014 \uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \ub123\uc740 \uacf3\ub4e4\uc744 \uc9c0\ub098\ub294 \uae38\uc744 \ub354\ud574 \ub2e4\uc2dc \uc815\ub9ac\ud55c\ub2e4(passRoute)
+    const keepSel = pri && t.userSel && t.routes[t.sel] === pri;     // \uc6b0\uc120 \uacbd\ub85c\ub97c \ubcf4\ub294 \ub3d9\uc548 \uc190\uc73c\ub85c \uace8\ub790\uc73c\uba74 \uadf8\ub300\ub85c
     t.pool = all; t.routes = []; t.sel = 0; t.userSel = false;
     applyRank(t);
+    if (keepSel) t.userSel = true;
     t.warn = [followWarn, r.warn].filter(Boolean).join(' '); t.engine = r.engine;
     if (taxi) t.routes = t.routes.slice(0, 1);
     else if (!walk) attachCams(t.routes);
   } catch (e) {
     if (ctl.signal.aborted || S.trip !== t) return;
-    t.err = e.noPath ? `\uc774 \uc870\uac74\uc73c\ub85c ${walk ? '\uac78\uc5b4\uc11c ' : ''}\uac08 \uc218 \uc788\ub294 \uae38\uc744 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uacbd\ub85c \uc635\uc158\uc744 \ubc14\uafb8\uac70\ub098 \ucd9c\ubc1c\u00b7\ub3c4\ucc29 \uc704\uce58\ub97c ${walk ? '\uae38' : '\ub3c4\ub85c'} \uac00\uae4c\uc774\ub85c \uc62e\uaca8 \ubcf4\uc138\uc694.` : '\uacbd\ub85c \uc11c\ubc84\uc5d0 \uc5f0\uacb0\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc778\ud130\ub137 \uc5f0\uacb0\uc744 \ud655\uc778\ud55c \ub4a4 \ub2e4\uc2dc \uc2dc\ub3c4\ud558\uc138\uc694.';
+    if (pri) {
+      // \ubcf4\ud1b5 \uae38\uc740 \ucc3e\uc9c0 \ubabb\ud588\uc5b4\ub3c4 \uba3c\uc800 \ucc3e\uc740 \uc6b0\uc120 \uacbd\ub85c\ub85c \uc548\ub0b4\ud560 \uc218 \uc788\ub2e4
+      t.routes = [pri]; t.sel = 0; t.pool = null;
+      t.warn = [followWarn, e.noPath ? '\uc774 \uc870\uac74\uc73c\ub85c \ub2e4\ub978 \uae38\uc740 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.' : '\uacbd\ub85c \uc11c\ubc84\uac00 \uc751\ub2f5\ud558\uc9c0 \uc54a\uc544 \ub2e4\ub978 \uae38\uc740 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.'].filter(Boolean).join(' ');
+    } else t.err = e.noPath ? `\uc774 \uc870\uac74\uc73c\ub85c ${walk ? '\uac78\uc5b4\uc11c ' : ''}\uac08 \uc218 \uc788\ub294 \uae38\uc744 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uacbd\ub85c \uc635\uc158\uc744 \ubc14\uafb8\uac70\ub098 \ucd9c\ubc1c\u00b7\ub3c4\ucc29 \uc704\uce58\ub97c ${walk ? '\uae38' : '\ub3c4\ub85c'} \uac00\uae4c\uc774\ub85c \uc62e\uaca8 \ubcf4\uc138\uc694.` : '\uacbd\ub85c \uc11c\ubc84\uc5d0 \uc5f0\uacb0\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc778\ud130\ub137 \uc5f0\uacb0\uc744 \ud655\uc778\ud55c \ub4a4 \ub2e4\uc2dc \uc2dc\ub3c4\ud558\uc138\uc694.';
   }
   t.loading = false;
   if (S.screen === 'preview') renderSheet();
   if (t.routes.length) {
     drawRoutes(t);
-    fitTrip(t);
-    if (!t.follow && !taxi && pts.length === 2) favRoutes(t, pts, heading, ctl);
+    if (!pri || !S.mapMoved) fitTrip(t);
+    if (!t.follow && !taxi && pts.length === 2 && t.pool) favRoutes(t, pts, heading, ctl);
     if (t.pass && t.pass.length) passRoute(t);    // \ub0a8\uaca8 \ub454 \uc9c0\ub098\ub294 \uacf3\uc73c\ub85c \ub2e4\uc2dc(\uacbd\ub85c \uc635\uc158\u00b7\ucd9c\ubc1c\uc9c0\ub97c \ubc14\uafe8\uc744 \ub54c)
   }
 }
 
 // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\uac00 \uc774 \uae38(\ucd9c\ubc1c\uc9c0 \uacc1 \u2192 \ub3c4\ucc29\uc9c0 \uacc1)\uc5d0 \ub9de\uc73c\uba74 \uadf8 \uae38\uc744 \ub530\ub77c\uac00\ub294 \uacbd\ub85c\ub3c4 \ucc3e\uc544 \ubaa9\ub85d\uc5d0 \ub123\ub294\ub2e4(3\uac00\uc9c0 \ub2e4\uc74c).
 // \ubcf4\ud1b5 \uacbd\ub85c\ub97c \uba3c\uc800 \ubcf4\uc5ec \uc8fc\uace0 \uc774\uc5b4\uc11c \ud558\ub098\uc529. \uc774\ubbf8 \uc788\ub358 \uae38\uacfc \uac19\uc73c\uba74 \uadf8 \uae38\uc5d0 \u2018\u2605 \uc774\ub984\u2019\ub9cc \ubd99\uc778\ub2e4
+// \ubaa9\ub85d\uc5d0 \ub123\ub294 \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \ud45c\uc2dc(\uce74\ub4dc\uc758 \u2018\u2605 \uc774\ub984\u2019, \uc548\ub0b4 \uc911 \ubc97\uc5b4\ub098\uba74 \uc774 \uae38\ub85c \ub418\ub3cc\uc544\uac00\uae30, \uc6b0\uc120 \uacbd\ub85c)
+const favRef = it => ({ id: it.fav.id, name: it.fav.name, track: it.track, keep: it.fav.keep || null, pri: !!it.fav.pri });
 async function favRoutes(t, pts, heading, ctl) {
-  const list = favRoutesFor(pts[0], t.dest, t.mode);
+  // \uc774\ubbf8 \ubaa9\ub85d\uc5d0 \uc788\ub294 \uac83(\uba3c\uc800 \ucc3e\uc740 \uc6b0\uc120 \uacbd\ub85c)\uacfc \uba3c\uc800 \ucc3e\ub2e4 \ubabb \ucc3e\uc740 \uc6b0\uc120 \uacbd\ub85c\ub294 \ube7c\uace0
+  const list = favRoutesFor(pts[0], t.dest, t.mode).filter(x => x.fav.id !== t.priTried && !t.pool.some(u => u.fav && u.fav.id === x.fav.id));
   if (!list.length) return;
   const alive = () => !ctl.signal.aborted && S.trip === t && !S.nav;
-  t.favWait = list.map(x => x.fav.name); t.favMiss = [];
+  t.favWait = list.map(x => x.fav.name); t.favMiss = t.favMiss || [];
   if (S.screen === 'preview') renderSheet(true);
   for (const it of list) {
     let r = null;
@@ -7165,7 +7222,7 @@ async function favRoutes(t, pts, heading, ctl) {
     if (!alive()) return;
     t.favWait.shift();
     if (r) {
-      const fav = { id: it.fav.id, name: it.fav.name, track: it.track, keep: it.fav.keep || null };
+      const fav = favRef(it);
       const same = t.pool.find(u => sameWay(u, r));
       if (same) { if (!same.fav) same.fav = fav; }
       else { Object.assign(r, { favReq: true, fav }); t.pool.push(r); }
@@ -7183,14 +7240,14 @@ function applyRank(t) {
   const walk = t.mode === 'walk';
   const cur = t.routes && t.routes[t.sel];
   const keepId = t.userSel && cur ? cur.id : null;
-  const ranked = rankRoutes(t.pool, { pref: t.pref, easyPrefer: !walk && store.settings.easyPrefer, easyMin: store.settings.easyMin });
+  const ranked = rankRoutes(t.pool, { pref: t.pref, easyPrefer: !walk && store.settings.easyPrefer, easyMin: store.settings.easyMin, pri: !!t.priOn });
   if (ranked.all) t.pool.splice(0, t.pool.length, ...ranked.all);   // \uac19\uc740 \uae38\uc740 \ud558\ub098\ub85c
   t.routes = ranked.routes; t.info = ranked.info;
   let i = keepId ? t.routes.findIndex(r => r.id === keepId) : -1;
   // \uc190\uc73c\ub85c \uace0\ub978 \uacbd\ub85c\uac00 \ub2e4\uc2dc \uc815\ub9ac\ud558\uba70 \ubaa9\ub85d \ubc16\uc73c\ub85c \ubc00\ub838\uc73c\uba74(\uc2e4\uc2dc\uac04 \uad50\ud1b5\uc73c\ub85c \ub290\ub824\uc84c\uc744 \ub54c \ub4f1) \ub05d\uc5d0 \ubd99\uc5ec \uace0\ub978 \ucc44\ub85c \ub454\ub2e4
   if (keepId && i < 0) {
     const r = t.pool.find(x => x.id === keepId);
-    if (r) { r.tags = [r.fav ? 'fav' : '', r.via ? 'via' : ''].filter(Boolean); t.routes.push(r); i = t.routes.length - 1; }
+    if (r) { r.tags = [r.fav ? 'fav' : '', r.via ? 'via' : '', t.priOn && r.fav && r.fav.pri ? 'pri' : ''].filter(Boolean); t.routes.push(r); i = t.routes.length - 1; }
   }
   if (i >= 0) t.sel = i; else { t.sel = 0; t.userSel = false; }
   if (walk) t.routes.forEach(x => { x.tags = (x.tags || []).filter(k => k !== 'easy'); });
@@ -7403,7 +7460,7 @@ function walkLine(r) {
 }
 
 // \uacbd\ub85c \uce74\ub4dc \ud45c\uc2dc
-const TAG_KO = { rec: ['tag--rec', '\ucd94\ucc9c'], fast: ['tag--fast', '\uac00\uc7a5 \ube60\ub984'], easy: ['tag--easy', '\uc6b4\uc804 \uc26c\uc6c0'] };
+const TAG_KO = { rec: ['tag--rec', '\ucd94\ucc9c'], fast: ['tag--fast', '\uac00\uc7a5 \ube60\ub984'], easy: ['tag--easy', '\uc6b4\uc804 \uc26c\uc6c0'], pri: ['tag--pri', '\uc6b0\uc120 \uacbd\ub85c'] };
 function routeTag(r, k, t = null) {
   if (k === 'via') return r.via ? ['tag--via', `${r.via.name} \uc9c0\ub098\uac10`] : null;
   if (k === 'fav') return r.fav ? ['tag--fav', `\u2605 ${r.fav.name}`] : null;
@@ -7434,13 +7491,17 @@ function previewSheet() {
   if (t.mode === 'taxi') return taxiSheet(t);
   const out = [];
   const walk = t.mode === 'walk';
-  if (t.loading) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), walk ? `\ub3c4\ubcf4 ${t.pref === 'fast' ? '' : prefLabel('walk', t.pref) + ' '}\uacbd\ub85c\ub97c \ucc3e\ub294 \uc911\u2026` : `${prefLabel('car', t.pref)} \uacbd\ub85c\ub97c \ucc3e\ub294 \uc911\u2026`));
+  const findWord = () => (walk ? `\ub3c4\ubcf4 ${t.pref === 'fast' ? '' : prefLabel('walk', t.pref) + ' '}\uacbd\ub85c` : `${prefLabel('car', t.pref)} \uacbd\ub85c`);
+  // \uc6b0\uc120 \uacbd\ub85c(v5.9)\ub97c \uba3c\uc800 \ubcf4\uc5ec \uc900 \ucc44 \ub2e4\ub978 \uae38\uc744 \ucc3e\ub294 \uc911\uc774\uba74 \ud070 \ud45c\uc2dc \ub300\uc2e0 \ubaa9\ub85d \uc544\ub798 \ud55c \uc904
+  const more = t.loading && t.routes.length;
+  if (t.loading && !more) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), t.priWait ? `\uc6b0\uc120 \uacbd\ub85c \u2018${t.priWait}\u2019${josa(t.priWait, '\uc744/\ub97c').slice(t.priWait.length)} \uba3c\uc800 \ucc3e\ub294 \uc911\u2026` : `${findWord()}\ub97c \ucc3e\ub294 \uc911\u2026`));
   if (t.err) out.push(h('p', { class: 'empty', text: t.err }), h('button', { class: 'btn', type: 'button', onclick: computeRoutes, text: '\ub2e4\uc2dc \ucc3e\uae30' }));
   if (t.routes.length) {
     const ef = etaFactor();
     const info = t.info;
     // \ucd94\ucc9c \uc774\uc720 \ud55c \uc904
-    const line = recLine(info);
+    const top = t.routes[0].tags || [];
+    const line = recLine(info, top.includes('pri') && !top.includes('rec'));
     if (line) out.push(h('p', { class: 'recline', text: line }));
     const list = h('div', { class: 'routes', role: 'radiogroup', 'aria-label': '\uacbd\ub85c \ud6c4\ubcf4' });
     t.routes.forEach((r, i) => {
@@ -7473,9 +7534,10 @@ function previewSheet() {
     out.push(list);
     // \uc9c0\ub098\ub294 \uacf3 \uce78: \ubaa9\ub85d \ubc14\ub85c \uc544\ub798(\uc9c0\ub098\ub294 \uae38 \uce74\ub4dc\ub294 \ubaa9\ub85d \ub05d\uc5d0 \ubd99\uc73c\ubbc0\ub85c \uadf8 \uce74\ub4dc\uc640 \ud568\uaed8 \ubcf4\uc778\ub2e4)
     if (t.pass && t.pass.length) out.push(passPanel(t));
+    if (more) out.push(h('p', { class: 'favwait', id: 'moreWait', 'aria-live': 'polite' }, h('span', { class: 'spinner spinner--sm' }), `${findWord()}\ub3c4 \ucc3e\ub294 \uc911\u2026`));
     // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub97c \uc774\uc5b4\uc11c \ucc3e\ub294 \uc911\u00b7\ucc3e\uc9c0 \ubabb\ud568
     if (t.favWait && t.favWait.length) out.push(h('p', { class: 'favwait', 'aria-live': 'polite' }, h('span', { class: 'spinner spinner--sm' }), `\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \u2018${t.favWait[0]}\u2019\ub3c4 \ucc3e\ub294 \uc911\u2026`));
-    if (t.favMiss && t.favMiss.length && !(t.favWait && t.favWait.length)) out.push(h('p', { class: 'favwait', text: `\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \u2018${t.favMiss.join('\u2019\u00b7\u2018')}\u2019\ub97c \ub530\ub77c\uac00\ub294 \uae38\uc740 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.` }));
+    if (t.favMiss && t.favMiss.length && !(t.favWait && t.favWait.length)) out.push(h('p', { class: 'favwait', text: `\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \u2018${t.favMiss.join('\u2019\u00b7\u2018')}\u2019${josa(t.favMiss[t.favMiss.length - 1], '\uc744/\ub97c').slice(t.favMiss[t.favMiss.length - 1].length)} \ub530\ub77c\uac00\ub294 \uae38\uc740 \ucc3e\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.` }));
     const notes = [];
     const nRoads = Object.keys(store.roads).length;
     const fr = t.follow && t.routes.find(x => x.follow);
@@ -8841,7 +8903,8 @@ function importFile() {
 // \ub0b4 \uc7a5\uc18c \uad00\ub9ac
 // \u2500\u2500 \ud604\uc7ac \uc704\uce58 \uc800\uc7a5 \u00b7 \ub0b4 \uc7a5\uc18c \uc774\ub984\uacfc \uba54\ubaa8 \u2500\u2500
 // \uc774\ub984\u00b7\uba54\ubaa8 \uc785\ub825 \ucc3d(\ud604\uc7ac \uc704\uce58 \uc800\uc7a5\uacfc \uace0\uce58\uae30\uc5d0 \uac19\uc774 \uc4f4\ub2e4). \uc5f4\ub9b0 \ub3d9\uc548 info()\u00b7setName()\u00b7enable() \ub85c \ub0b4\uc6a9\uc744 \ubc14\uafbc\ub2e4
-function placeForm({ title, name = '', memo = '', kinds = null, okText = '\uc800\uc7a5', onSave, onDelete = null, namePh = '\uc774\ub984(\uc608: \uc8fc\ucc28\ud55c \uacf3, \uc6b0\ub9ac \uc544\ud30c\ud2b8)', memoPh = '\uba54\ubaa8(\uc120\ud0dd) \u2014 \uc608: \uc9c0\ud558 2\uce35 B-37' }) {
+// opt: \ucf1c\uace0 \ub044\ub294 \uce78 \ud558\ub098 { id, label, hint, on } \u2014 \uc800\uc7a5\ud560 \ub54c onSave \uc758 opt \ub85c(\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\uc758 \u2018\uc6b0\uc120 \uacbd\ub85c\u2019, v5.9)
+function placeForm({ title, name = '', memo = '', kinds = null, okText = '\uc800\uc7a5', onSave, onDelete = null, namePh = '\uc774\ub984(\uc608: \uc8fc\ucc28\ud55c \uacf3, \uc6b0\ub9ac \uc544\ud30c\ud2b8)', memoPh = '\uba54\ubaa8(\uc120\ud0dd) \u2014 \uc608: \uc9c0\ud558 2\uce35 B-37', opt = null }) {
   const box = $('#dialog');
   let typed = false, kind = kinds ? kinds[0][0] : null, closed = false;
   const close = () => { closed = true; box.hidden = true; box.replaceChildren(); };
@@ -8850,12 +8913,15 @@ function placeForm({ title, name = '', memo = '', kinds = null, okText = '\uc800
   const memoIn = h('input', { class: 'field field--wide', id: 'pfMemo', maxlength: '120', value: memo, placeholder: memoPh, 'aria-label': '\uba54\ubaa8', enterkeyhint: 'done',
     onkeydown: e => { if (e.key === 'Enter') save(); } });
   const infoEl = h('div', { class: 'pform__info', id: 'pfInfo', 'aria-live': 'polite' });
+  const optIn = opt ? h('input', { type: 'checkbox', id: opt.id || 'pfOpt', checked: !!opt.on }) : null;
+  if (optIn) optIn.checked = !!opt.on;
   const ok = h('button', { class: 'btn btn--primary', type: 'button', id: 'pfSave', text: okText, onclick: () => save() });
-  const save = () => { if (ok.disabled) return; const r = onSave({ name: nameIn.value.trim(), memo: memoIn.value.trim(), kind }); if (r !== false) close(); };
+  const save = () => { if (ok.disabled) return; const r = onSave({ name: nameIn.value.trim(), memo: memoIn.value.trim(), kind, opt: optIn ? optIn.checked : null }); if (r !== false) close(); };
   box.replaceChildren(h('div', { class: 'dialog__box pform', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('h2', { text: title }), infoEl,
     kinds ? seg(kinds, kind, k => { kind = k; }, '\uc800\uc7a5\ud560 \uacf3') : null,
     nameIn, memoIn,
+    optIn ? h('label', { class: 'pform__opt', for: optIn.id }, optIn, h('span', null, h('b', { text: opt.label }), opt.hint ? h('small', { text: opt.hint }) : null)) : null,
     h('div', { class: 'dialog__btns' },
       onDelete ? h('button', { class: 'btn btn--ghost btn--danger-text', type: 'button', id: 'pfDel', text: '\uc9c0\uc6b0\uae30', style: 'margin-right:auto', onclick: () => { close(); onDelete(); } }) : null,
       h('button', { class: 'btn', type: 'button', text: '\ucde8\uc18c', onclick: close }), ok)));
@@ -9068,7 +9134,7 @@ function froutesSection() {
     list.append(h('li', { class: 'item item--froute', tabindex: '0', role: 'button', onclick: () => followFav(r), onkeydown: e => { if (e.key === 'Enter') followFav(r); } },
       h('span', { class: 'item__ic item__ic--froute', svg: ic('route', 20) }),
       h('span', { class: 'item__txt' },
-        h('div', { class: 'item__name', text: r.name }),
+        h('div', { class: 'item__name' }, r.pri ? h('span', { class: 'pri-badge', title: '\uc6b0\uc120 \uacbd\ub85c: ' + PRI_HINT, text: '\uc6b0\uc120' }) : null, r.name),
         h('div', { class: 'item__addr num', text: [`${r.from.name || '\ucd9c\ubc1c\uc9c0'} \u2192 ${r.dest.name || '\ub3c4\ucc29\uc9c0'}`, fmtDistStr(r.len), r.roads.slice(0, 2).join('\u00b7'), r.memo].filter(Boolean).join(' \u00b7 ') })),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': `${r.name} \uc774\ub984\u00b7\uba54\ubaa8 \uace0\uce58\uae30`, svg: ic('edit', 18), onclick: e => { e.stopPropagation(); editFav(r); } })));
   }
@@ -9144,18 +9210,40 @@ function pushFav(r) {
   return all[FROUTE_MAX] || null;
 }
 const objOf = s => `\u2018${s}\u2019${josa(s, '\uc744/\ub97c').slice(s.length)}`;
+// \uc6b0\uc120 \uacbd\ub85c\uc5d0\uc11c \ube80 \uac83\ub4e4: \u2018\ub2e8\uace8\uae38\u2019\uc740 \u00b7 \u2018\ud070\uae38\ub85c\u2019\u00b7\u2018\ub2e8\uace8\uae38\u2019\uc740(\ub9c8\uc9c0\ub9c9 \uc774\ub984\uc5d0 \ub9de\ucdb0)
+const offNames = off => `${off.map(x => `\u2018${x.name}\u2019`).join('\u00b7')}${josa(off[off.length - 1].name, '\uc740/\ub294').slice(off[off.length - 1].name.length)}`;
+// \u2500\u2500 \uc6b0\uc120 \uacbd\ub85c(v5.9) \u2500\u2500
+// \uac19\uc740 \uacf3\uc73c\ub85c \uae38\uc744 \ucc3e\uc73c\uba74 \ub9e8 \uba3c\uc800 \ucc3e\uc544 \ub9e8 \uc704\uc5d0 \ub450\uace0 \uace8\ub77c \ub450\ub294 \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c. \uac19\uc740 \uc774\ub3d9 \uc218\ub2e8\uc73c\ub85c \ucd9c\ubc1c\uc9c0(800 m)\u00b7\ub3c4\ucc29\uc9c0(300 m)\uac00
+// \uacb9\uce58\ub294 \ub2e4\ub978 \uc6b0\uc120 \uacbd\ub85c\ub294 \ud574\uc81c\ud55c\ub2e4(\ud55c \uae38\uc5d0 \ud558\ub098). \ud574\uc81c\ud55c \uacbd\ub85c\ub4e4\uc744 \ub3cc\ub824\uc900\ub2e4
+function setPri(fr, on) {
+  const off = [];
+  if (on) {
+    for (const x of store.froutes) if (x !== fr && x.pri && priClash(x, fr)) { delete x.pri; off.push(x); }
+    fr.pri = true;
+  } else delete fr.pri;
+  return off;
+}
+const PRI_HINT = '\uac19\uc740 \uacf3\uc73c\ub85c \uae38\uc744 \ucc3e\uc73c\uba74 \uc774 \uae38\uc744 \ub9e8 \uba3c\uc800 \ucc3e\uc544 \ub9e8 \uc704\uc5d0 \ub450\uace0 \uace8\ub77c \ub461\ub2c8\ub2e4(\uacbd\ub85c \uc635\uc158\uc744 \ubc14\uafb8\uc9c0 \uc54a\uc558\uc744 \ub54c, \uac19\uc740 \ucd9c\ubc1c\u00b7\ub3c4\ucc29\uc5d0 \ud558\ub098\ub9cc)';
+const priOpt = on => ({ id: 'pfPri', label: '\uc6b0\uc120 \uacbd\ub85c', hint: PRI_HINT, on: !!on });
+// \uc6b0\uc120 \uacbd\ub85c\ub97c \ubc14\uafbc \ub4a4 \uc54c\ub9bc \uae00
+function priToast(fr, was, off) {
+  if (fr.pri && !was) return `${objOf(fr.name)} \uc6b0\uc120 \uacbd\ub85c\ub85c \uc815\ud588\uc2b5\ub2c8\ub2e4${off.length ? ` (${offNames(off)} \uc6b0\uc120 \uacbd\ub85c\uc5d0\uc11c \ube90\uc2b5\ub2c8\ub2e4)` : ''}`;
+  if (!fr.pri && was) return `${objOf(fr.name)} \uc6b0\uc120 \uacbd\ub85c\uc5d0\uc11c \ube90\uc2b5\ub2c8\ub2e4`;
+  return '';
+}
 // after(r): \ub4f1\ub85d\ud55c \ub4a4(\uacbd\ub85c \ud654\uba74\uc5d0\uc11c \uae30\ub85d\ud55c \uae38\uc744 \ub530\ub77c\uac00\ub2e4 \ub4f1\ub85d\ud588\uc744 \ub54c \uadf8 \ud654\uba74\uc758 \ud45c\uc2dc\ub97c \ub9de\ucd98\ub2e4)
 function saveFavRoute(t, after = null) {
   const trk = tripTrack(t);
   if (!trk) return;
   const def = t.roads && t.roads.length ? `${t.dest.name} (${t.roads[0]})` : `${fromName(t)} \u2192 ${t.dest.name}`;
   placeForm({
-    title: '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \ub4f1\ub85d', name: def.slice(0, 40), okText: '\ub4f1\ub85d', namePh: '\uc774\ub984(\uc608: \ucd9c\uadfc\uae38, \uc62c\ub9bc\ud53d\ub300\ub85c\ub85c \uc9d1)', memoPh: '\uba54\ubaa8(\uc120\ud0dd) \u2014 \uc608: \uc544\uce68 8\uc2dc \uc804\uc5d0',
-    onSave: ({ name, memo }) => {
+    title: '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \ub4f1\ub85d', name: def.slice(0, 40), okText: '\ub4f1\ub85d', namePh: '\uc774\ub984(\uc608: \ucd9c\uadfc\uae38, \uc62c\ub9bc\ud53d\ub300\ub85c\ub85c \uc9d1)', memoPh: '\uba54\ubaa8(\uc120\ud0dd) \u2014 \uc608: \uc544\uce68 8\uc2dc \uc804\uc5d0', opt: priOpt(false),
+    onSave: ({ name, memo, opt }) => {
       const r = cleanRoute({ name: name || def, memo, from: t.from, dest: t.dest, track: encodePolyline(trk, 5), len: tripLen(t), roads: t.roads || [], mode: t.mode, tripId: t.id });
       if (!r) return false;
+      const off = opt ? setPri(r, true) : [];
       const gone = pushFav(r);
-      toast(`${objOf(r.name)} \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \ub4f1\ub85d\ud588\uc2b5\ub2c8\ub2e4${gone ? ` (${FROUTE_MAX}\uac1c\uac00 \ub118\uc5b4 \uac00\uc7a5 \uc624\ub798\ub41c ${objOf(gone.name)} \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4)` : ''}`, gone ? 4500 : 3200);
+      toast(`${objOf(r.name)} ${r.pri ? '\uc6b0\uc120 \uacbd\ub85c\ub85c' : '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c'} \ub4f1\ub85d\ud588\uc2b5\ub2c8\ub2e4${off.length ? ` (${offNames(off)} \uc6b0\uc120 \uacbd\ub85c\uc5d0\uc11c \ube90\uc2b5\ub2c8\ub2e4)` : ''}${gone ? ` (${FROUTE_MAX}\uac1c\uac00 \ub118\uc5b4 \uac00\uc7a5 \uc624\ub798\ub41c ${objOf(gone.name)} \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4)` : ''}`, gone || off.length ? 4500 : 3200);
       if (after) after(r);
       if (S.screen === 'trip') renderSheet();
       if (S.screen === 'home') { renderChips(); renderSheet(); }
@@ -9164,14 +9252,16 @@ function saveFavRoute(t, after = null) {
 }
 function editFav(r) {
   placeForm({
-    title: '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c', name: r.name, memo: r.memo || '', namePh: '\uc774\ub984(\uc608: \ucd9c\uadfc\uae38)', memoPh: '\uba54\ubaa8(\uc120\ud0dd)',
-    onSave: ({ name, memo }) => {
+    title: '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c', name: r.name, memo: r.memo || '', namePh: '\uc774\ub984(\uc608: \ucd9c\uadfc\uae38)', memoPh: '\uba54\ubaa8(\uc120\ud0dd)', opt: priOpt(r.pri),
+    onSave: ({ name, memo, opt }) => {
       r.name = name || r.name;
       if (memo) r.memo = memo.slice(0, 120); else delete r.memo;
+      const was = !!r.pri, off = setPri(r, !!opt);
       saveStore(true);
-      toast('\uace0\ucce4\uc2b5\ub2c8\ub2e4');
+      toast(priToast(r, was, off) || '\uace0\ucce4\uc2b5\ub2c8\ub2e4', off.length ? 4500 : 3200);
       if (S.screen === 'home') { renderChips(); renderSheet(); }
       if (S.screen === 'trip') renderSheet();
+      for (const x of off) favChanged(x.id);
       favChanged(r.id);
     },
     onDelete: async () => {
@@ -9237,18 +9327,21 @@ function saveRouteFav(t) {
     : originOf(S.me || { lat: r.coords[0][1], lon: r.coords[0][0] });
   const d = favDraft(r, { dest: t.dest, from, pass: r.via ? r.via.pts : [], mode: t.mode, tripId: own ? t.follow.tripId : null });
   placeForm({
-    title: '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \uc800\uc7a5', name: d.name, okText: '\uc800\uc7a5', namePh: '\uc774\ub984(\uc608: \ucd9c\uadfc\uae38, \uc62c\ub9bc\ud53d\ub300\ub85c\ub85c \uc9d1)', memoPh: '\uba54\ubaa8(\uc120\ud0dd) \u2014 \uc608: \uc544\uce68 8\uc2dc \uc804\uc5d0',
-    onSave: ({ name, memo }) => {
+    title: '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \uc800\uc7a5', name: d.name, okText: '\uc800\uc7a5', namePh: '\uc774\ub984(\uc608: \ucd9c\uadfc\uae38, \uc62c\ub9bc\ud53d\ub300\ub85c\ub85c \uc9d1)', memoPh: '\uba54\ubaa8(\uc120\ud0dd) \u2014 \uc608: \uc544\uce68 8\uc2dc \uc804\uc5d0', opt: priOpt(false),
+    onSave: ({ name, memo, opt }) => {
       const fr = cleanRoute({ ...d, name: name || d.name, memo });
       if (!fr) return false;
+      const off = opt ? setPri(fr, true) : [];
       const gone = pushFav(fr);
       // \uc774 \uacbd\ub85c\uc5d0 \ud45c\uc2dc: \uce74\ub4dc\uc5d0 \u2018\u2605 \uc774\ub984\u2019, \uc548\ub0b4\ub97c \uc2dc\uc791\ud558\uba74 \uc4f4 \ud69f\uc218\ub97c \uc138\uace0 \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \uc774 \uae38\ub85c \ub418\ub3cc\uc544\uac00\uac8c
       if (own) Object.assign(t.follow, { favId: fr.id, fav: true, name: fr.name });
-      else { r.fav = { id: fr.id, name: fr.name, track: routeTrack(fr), keep: fr.keep || null }; r.tags = (r.tags || []).filter(k => k !== 'fav').concat('fav'); }
+      else { r.fav = { id: fr.id, name: fr.name, track: routeTrack(fr), keep: fr.keep || null, pri: !!fr.pri }; r.tags = (r.tags || []).filter(k => k !== 'fav').concat('fav'); }
       if (!fr.from.name) nameOrigin(fr.from).then(() => { saveStore(); if (S.screen === 'home') { renderChips(); renderSheet(); } });
-      toast(`${objOf(fr.name)} \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4. \uccab \ud654\uba74\uc5d0\uc11c \ubc14\ub85c \uace0\ub97c \uc218 \uc788\uc2b5\ub2c8\ub2e4${gone ? ` (${FROUTE_MAX}\uac1c\uac00 \ub118\uc5b4 \uac00\uc7a5 \uc624\ub798\ub41c ${objOf(gone.name)} \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4)` : ''}`, gone ? 5000 : 3600);
+      const what = fr.pri ? '\uc6b0\uc120 \uacbd\ub85c\ub85c \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4. \uac19\uc740 \uacf3\uc73c\ub85c \uae38\uc744 \ucc3e\uc73c\uba74 \uc774 \uae38\uc774 \ub9e8 \uc704\uc5d0 \ub098\uc635\ub2c8\ub2e4' : '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4. \uccab \ud654\uba74\uc5d0\uc11c \ubc14\ub85c \uace0\ub97c \uc218 \uc788\uc2b5\ub2c8\ub2e4';
+      toast(`${objOf(fr.name)} ${what}${off.length ? ` (${offNames(off)} \uc6b0\uc120 \uacbd\ub85c\uc5d0\uc11c \ube90\uc2b5\ub2c8\ub2e4)` : ''}${gone ? ` (${FROUTE_MAX}\uac1c\uac00 \ub118\uc5b4 \uac00\uc7a5 \uc624\ub798\ub41c ${objOf(gone.name)} \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4)` : ''}`, gone || off.length ? 5000 : 3600);
       renderChips();
-      favShown(t);
+      for (const x of off) favChanged(x.id);
+      if (fr.pri) favChanged(fr.id, true); else favShown(t);
     },
   }).info(`${from.name || '\ud604\uc7ac \uc704\uce58'} \u2192 ${d.dest.name} \u00b7 ${fmtDistStr(d.len)}${d.roads.length ? ' \u00b7 ' + d.roads.slice(0, 3).join('\u00b7') + ' \uc9c0\ub0a8' : ''}`);
 }
@@ -9260,14 +9353,15 @@ function favShown(t) {
 }
 // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub97c \uace0\uce58\uac70\ub098 \uc9c0\uc6b4 \ub4a4: \uacbd\ub85c \ud654\uba74\uc758 \u2018\u2605 \uc774\ub984\u2019\u00b7\uc800\uc7a5 \ub2e8\ucd94\u00b7\ub530\ub77c\uac00\ub294 \uae38 \uc774\ub984\uc744 \ub9de\ucd98\ub2e4.
 // \uc9c0\uc6e0\uc73c\uba74 \uadf8 \ud45c\uc2dc\ub97c \ub5bc\uace0, \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub77c\uc11c \ubaa9\ub85d\uc5d0 \ub123\uc5c8\ub358 \uae38(favReq)\uc740 \ubaa9\ub85d\uc5d0\uc11c \ube80\ub2e4(\uc9c0\ub098\ub294 \uacf3\uc744 \uc9c0\ub098\ub294 \uae38\uc774\uba74 \uadf8 \uae38\ub85c \ub0a8\uae34\ub2e4)
-function favChanged(id) {
+// rerank: \uc6b0\uc120 \uacbd\ub85c\ub85c \uc0c8\ub85c \uc800\uc7a5\ud588\uc744 \ub54c(\uce74\ub4dc\uc758 \ud45c\uc2dc\ub294 \uc774\ubbf8 \ub9de\ucdb0 \ub450\uc5c8\uc73c\ub2c8) \ubaa9\ub85d\uc744 \ub2e4\uc2dc \uc815\ub9ac\ud558\uac8c
+function favChanged(id, rerank = false) {
   const t = S.trip;
   if (!t || !t.routes || t.mode === 'transit' || t.mode === 'taxi') return;
   const fr = store.froutes.find(x => x.id === id) || null;
-  let gone = false;
+  let gone = false, re = rerank;
   for (const u of new Set([...(t.pool || []), ...t.routes])) {
     if (!u.fav || u.fav.id !== id) continue;
-    if (fr) { u.fav.name = fr.name; continue; }
+    if (fr) { u.fav.name = fr.name; if (!!u.fav.pri !== !!fr.pri) { u.fav.pri = !!fr.pri; re = true; } continue; }
     delete u.fav;
     u.tags = (u.tags || []).filter(k => k !== 'fav');
     if (u.favReq) { u.favReq = false; if (u.via) u.viaReq = true; else { u.gone = true; gone = true; } }
@@ -9279,6 +9373,11 @@ function favChanged(id) {
     if (t.pool && t.pool.length) { t.pool = t.pool.filter(u => !u.gone); applyRank(t); attachCams(t.routes); }
     else { t.routes = t.routes.filter(u => !u.gone); t.sel = clamp(t.sel, 0, Math.max(0, t.routes.length - 1)); }
     if (S.screen === 'preview' && S.trip === t && t.routes.length) drawRoutes(t);
+  } else if (re && t.pool && t.pool.length && !t.loading) {
+    // \uc6b0\uc120 \uacbd\ub85c\ub97c \ucf1c\uace0 \uaed0\uc73c\uba74(v5.9) \ubaa9\ub85d\uc744 \ub2e4\uc2dc \uc815\ub9ac \u2014 \ucf30\uc73c\uba74 \ub9e8 \uc704\ub85c(\uc190\uc73c\ub85c \uace0\ub978 \uae38\uc774 \uc5c6\uc73c\uba74 \uace0\ub984), \ubaa9\ub85d\ub3c4 \ub9e8 \uc704\ubd80\ud130 \ubcf4\uc774\uac8c
+    applyRank(t); attachCams(t.routes);
+    if (S.screen === 'preview' && S.trip === t && t.routes.length) drawRoutes(t);
+    if (S.screen === 'preview' && S.trip === t) { renderPlan(); renderSheet(); return; }
   }
   favShown(t);
 }

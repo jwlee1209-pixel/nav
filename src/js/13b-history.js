@@ -93,7 +93,7 @@ function froutesSection() {
     list.append(h('li', { class: 'item item--froute', tabindex: '0', role: 'button', onclick: () => followFav(r), onkeydown: e => { if (e.key === 'Enter') followFav(r); } },
       h('span', { class: 'item__ic item__ic--froute', svg: ic('route', 20) }),
       h('span', { class: 'item__txt' },
-        h('div', { class: 'item__name', text: r.name }),
+        h('div', { class: 'item__name' }, r.pri ? h('span', { class: 'pri-badge', title: '우선 경로: ' + PRI_HINT, text: '우선' }) : null, r.name),
         h('div', { class: 'item__addr num', text: [`${r.from.name || '출발지'} → ${r.dest.name || '도착지'}`, fmtDistStr(r.len), r.roads.slice(0, 2).join('·'), r.memo].filter(Boolean).join(' · ') })),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': `${r.name} 이름·메모 고치기`, svg: ic('edit', 18), onclick: e => { e.stopPropagation(); editFav(r); } })));
   }
@@ -169,18 +169,40 @@ function pushFav(r) {
   return all[FROUTE_MAX] || null;
 }
 const objOf = s => `‘${s}’${josa(s, '을/를').slice(s.length)}`;
+// 우선 경로에서 뺀 것들: ‘단골길’은 · ‘큰길로’·‘단골길’은(마지막 이름에 맞춰)
+const offNames = off => `${off.map(x => `‘${x.name}’`).join('·')}${josa(off[off.length - 1].name, '은/는').slice(off[off.length - 1].name.length)}`;
+// ── 우선 경로(v5.9) ──
+// 같은 곳으로 길을 찾으면 맨 먼저 찾아 맨 위에 두고 골라 두는 즐겨찾는 경로. 같은 이동 수단으로 출발지(800 m)·도착지(300 m)가
+// 겹치는 다른 우선 경로는 해제한다(한 길에 하나). 해제한 경로들을 돌려준다
+function setPri(fr, on) {
+  const off = [];
+  if (on) {
+    for (const x of store.froutes) if (x !== fr && x.pri && priClash(x, fr)) { delete x.pri; off.push(x); }
+    fr.pri = true;
+  } else delete fr.pri;
+  return off;
+}
+const PRI_HINT = '같은 곳으로 길을 찾으면 이 길을 맨 먼저 찾아 맨 위에 두고 골라 둡니다(경로 옵션을 바꾸지 않았을 때, 같은 출발·도착에 하나만)';
+const priOpt = on => ({ id: 'pfPri', label: '우선 경로', hint: PRI_HINT, on: !!on });
+// 우선 경로를 바꾼 뒤 알림 글
+function priToast(fr, was, off) {
+  if (fr.pri && !was) return `${objOf(fr.name)} 우선 경로로 정했습니다${off.length ? ` (${offNames(off)} 우선 경로에서 뺐습니다)` : ''}`;
+  if (!fr.pri && was) return `${objOf(fr.name)} 우선 경로에서 뺐습니다`;
+  return '';
+}
 // after(r): 등록한 뒤(경로 화면에서 기록한 길을 따라가다 등록했을 때 그 화면의 표시를 맞춘다)
 function saveFavRoute(t, after = null) {
   const trk = tripTrack(t);
   if (!trk) return;
   const def = t.roads && t.roads.length ? `${t.dest.name} (${t.roads[0]})` : `${fromName(t)} → ${t.dest.name}`;
   placeForm({
-    title: '즐겨찾는 경로로 등록', name: def.slice(0, 40), okText: '등록', namePh: '이름(예: 출근길, 올림픽대로로 집)', memoPh: '메모(선택) — 예: 아침 8시 전에',
-    onSave: ({ name, memo }) => {
+    title: '즐겨찾는 경로로 등록', name: def.slice(0, 40), okText: '등록', namePh: '이름(예: 출근길, 올림픽대로로 집)', memoPh: '메모(선택) — 예: 아침 8시 전에', opt: priOpt(false),
+    onSave: ({ name, memo, opt }) => {
       const r = cleanRoute({ name: name || def, memo, from: t.from, dest: t.dest, track: encodePolyline(trk, 5), len: tripLen(t), roads: t.roads || [], mode: t.mode, tripId: t.id });
       if (!r) return false;
+      const off = opt ? setPri(r, true) : [];
       const gone = pushFav(r);
-      toast(`${objOf(r.name)} 즐겨찾는 경로로 등록했습니다${gone ? ` (${FROUTE_MAX}개가 넘어 가장 오래된 ${objOf(gone.name)} 지웠습니다)` : ''}`, gone ? 4500 : 3200);
+      toast(`${objOf(r.name)} ${r.pri ? '우선 경로로' : '즐겨찾는 경로로'} 등록했습니다${off.length ? ` (${offNames(off)} 우선 경로에서 뺐습니다)` : ''}${gone ? ` (${FROUTE_MAX}개가 넘어 가장 오래된 ${objOf(gone.name)} 지웠습니다)` : ''}`, gone || off.length ? 4500 : 3200);
       if (after) after(r);
       if (S.screen === 'trip') renderSheet();
       if (S.screen === 'home') { renderChips(); renderSheet(); }
@@ -189,14 +211,16 @@ function saveFavRoute(t, after = null) {
 }
 function editFav(r) {
   placeForm({
-    title: '즐겨찾는 경로', name: r.name, memo: r.memo || '', namePh: '이름(예: 출근길)', memoPh: '메모(선택)',
-    onSave: ({ name, memo }) => {
+    title: '즐겨찾는 경로', name: r.name, memo: r.memo || '', namePh: '이름(예: 출근길)', memoPh: '메모(선택)', opt: priOpt(r.pri),
+    onSave: ({ name, memo, opt }) => {
       r.name = name || r.name;
       if (memo) r.memo = memo.slice(0, 120); else delete r.memo;
+      const was = !!r.pri, off = setPri(r, !!opt);
       saveStore(true);
-      toast('고쳤습니다');
+      toast(priToast(r, was, off) || '고쳤습니다', off.length ? 4500 : 3200);
       if (S.screen === 'home') { renderChips(); renderSheet(); }
       if (S.screen === 'trip') renderSheet();
+      for (const x of off) favChanged(x.id);
       favChanged(r.id);
     },
     onDelete: async () => {
@@ -262,18 +286,21 @@ function saveRouteFav(t) {
     : originOf(S.me || { lat: r.coords[0][1], lon: r.coords[0][0] });
   const d = favDraft(r, { dest: t.dest, from, pass: r.via ? r.via.pts : [], mode: t.mode, tripId: own ? t.follow.tripId : null });
   placeForm({
-    title: '즐겨찾는 경로로 저장', name: d.name, okText: '저장', namePh: '이름(예: 출근길, 올림픽대로로 집)', memoPh: '메모(선택) — 예: 아침 8시 전에',
-    onSave: ({ name, memo }) => {
+    title: '즐겨찾는 경로로 저장', name: d.name, okText: '저장', namePh: '이름(예: 출근길, 올림픽대로로 집)', memoPh: '메모(선택) — 예: 아침 8시 전에', opt: priOpt(false),
+    onSave: ({ name, memo, opt }) => {
       const fr = cleanRoute({ ...d, name: name || d.name, memo });
       if (!fr) return false;
+      const off = opt ? setPri(fr, true) : [];
       const gone = pushFav(fr);
       // 이 경로에 표시: 카드에 ‘★ 이름’, 안내를 시작하면 쓴 횟수를 세고 길을 벗어나면 이 길로 되돌아가게
       if (own) Object.assign(t.follow, { favId: fr.id, fav: true, name: fr.name });
-      else { r.fav = { id: fr.id, name: fr.name, track: routeTrack(fr), keep: fr.keep || null }; r.tags = (r.tags || []).filter(k => k !== 'fav').concat('fav'); }
+      else { r.fav = { id: fr.id, name: fr.name, track: routeTrack(fr), keep: fr.keep || null, pri: !!fr.pri }; r.tags = (r.tags || []).filter(k => k !== 'fav').concat('fav'); }
       if (!fr.from.name) nameOrigin(fr.from).then(() => { saveStore(); if (S.screen === 'home') { renderChips(); renderSheet(); } });
-      toast(`${objOf(fr.name)} 즐겨찾는 경로로 저장했습니다. 첫 화면에서 바로 고를 수 있습니다${gone ? ` (${FROUTE_MAX}개가 넘어 가장 오래된 ${objOf(gone.name)} 지웠습니다)` : ''}`, gone ? 5000 : 3600);
+      const what = fr.pri ? '우선 경로로 저장했습니다. 같은 곳으로 길을 찾으면 이 길이 맨 위에 나옵니다' : '즐겨찾는 경로로 저장했습니다. 첫 화면에서 바로 고를 수 있습니다';
+      toast(`${objOf(fr.name)} ${what}${off.length ? ` (${offNames(off)} 우선 경로에서 뺐습니다)` : ''}${gone ? ` (${FROUTE_MAX}개가 넘어 가장 오래된 ${objOf(gone.name)} 지웠습니다)` : ''}`, gone || off.length ? 5000 : 3600);
       renderChips();
-      favShown(t);
+      for (const x of off) favChanged(x.id);
+      if (fr.pri) favChanged(fr.id, true); else favShown(t);
     },
   }).info(`${from.name || '현재 위치'} → ${d.dest.name} · ${fmtDistStr(d.len)}${d.roads.length ? ' · ' + d.roads.slice(0, 3).join('·') + ' 지남' : ''}`);
 }
@@ -285,14 +312,15 @@ function favShown(t) {
 }
 // 즐겨찾는 경로를 고치거나 지운 뒤: 경로 화면의 ‘★ 이름’·저장 단추·따라가는 길 이름을 맞춘다.
 // 지웠으면 그 표시를 떼고, 즐겨찾는 경로라서 목록에 넣었던 길(favReq)은 목록에서 뺀다(지나는 곳을 지나는 길이면 그 길로 남긴다)
-function favChanged(id) {
+// rerank: 우선 경로로 새로 저장했을 때(카드의 표시는 이미 맞춰 두었으니) 목록을 다시 정리하게
+function favChanged(id, rerank = false) {
   const t = S.trip;
   if (!t || !t.routes || t.mode === 'transit' || t.mode === 'taxi') return;
   const fr = store.froutes.find(x => x.id === id) || null;
-  let gone = false;
+  let gone = false, re = rerank;
   for (const u of new Set([...(t.pool || []), ...t.routes])) {
     if (!u.fav || u.fav.id !== id) continue;
-    if (fr) { u.fav.name = fr.name; continue; }
+    if (fr) { u.fav.name = fr.name; if (!!u.fav.pri !== !!fr.pri) { u.fav.pri = !!fr.pri; re = true; } continue; }
     delete u.fav;
     u.tags = (u.tags || []).filter(k => k !== 'fav');
     if (u.favReq) { u.favReq = false; if (u.via) u.viaReq = true; else { u.gone = true; gone = true; } }
@@ -304,6 +332,11 @@ function favChanged(id) {
     if (t.pool && t.pool.length) { t.pool = t.pool.filter(u => !u.gone); applyRank(t); attachCams(t.routes); }
     else { t.routes = t.routes.filter(u => !u.gone); t.sel = clamp(t.sel, 0, Math.max(0, t.routes.length - 1)); }
     if (S.screen === 'preview' && S.trip === t && t.routes.length) drawRoutes(t);
+  } else if (re && t.pool && t.pool.length && !t.loading) {
+    // 우선 경로를 켜고 껐으면(v5.9) 목록을 다시 정리 — 켰으면 맨 위로(손으로 고른 길이 없으면 고름), 목록도 맨 위부터 보이게
+    applyRank(t); attachCams(t.routes);
+    if (S.screen === 'preview' && S.trip === t && t.routes.length) drawRoutes(t);
+    if (S.screen === 'preview' && S.trip === t) { renderPlan(); renderSheet(); return; }
   }
   favShown(t);
 }

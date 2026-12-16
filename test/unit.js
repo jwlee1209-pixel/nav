@@ -319,6 +319,7 @@ process.exitCode = fails ? 1 : 0;
   r = X.rankRoutes([city(), tollway(), mkr('arterial', 1980, 5, 0, 12500)], { ts });
   t('조건에 맞는 12.5km 큰길은 쉬운 길로 추천', () => { assert.strictEqual(r.routes[0].id, 'arterial'); assert.strictEqual(r.info.why, 'easy'); assert.strictEqual(r.routes[0].tags.join(), 'rec,easy'); assert.strictEqual(r.routes.find(x => x.id === 'city').tags.join(), 'fast'); assert.strictEqual(r.routes.find(x => x.id === 'tollway').tags.join(), ''); });
   t('추천 문구(시간·거리 차이)', () => assert.strictEqual(X.recLine(r.info), '가장 빠른 길보다 약 4분 늦고 1.5km 더 멀지만 회전이 9번 적고 큰길 위주라 이 길을 추천합니다 (기준 10분).'));
+  t('추천 문구 — 맨 위가 우선 경로(v5.9)면 ‘이 길’ 대신', () => assert.strictEqual(X.recLine(r.info, true), '우선 경로 아래 길은 가장 빠른 길보다 약 4분 늦고 1.5km 더 멀지만 회전이 9번 적고 큰길 위주라 추천합니다 (기준 10분).'));
   r = X.rankRoutes([city(), mkr('toll-short', 1900, 4, 0, 11800, { hasToll: true })], { ts });
   t('거리가 비슷해도 없던 통행료가 생기면 추천하지 않음', () => { assert.strictEqual(r.routes[0].id, 'city'); assert.strictEqual(r.info.reject.reasons.join(), 'toll'); });
   r = X.rankRoutes([Object.assign(city(), { hasToll: true }), mkr('toll-short', 1900, 4, 0, 11800, { hasToll: true })], { ts });
