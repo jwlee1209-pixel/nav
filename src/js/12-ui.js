@@ -44,6 +44,8 @@ const S = {
   place: null, pick: null, results: null, searching: false, lastQuery: '',
   homeTab: 'recent', trip: null, nav: null, tripView: null,
   searchCtl: null, routeCtl: null, followHome: false,
+  tripShow: 0,           // 주행 기록 탭에 보이는 기록 수(더 보기, v6.0)
+  rec: null,             // 기록만 하며 달리기 중인 주행(v6.0, 13b-history)
 };
 
 // ── 알림·확인 창 ──
@@ -261,6 +263,11 @@ function renderChips() {
   const box = $('#chips');
   const here = S.me;
   const kids = [];
+  if (S.rec) {      // 기록만 하며 달리는 중(v6.0): 누르면 끝낼지 묻는다
+    kids.push(h('button', { class: 'chip chip--rec', type: 'button', id: 'recChip', 'aria-label': '주행 기록 중 — 눌러서 끝내기',
+      onclick: async () => { if (S.rec && await ask('주행 기록을 끝내고 남길까요?', { ok: '끝내기' })) stopFree('user'); } },
+      h('span', { class: 'rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'num', id: 'recChipTxt', text: recText() })));
+  }
   for (const sg of suggestions(here)) {
     kids.push(h('button', { class: 'chip chip--suggest', type: 'button', title: sg.why, onclick: () => startTrip(sg) }, h('span', { svg: ic('spark', 16, true) }), sg.name));
   }

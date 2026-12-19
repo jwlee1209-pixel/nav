@@ -23,6 +23,8 @@ const P = F.P;
   const vreq = [];
   await context.route(/valhalla1\.openstreetmap\.de\/route/, r => { vreq.push(JSON.parse(new URL(r.request().url()).searchParams.get('json'))); r.fallback(); });
   await context.addInitScript(([A, G]) => {
+    // 보관함(IndexedDB)에 있는 기록 id 들
+    window.idb = () => new Promise(res => { const r = indexedDB.open('gilnavi', 1); r.onsuccess = () => { const q = r.result.transaction('trips').objectStore('trips').getAllKeys(); q.onsuccess = () => { res(q.result); r.result.close(); }; q.onerror = () => res([]); }; r.onerror = () => res([]); });
     window.__said = [];
     if (window.speechSynthesis) { speechSynthesis.speak = u => window.__said.push(u.text); speechSynthesis.cancel = () => {}; }
     try {
@@ -73,8 +75,10 @@ const P = F.P;
   ok(trip.from && trip.from.name === '집' && trip.dest.name === '회사', `출발·도착 이름: ${trip.from.name} → ${trip.dest.name}`);
   ok(Math.abs(trip.len - total) / total < 0.05, `지나간 거리 ${trip.len} m ≈ 경로 ${Math.round(total)} m`);
   ok(Array.isArray(trip.roads) && trip.roads.includes('세종대로') && trip.roads.includes('율곡로'), '지난 도로: ' + (trip.roads || []).join(' → '));
-  const tr = await ev(id => { const s = JSON.parse(localStorage.getItem('gilnavi.tracks.v1') || '{}')[id]; return s ? { len: s.length } : null; }, trip.id);
-  ok(tr && tr.len > 20, `지나간 길은 따로 저장(polyline ${tr && tr.len}자)`);
+  await page.waitForTimeout(300);
+  const tr = await ev(async id => { const r = window.__navi.ARCH.byId.get(id); return r && r.line ? { len: r.line.length, idb: (await idb()).includes(id) } : null; }, trip.id);
+  ok(tr && tr.len > 20 && tr.idb, `지나간 길은 보관함(IndexedDB)에 따로 저장(polyline ${tr && tr.len}자)`);
+  ok(!(await ev(() => localStorage.getItem('gilnavi.tracks.v1'))) && !(await ev(() => localStorage.getItem('gilnavi.live.v1'))), '예전 길 칸·달리는 중 적어 둔 것은 없음');
   ok(!(await ev(() => localStorage.getItem('gilnavi.v1'))).includes('"pts"'), '기본 저장 자료에는 점 목록이 없음(가볍게)');
 
   console.log('② 주행 기록 탭 → 기록 보기 → 즐겨찾는 경로로 등록');
@@ -180,7 +184,7 @@ const P = F.P;
   ok(chips.join('|') === '출근길(세종대로)|새 경로', '칩: 많이 쓴 경로 먼저 — ' + chips.join(', '));
   await ev(() => { const st = window.__navi.store; st.froutes = st.froutes.filter(r => r.id !== 'tmp'); window.__navi.renderChips(); });
   // 지나간 길 없는 예전 기록
-  await ev(() => { const st = window.__navi.store; st.trips.unshift({ ts: Date.now() - 3 * 86400000, end: Date.now() - 3 * 86400000 + 900000, pred: 800, act: 900, dist: 5200, rr: 0, arrived: true, mode: 'car', dest: { name: '서울시청', lat: 37.5663, lon: 126.9779 } }); window.__navi.renderSheet(); });
+  await ev(() => { window.__navi.addTrip({ ts: Date.now() - 3 * 86400000, end: Date.now() - 3 * 86400000 + 900000, pred: 800, act: 900, dist: 5200, rr: 0, arrived: true, mode: 'car', dest: { name: '서울시청', lat: 37.5663, lon: 126.9779 } }, null); window.__navi.renderSheet(); });
   await page.click('#tab-trips');
   await page.click('#tripList .item--trip >> nth=-1');
   await page.waitForSelector('.warnline');
@@ -197,12 +201,14 @@ const P = F.P;
   await page.click('.row:has-text("주행 기록 지우기") button');
   await dismiss(true);
   await page.waitForTimeout(300);
-  ok((await ev(() => window.__navi.store.trips.length)) === 0 && (await ev(() => localStorage.getItem('gilnavi.tracks.v1'))) === '{}', '주행 기록 지우기: 지나간 길도');
+  await page.waitForTimeout(300);
+  ok((await ev(() => window.__navi.store.trips.length)) === 0 && (await ev(() => window.__navi.ARCH.list.length)) === 0 && (await ev(() => idb())).length === 0, '주행 기록 지우기: 보관함·지나간 길도');
   ok((await ev(() => window.__navi.store.froutes.length)) === 1, '즐겨찾는 경로는 남음');
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('.row:has-text("백업 파일 불러오기") button')]);
   await fc.setFiles(bp);
   await page.waitForFunction(() => window.__navi.store.trips.length === 3);
-  ok((await ev(() => Object.keys(JSON.parse(localStorage.getItem('gilnavi.tracks.v1'))).length)) === 2, '불러오기: 지나간 길도 되살림');
+  await page.waitForTimeout(300);
+  ok((await ev(() => window.__navi.ARCH.list.filter(t => t.line).length)) === 2 && (await ev(() => idb())).length === 3, '불러오기: 보관함에 기록 3건·지나간 길 2건 되살림');
   await page.click('.ov__head .icon-btn');
   // 기록 지우기(한 건)
   await page.click('#tab-trips');
@@ -212,7 +218,8 @@ const P = F.P;
   await page.click('#btnDelTrip');
   await dismiss(true);
   await page.waitForFunction(() => window.__navi.S.screen === 'home');
-  ok((await ev(() => window.__navi.store.trips.length)) === 2 && !(await ev(id => id in JSON.parse(localStorage.getItem('gilnavi.tracks.v1')), delId)), '기록 한 건 지우기: 그 길도 지움');
+  await page.waitForTimeout(300);
+  ok((await ev(() => window.__navi.store.trips.length)) === 2 && !(await ev(id => window.__navi.ARCH.byId.has(id), delId)) && !(await ev(() => idb())).includes(delId), '기록 한 건 지우기: 보관함에서도 지움');
   // 즐겨찾는 경로 지우기
   await page.click('#tab-fav');
   await page.click('.list--froutes .icon-btn');

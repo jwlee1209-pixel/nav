@@ -41,7 +41,8 @@ const store = {
   work: null,
   favs: [],              // [{id, name, addr, lat, lon, ts}]
   recents: [],           // [{name, addr, lat, lon, ts, n}]
-  trips: [],             // 실제 주행 기록(모의 주행 제외) {id, ts, end, pred, act, dist, rr, arrived, mode, dest, from, roads, len}
+  trips: [],             // 최근 주행 기록 300건(모의 주행 제외) {id, ts, end, pred, act, dist, rr, arrived, mode, dest, from, roads, len, free ‘기록만’, cut 앱이 닫혀 끝남}
+                         // — 모든 기록과 지나간 길은 보관함(ARCH, IndexedDB)
   froutes: [],           // 즐겨찾는 경로 [{id, name, memo, from, dest, track(polyline5), len, roads, mode, ts, n, tripId, keep, pri 우선 경로(v5.9)}]
   roads: {},             // 도로별·시간대별 실제 통행 속도 학습 {'도로명|시간대': {r, n, t}}
   view: null,            // 마지막 지도 위치 {c:[lon,lat], z}
@@ -109,45 +110,208 @@ function saveStore(now) {
   if (now) run(); else _saveT = setTimeout(run, 250);
 }
 
+// 백업 파일: 기본 저장 자료 + 보관함의 주행 기록 모두(기록 trips·지나간 길 tracks {id: polyline}).
+// 예전 판으로 읽어도 기록은 최근 300건, 길은 그 가운데 최근 80건으로 줄어 그대로 읽힌다.
 function exportData() {
   const { scache, ...rest } = store;
-  return JSON.stringify({ app: 'gilnavi', ver: 1, at: new Date().toISOString(), ...rest, tracks: { ...tracksDb() } }, null, 1);
+  const all = tripsAll(), tracks = {};
+  for (const t of all) { const s = lineOf(t); if (s) tracks[t.id] = s; }
+  return JSON.stringify({ app: 'gilnavi', ver: 1, at: new Date().toISOString(), ...rest, trips: all.map(tripRow), tracks }, null, 1);
 }
 
-// ── 주행 기록의 지나간 길(따로 저장: 자주 저장하는 기본 자료를 가볍게) ──
-// { 기록 id: polyline(정밀도 5, 약 1 m) } — 최근 TRACK_MAX 건만 둔다. 즐겨찾는 경로는 자기 길을 따로 갖고 있다.
-const TRACK_KEY = 'gilnavi.tracks.v1';
+// ───────── 주행 기록 보관함(v6.0) ─────────
+// 지운 것 말고는 모든 주행과 지나간 길을 IndexedDB(gilnavi/trips)에 둔다. v5.9 까지는 localStorage(5 MB 남짓)에
+// 기록 300건·지나간 길 80건만 두었다. 기본 저장 자료(store.trips)는 도착 시간 보정·추천에 쓰는 최근 300건 그대로.
+// 보관함 한 건 = 기록 + line(지나간 길 polyline, 정밀도 5). 시작할 때 모두 읽어 둔다(한 해 수천 건이어도 몇 MB).
+// IndexedDB 를 못 쓰는 브라우저에서는 예전처럼 localStorage 에 지나간 길 최근 TRACK_MAX 건.
+const TRACK_KEY = 'gilnavi.tracks.v1';        // 예전 지나간 길(보관함으로 옮긴 뒤 지운다)
 const TRACK_MAX = 80;
-let _tracks = null;
-function tracksDb() {
-  if (!_tracks) {
-    try { const v = JSON.parse(localStorage.getItem(TRACK_KEY) || '{}'); _tracks = v && typeof v === 'object' ? v : {}; } catch (e) { _tracks = {}; }
+const ARCH = { ready: false, ok: false, db: null, list: [], byId: new Map(), wait: null, asked: false, gone: new Set(), wiped: false };
+const tripRow = t => { const { line, ...r } = t; return r; };
+function okTrip(t) { return !!(t && isFinite(t.ts) && isFinite(t.pred) && isFinite(t.act)); }
+// 메모리 목록(출발 시각 차례)에 넣거나 바꾼다
+function archMem(rec) {
+  const old = ARCH.byId.get(rec.id);
+  ARCH.byId.set(rec.id, rec);
+  if (old) { const i = ARCH.list.indexOf(old); if (i >= 0) { ARCH.list[i] = rec; return rec; } }
+  const L = ARCH.list;
+  let i = L.length;
+  while (i > 0 && L[i - 1].ts > rec.ts) i--;
+  L.splice(i, 0, rec);
+  return rec;
+}
+function idbReq(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function idbTx(mode, fn) {
+  return new Promise((res, rej) => {
+    const tx = ARCH.db.transaction('trips', mode);
+    fn(tx.objectStore('trips'));
+    tx.oncomplete = () => res(true);
+    tx.onerror = tx.onabort = () => rej(tx.error || new Error('idb'));
+  });
+}
+function archOpen() {
+  return new Promise(res => {
+    if (typeof indexedDB === 'undefined' || !indexedDB) { res(null); return; }
+    let r;
+    try { r = indexedDB.open('gilnavi', 1); } catch (e) { res(null); return; }
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('trips')) r.result.createObjectStore('trips', { keyPath: 'id' }); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = r.onblocked = () => res(null);
+  });
+}
+// 시작할 때 한 번: 보관함을 읽고, 기본 저장 자료의 기록과 예전 지나간 길을 옮긴다
+function archLoad() {
+  if (ARCH.wait) return ARCH.wait;
+  ARCH.wait = (async () => {
+    const db = await archOpen();
+    if (db) {
+      try {
+        ARCH.db = db;
+        const rows = await idbReq(db.transaction('trips', 'readonly').objectStore('trips').getAll());
+        // 읽는 사이에 지운 것은 빼고(시작하자마자 지운 경우)
+        if (!ARCH.wiped) for (const r of rows) if (r && r.id && okTrip(r) && !ARCH.byId.has(r.id) && !ARCH.gone.has(r.id)) archMem(r);
+        ARCH.ok = true;
+      } catch (e) { ARCH.db = null; ARCH.ok = false; }
+    }
+    const old = legacyTracks(), add = [];
+    let ids = false;
+    for (const t of store.trips) {
+      if (!t.id) { t.id = uid(); ids = true; }
+      if (ARCH.byId.has(t.id)) continue;
+      add.push(archMem({ ...t, ...(old[t.id] ? { line: old[t.id] } : {}) }));
+    }
+    if (ids) saveStore(true);
+    if (ARCH.ok) {
+      try {
+        if (add.length) await idbTx('readwrite', os => add.forEach(r => os.put(r)));
+        localStorage.removeItem(TRACK_KEY);      // 옮겼으면 예전 칸은 비운다(5 MB 한도를 기본 자료에)
+        _legacy = {};
+        if (ARCH.list.length) archPersist();
+      } catch (e) { /* 다음에 다시 옮긴다 */ }
+    }
+    ARCH.ready = true;
+    return ARCH;
+  })();
+  return ARCH.wait;
+}
+// 기록이 쌓이면 브라우저가 공간이 모자랄 때 지우지 않게 ‘오래 보관’을 청한다(한 번)
+function archPersist() {
+  if (ARCH.asked) return;
+  ARCH.asked = true;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* 없음 */ }
+}
+function archWrite(fn) { archLoad().then(() => { if (ARCH.ok) idbTx('readwrite', fn).catch(() => {}); }); }
+// 끝난 주행 한 건: 기본 저장 자료(최근 300) + 보관함(모두). coords 가 있으면 지나간 길도
+function addTrip(t, coords) {
+  if (!t.id) t.id = uid();
+  // 같은 id 가 이미 있으면(다시 열 때 되살린 주행 등) 바꿔 넣는다
+  store.trips = store.trips.filter(x => x.id !== t.id);
+  store.trips.push(t);
+  store.trips = store.trips.slice(-300);
+  saveStore(true);
+  const line = coords && coords.length >= 2 ? encodePolyline(coords, 5) : '';
+  const rec = archMem({ ...t, ...(line ? { line } : {}) });
+  // 보관함을 다 읽은 뒤에 쓴다(시작하자마자 끝난 주행도 옮기기와 겹치지 않게). 못 쓰면 예전처럼 localStorage 에
+  archLoad().then(() => {
+    if (ARCH.ok) { idbTx('readwrite', os => os.put(rec)).catch(() => {}); archPersist(); }
+    else if (line) { legacyTracks()[t.id] = line; pruneLegacy(); }
+  });
+  return rec;
+}
+// 기록 고치기(출발지 이름을 늦게 알았을 때 등)
+function archPatch(id, patch) {
+  const r = ARCH.byId.get(id);
+  if (r) { Object.assign(r, patch); if (ARCH.ok) archWrite(os => os.put(r)); }
+  const t = store.trips.find(x => x.id === id);
+  if (t) { Object.assign(t, patch); saveStore(); }
+}
+function archDel(id) {
+  ARCH.gone.add(id);
+  const r = ARCH.byId.get(id);
+  if (r) { ARCH.byId.delete(id); const i = ARCH.list.indexOf(r); if (i >= 0) ARCH.list.splice(i, 1); }
+  if (ARCH.ok) archWrite(os => os.delete(id));
+  const old = legacyTracks();
+  if (old[id]) { delete old[id]; saveLegacy(); }
+}
+function archClear() {
+  if (!ARCH.ready) ARCH.wiped = true;
+  ARCH.list = []; ARCH.byId.clear();
+  if (ARCH.ok) archWrite(os => os.clear());
+  _legacy = {}; saveLegacy();
+}
+// 백업 불러오기: 보관함을 백업 내용으로(기록 trips, 지나간 길 tracks {id: polyline})
+function archReplace(trips, tracks) {
+  archClear();
+  const tk = tracks && typeof tracks === 'object' ? tracks : {};
+  const recs = [];
+  for (const t of Array.isArray(trips) ? trips : []) {
+    if (!okTrip(t)) continue;
+    const id = String(t.id || uid()).slice(0, 40);
+    const line = typeof tk[t.id] === 'string' && tk[t.id].length >= 4 ? tk[t.id] : '';
+    recs.push(archMem({ ...tripRow(t), id, ...(line ? { line } : {}) }));
   }
-  return _tracks;
+  const last = new Set(store.trips.map(x => x.id));
+  if (ARCH.ok) archWrite(os => recs.forEach(r => os.put(r)));
+  else { _legacy = {}; for (const r of recs) if (r.line && last.has(r.id)) _legacy[r.id] = r.line; pruneLegacy(); }
+  return recs.length;
 }
-function saveTracks() { try { localStorage.setItem(TRACK_KEY, JSON.stringify(tracksDb())); } catch (e) { /* 저장 공간 부족 등: 길 없이 기록만 */ } }
-function setTracks(obj) {
-  _tracks = {};
-  if (obj && typeof obj === 'object') for (const k in obj) if (typeof obj[k] === 'string' && obj[k].length >= 4 && k.length < 40) _tracks[k] = obj[k];
-  pruneTracks();
+// 목록: 보관함을 읽었으면 그것(모두), 아직이면 기본 저장 자료(최근 300)
+function tripsAll() { return ARCH.ready ? ARCH.list : store.trips; }
+function tripById(id) { return (id && (ARCH.byId.get(id) || store.trips.find(t => t.id === id))) || null; }
+function lineOf(t) {
+  if (!t || !t.id) return '';
+  const r = ARCH.byId.get(t.id);
+  return (r && r.line) || legacyTracks()[t.id] || '';
 }
-// 주행 기록에 없는 길은 지우고 최근 TRACK_MAX 건만
-function pruneTracks(extraId) {
-  const db = tracksDb();
-  const live = store.trips.filter(t => t.id && db[t.id]).map(t => t.id).slice(-TRACK_MAX);
-  const keep = new Set(live);
-  if (extraId) keep.add(extraId);
-  for (const k in db) if (!keep.has(k)) delete db[k];
-  saveTracks();
-}
-function keepTrack(id, coords) { tracksDb()[id] = encodePolyline(coords, 5); pruneTracks(id); }
-function hasTrack(t) { return !!(t && t.id && tracksDb()[t.id]); }
+function hasTrack(t) { return !!lineOf(t); }
 function tripTrack(t) {
-  const s = t && t.id && tracksDb()[t.id];
+  const s = lineOf(t);
   if (!s) return null;
   try { const c = decodePolyline(s, 5); return c.length >= 2 ? c : null; } catch (e) { return null; }
 }
-function dropTrack(id) { const db = tracksDb(); if (db[id]) { delete db[id]; saveTracks(); } }
+// 예전 지나간 길(localStorage) — 옮기기 전, 또는 보관함을 못 쓸 때
+let _legacy = null;
+function legacyTracks() {
+  if (!_legacy) {
+    try { const v = JSON.parse(localStorage.getItem(TRACK_KEY) || '{}'); _legacy = v && typeof v === 'object' ? v : {}; } catch (e) { _legacy = {}; }
+  }
+  return _legacy;
+}
+function saveLegacy() { try { localStorage.setItem(TRACK_KEY, JSON.stringify(legacyTracks())); } catch (e) { /* 저장 공간 부족 등 */ } }
+function pruneLegacy() {
+  const db = legacyTracks();
+  const keep = new Set(tripsAll().filter(t => t.id && db[t.id]).map(t => t.id).slice(-TRACK_MAX));
+  for (const k in db) if (!keep.has(k)) delete db[k];
+  saveLegacy();
+}
+
+// ───────── 달리는 중인 주행(v6.0) ─────────
+// 안내 중(또는 ‘기록만’) 지나간 길을 20초마다 적어 둔다. 앱이 꺼지거나 닫혀 끝내지 못한 주행은
+// 다음에 열 때 그때까지의 길로 기록한다(‘앱이 닫혀 끝남’). 다른 창에서 아직 달리는 중일 수 있어 45초 안에 적힌 것은 두고 본다.
+const LIVE_KEY = 'gilnavi.live.v1';
+function liveSave(o) { try { localStorage.setItem(LIVE_KEY, JSON.stringify({ ...o, stamp: Date.now() })); } catch (e) { /* 무시 */ } }
+function liveClear() { try { localStorage.removeItem(LIVE_KEY); } catch (e) { /* 무시 */ } }
+function liveLoad() { try { const v = JSON.parse(localStorage.getItem(LIVE_KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
+// force: 지금 새 주행을 시작하려는 참이라 기다리지 않는다. 기록했으면 그 기록을 돌려준다
+function recoverLive(force = false) {
+  const L = liveLoad();
+  if (!L) return null;
+  if (!force && Date.now() - (+L.stamp || 0) < 45000) return null;
+  liveClear();
+  if (!L.id || !isFinite(L.ts) || !isFinite(L.last) || tripById(L.id)) return null;
+  let pts = [];
+  try { pts = L.line ? decodePolyline(L.line, 5) : []; } catch (e) { pts = []; }
+  const len = Math.round(lineLen(pts));
+  const act = Math.max(1, Math.round((L.last - L.ts) / 1000));
+  if (len < 200 && act < 120) return null;             // 거의 달리지 않음
+  const end = pts.length ? pts[pts.length - 1] : null;
+  const dest = L.dest && isFinite(+L.dest.lat) ? L.dest : end ? { name: '', lat: end[1], lon: end[0] } : null;
+  if (!dest) return null;
+  const roads = Array.isArray(L.roads) ? [...new Set(L.roads.map(String))].slice(0, 8) : [];
+  const t = { id: String(L.id).slice(0, 40), ts: +L.ts, end: +L.last, pred: +L.pred || act, act, dist: +L.dist0 || len, rr: +L.rr || 0, arrived: false, cut: true,
+    mode: L.mode === 'walk' ? 'walk' : 'car', dest, ...(L.from ? { from: L.from } : {}), ...(roads.length ? { roads } : {}), len, ...(L.free ? { free: true } : {}) };
+  return addTrip(t, len >= 200 ? pts : null);
+}
 
 // 즐겨찾는 경로 정리(백업에서 읽을 때도). 많아야 FROUTE_MAX 개(새로 넣으면 가장 오래된 것부터 밀려난다)
 const FROUTE_MAX = 30;
@@ -260,7 +424,7 @@ function median(a) {
 
 function etaFactor(ts = Date.now()) {
   if (!store.settings.etaLearn) return { k: 1, n: 0, band: null };
-  const good = store.trips.filter(t => !t.sim && (t.mode || 'car') === 'car' && t.arrived && t.dist >= 2000 && t.pred > 120 && (t.rr || 0) <= 1)
+  const good = store.trips.filter(t => !t.sim && !t.free && (t.mode || 'car') === 'car' && t.arrived && t.dist >= 2000 && t.pred > 120 && (t.rr || 0) <= 1)
     .map(t => ({ r: t.act / t.pred, band: timeBand(t.ts) }))
     .filter(t => t.r > 0.6 && t.r < 3);
   const band = timeBand(ts);
@@ -277,7 +441,7 @@ function suggestions(here, ts = Date.now()) {
   const now = new Date(ts), hr = now.getHours() + now.getMinutes() / 60, wk = now.getDay() % 6 !== 0;
   const score = new Map();
   for (const t of store.trips) {
-    if (!t.dest || !t.arrived) continue;
+    if (!t.dest || !t.arrived || t.free) continue;
     const d = new Date(t.ts), th = d.getHours() + d.getMinutes() / 60, twk = d.getDay() % 6 !== 0;
     let dh = Math.abs(th - hr); dh = Math.min(dh, 24 - dh);
     const w = Math.exp(-(dh * dh) / (2 * 1.5 * 1.5)) * (twk === wk ? 1 : 0.3) * Math.exp(-(ts - t.ts) / (86400000 * 60));

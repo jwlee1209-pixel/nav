@@ -18,6 +18,7 @@ function onPos(pos) {
   S.me = fix;
   if (S.gps !== 'ok') { S.gps = 'ok'; if (S.screen === 'home') renderSheet(); }
   if (first) { applyTheme(); if (S.screen === 'home') renderChips(); }
+  if (S.rec) freeFix(fix);            // 기록만 하며 달리기(v6.0)
   if (S.nav && !S.nav.sim) { navFix(fix); return; }
   if (S.nav) return;
   const moving = fix.speed > 1.5 && fix.heading != null && isFinite(fix.heading);
@@ -72,7 +73,7 @@ const Wake = {
   },
   off() { try { if (this.lock) this.lock.release(); } catch (e) { /* 무시 */ } this.lock = null; },
 };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.nav) Wake.on(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (S.nav || S.rec)) Wake.on(); });
 
 // ── 길 안내 시작/진행/종료 ──
 // 안내 중에는 전체 화면으로(브라우저 주소창·상태 표시줄을 숨겨 지도를 넓게)
@@ -102,6 +103,11 @@ async function startNav(sim) {
   if (!sim && !S.me) { exitFull(); toast(GPS_BAD.includes(S.gps) ? gpsMsg('long') + ' 모의 주행은 쓸 수 있습니다.' : '현재 위치를 찾는 중입니다. 잠시 뒤 다시 눌러 주세요.', 4500); return; }
   const route = t.routes[t.sel];
   if (S.routeCtl) S.routeCtl.abort();   // 아직 찾는 중이던 ‘지나는 길’ 요청은 그만
+  if (!sim) {
+    if (S.rec) stopFree('nav');         // 기록만 하며 달리던 길은 여기까지 한 건으로
+    const done = recoverLive(true);     // 끝내지 못한 지난 주행이 남아 있으면 먼저 기록(v6.0)
+    if (done) nameTripEnds(done);
+  }
   const ef = etaFactor();
   const walk = t.mode === 'walk';
   S.nav = {
@@ -109,13 +115,13 @@ async function startNav(sim) {
     startTs: Date.now(), pred: route.duration, dist0: route.distance, rr: 0, corr: walk ? 1 : ef.k,
     lastFixT: 0, lastSt: null, simObj: null, rerouteCtl: null, ended: false,
     // 주행 기록: 지나간 길(경로에 맞춘 점)·지난 도로 이름·출발지(실제 안내만)
-    rec: sim ? null : { pts: [], roads: [], from: originOf(S.me || t.origin) },
+    rec: sim ? null : { id: uid(), pts: [], roads: [], from: originOf(S.me || t.origin) },
     // 길을 벗어나면 되돌아갈 길: 기록한 길·즐겨찾는 경로면 그 기록, 아니면 고른 경로(keepOf)
     follow: keepOf(route, t),
   };
   const favId = S.nav.follow && S.nav.follow.favId;
   if (favId) { const fr = store.froutes.find(x => x.id === favId); if (fr) { fr.n = (fr.n || 0) + 1; saveStore(); } }
-  if (S.nav.rec && !S.nav.rec.from.name) nameOrigin(S.nav.rec.from);
+  if (S.nav.rec && !S.nav.rec.from.name) S.nav.rec.naming = nameOrigin(S.nav.rec.from);
   S.nav.guide = makeGuide(route, false);
   loadTunnels(S.nav, route);
   setNavCams(route);
@@ -543,22 +549,22 @@ function finishNav(arrived) {
   if (n.rerouteCtl) n.rerouteCtl.abort();
   clearInterval(n.watch);
   clearTimeout(n.arriveT);
-  Wake.off();
+  if (!S.rec) Wake.off();           // 기록만 하며 달리는 중(모의 주행·대중교통 안내 뒤)이면 화면을 계속 켜 둔다
   if (!arrived) Voice.stop();
   const act = (Date.now() - n.startTs) / 1000;
   $('#gNext').hidden = true;
   if (!n.sim && !n.tg) {          // 대중교통은 주행 기록·도로 학습에 넣지 않는다
     const rec = n.rec || { pts: [], roads: [], from: null };
     const len = Math.round(lineLen(rec.pts));
-    const id = uid();
+    const id = rec.id || uid();
     const roads = [...new Set(rec.roads)].slice(0, 8);
-    store.trips.push({ id, ts: n.startTs, end: Date.now(), pred: n.pred, act, dist: n.dist0, rr: n.rr, arrived: !!arrived, mode: n.mode,
-      dest: { name: n.dest.label || n.dest.name, lat: n.dest.lat, lon: n.dest.lon }, ...(rec.from ? { from: rec.from } : {}), ...(roads.length ? { roads } : {}), len });
-    store.trips = store.trips.slice(-300);
-    saveStore(true);
-    if (rec.pts.length >= 2 && len >= 200) keepTrack(id, simplifyLine(rec.pts, 4));
-    else pruneTracks();
+    // 기본 저장 자료(최근 300) + 보관함(모두, 지나간 길과 함께 — v6.0)
+    const tr = addTrip({ id, ts: n.startTs, end: Date.now(), pred: n.pred, act, dist: n.dist0, rr: n.rr, arrived: !!arrived, mode: n.mode,
+      dest: { name: n.dest.label || n.dest.name, lat: n.dest.lat, lon: n.dest.lon }, ...(rec.from ? { from: rec.from } : {}), ...(roads.length ? { roads } : {}), len },
+      rec.pts.length >= 2 && len >= 200 ? simplifyLine(rec.pts, 4) : null);
+    if (rec.naming && rec.from && !rec.from.name) rec.naming.then(() => { if (rec.from.name) archPatch(tr.id, { from: rec.from }); });
   }
+  if (!n.sim && !n.tg) liveClear();
   S.nav = null; S.trip = null;
   $('#cambox').hidden = true; $('#speed').classList.remove('over');
   renderFac(null);
@@ -627,6 +633,7 @@ function openSettings() {
   const rate = h('input', { type: 'range', min: '0.8', max: '1.4', step: '0.05', value: String(st.voiceRate), id: 'voiceRate', 'aria-label': '말하기 속도', oninput: e => setS('voiceRate', +e.target.value) });
   const ef = etaFactor();
   const realTrips = store.trips.filter(t => !t.sim);
+  const allTrips = tripsAll().filter(t => !t.sim);
   const num = (k, min, max, step, id) => h('input', { class: 'field num', type: 'number', inputmode: 'decimal', id, min: String(min), max: String(max), step: String(step), value: String(st[k]),
     onchange: e => { const v = clamp(+e.target.value || st[k], min, max); e.target.value = String(v); setS(k, v); } });
   openOverlay('설정', [
@@ -673,11 +680,12 @@ function openSettings() {
       row('도착 시간 보정', ef.n ? `내 주행 기록으로 보정 중: ×${ef.k.toFixed(2)} (${ef.n}회, ${ef.band ? BAND_KO[ef.band] : '전체'})` : `실제 안내를 끝까지 3번 이상 받으면 시작합니다 (지금 ${realTrips.filter(t => t.arrived).length}회)`, sw(st.etaLearn, v => setS('etaLearn', v), '도착 시간 보정')),
       row('시간대별 목적지 추천', '요일·시간대가 비슷할 때 자주 간 곳을 첫 화면에 띄웁니다', sw(st.suggest, v => setS('suggest', v), '시간대별 추천')),
       row('도로별 교통 학습', Object.keys(store.roads).length ? `안내 중 달린 도로의 시간대별 실제 속도 ${Object.keys(store.roads).length}건 — 최근 기록일수록 크게 반영해 경로 선택과 도착 시간에 씁니다` : '안내를 받으며 달리면 도로별·시간대별 실제 속도를 배워 다음 경로 선택에 씁니다', h('span')),
-      row('주행 기록 지우기', `주행 ${realTrips.length}건 · 도로 학습 ${Object.keys(store.roads).length}건`, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '지우기', onclick: async () => { if (await ask('주행 기록과 도로별 학습을 모두 지울까요? 도착 시간 보정과 추천이 처음부터 다시 시작됩니다.', { ok: '지우기', danger: true })) { store.trips = []; store.roads = {}; saveStore(true); setTracks({}); toast('주행 기록을 지웠습니다'); openSettings(); } } }))),
+      row('주행 기록 지우기', `주행 ${allTrips.length.toLocaleString('ko-KR')}건(지나간 길 포함) · 도로 학습 ${Object.keys(store.roads).length}건`, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '지우기', onclick: async () => { if (await ask(`주행 기록 ${allTrips.length.toLocaleString('ko-KR')}건(지나간 길 포함)과 도로별 학습을 모두 지울까요? 도착 시간 보정과 추천이 처음부터 다시 시작됩니다. 즐겨찾는 경로는 남습니다.`, { ok: '지우기', danger: true })) { store.trips = []; store.roads = {}; saveStore(true); archClear(); toast('주행 기록을 지웠습니다'); openSettings(); } } }))),
     h('section', { class: 'group' }, h('h2', { text: '데이터' }),
-      row('백업 파일로 저장', '집·회사·즐겨찾기·즐겨찾는 경로·설정·주행 기록(지나간 길 포함)을 이 기기에서 다른 기기로 옮길 때', h('button', { class: 'btn btn--sm', type: 'button', onclick: exportFile }, h('span', { svg: ic('down', 16) }), '저장')),
+      archRow(allTrips),
+      row('백업 파일로 저장', '집·회사·즐겨찾기·즐겨찾는 경로·설정·주행 기록(모두, 지나간 길 포함)을 파일로 — 다른 기기로 옮기거나 따로 보관할 때', h('button', { class: 'btn btn--sm', type: 'button', onclick: exportFile }, h('span', { svg: ic('down', 16) }), '저장')),
       row('백업 파일 불러오기', '지금 데이터는 백업 내용으로 바뀝니다', h('button', { class: 'btn btn--sm', type: 'button', onclick: importFile }, h('span', { svg: ic('up', 16) }), '불러오기')),
-      row('모두 초기화', null, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '초기화', onclick: async () => { if (await ask('집·회사·즐겨찾기·즐겨찾는 경로·기록·설정을 모두 지울까요?', { ok: '모두 지우기', danger: true })) { applyData({}); store.settings = { ...DEFAULT_SETTINGS }; saveStore(true); setTracks({}); refreshPts(); applyTheme(); toast('초기화했습니다'); openSettings(); } } }))),
+      row('모두 초기화', null, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '초기화', onclick: async () => { if (await ask('집·회사·즐겨찾기·즐겨찾는 경로·기록·설정을 모두 지울까요?', { ok: '모두 지우기', danger: true })) { applyData({}); store.settings = { ...DEFAULT_SETTINGS }; saveStore(true); archClear(); refreshPts(); applyTheme(); toast('초기화했습니다'); openSettings(); } } }))),
     h('section', { class: 'group' }, h('h2', { text: '앱 정보' }),
       row('버전', null, h('span', { class: 'num', style: 'font-weight:700', text: 'v' + APP_VERSION })),
       row('앱 주소', '휴대폰에서는 이 주소로 열어야 위치(GPS)를 쓸 수 있습니다.', h('span', { class: 'num', style: 'font-weight:700;user-select:all;word-break:break-all', text: APP_URL })),
@@ -719,8 +727,18 @@ function vworldGroup(st) {
       h('div', { style: 'flex:1 1 100%;margin-top:-6px' }, msg)));
 }
 
-function exportFile() {
+// 설정 → 데이터: 보관한 주행 기록 수·지나간 길 수·쓰는 공간(이 브라우저)
+function archRow(all) {
+  const withLine = all.filter(hasTrack).length;
+  const txt = h('span', { id: 'archInfo', text: `주행 ${all.length.toLocaleString('ko-KR')}건 · 지나간 길 ${withLine.toLocaleString('ko-KR')}건 — ${ARCH.ok || !ARCH.ready ? '지우지 않으면 모두 이 브라우저에 보관합니다' : `이 브라우저에서는 지나간 길을 최근 ${TRACK_MAX}번까지만 저장합니다`}` });
   try {
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { if (e && e.usage) txt.textContent += ` · 앱이 쓰는 공간 약 ${(e.usage / 1048576).toFixed(1)}MB`; }).catch(() => {});
+  } catch (e) { /* 없음 */ }
+  return h('div', { class: 'row', id: 'archRow' }, h('div', { class: 'row__label' }, h('b', { text: '주행 기록 보관' }), txt));
+}
+async function exportFile() {
+  try {
+    await archLoad();         // 보관함(모든 주행 기록)을 다 읽은 뒤에
     const blob = new Blob([exportData()], { type: 'application/json' });
     const d = new Date();
     const name = `gilnavi_backup_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
@@ -740,8 +758,8 @@ function importFile() {
       try {
         const d = JSON.parse(rd.result);
         if (d.app !== 'gilnavi') throw new Error('not ours');
-        applyData(d); saveStore(true); setTracks(d.tracks); refreshPts(); applyTheme();
-        toast('백업을 불러왔습니다'); openSettings();
+        applyData(d); saveStore(true); const nt = archReplace(d.trips, d.tracks); refreshPts(); applyTheme();
+        toast(nt ? `백업을 불러왔습니다 · 주행 기록 ${nt.toLocaleString('ko-KR')}건` : '백업을 불러왔습니다'); openSettings();
       } catch (e) { toast('길잡이 내비 백업 파일이 아닙니다'); }
     };
     rd.readAsText(f);

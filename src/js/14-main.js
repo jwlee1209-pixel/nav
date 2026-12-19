@@ -135,6 +135,18 @@ function boot() {
     if (S.trip && S.trip.routes.length) { attachCams(S.trip.routes); MV.setCams(S.trip.routes[S.trip.sel].cams); if (S.screen === 'preview') renderSheet(); }
     if (S.nav && !S.nav.cams.length) setNavCams(S.nav.route);
   });
+  // 주행 기록 보관함(v6.0): 읽고(예전 기록·지나간 길 옮기기) 끝내지 못한 지난 주행을 기록한다. 다른 창에서 아직 달리는 중일 수 있어
+  // 방금 적힌 것은 45초 뒤에 다시 본다
+  const recovered = t => {
+    if (!t) return;
+    nameTripEnds(t);
+    toast(`끝내지 못한 지난 주행을 기록했습니다 · ${fmtDistStr(tripLen(t))}`, 5000, { label: '보기', fn: () => openTripView(t) });
+  };
+  archLoad().then(() => {
+    recovered(recoverLive());
+    if (S.screen === 'home' && S.homeTab === 'trips') renderSheet();
+  });
+  setTimeout(() => { if (!S.nav && !S.rec) recovered(recoverLive()); }, 46000);
   // 예전 버전이 영문으로 저장한 장소 이름·주소를 한글로(한 번만, 지도를 띄운 뒤 천천히)
   setTimeout(() => {
     if (navigator.onLine === false) return;
@@ -145,7 +157,8 @@ function boot() {
       toast('저장된 장소 이름·주소를 한글로 바꿨습니다');
     }).catch(() => { /* 다음에 다시 */ });
   }, 4000);
-  window.__navi = { S, store, MV, Traffic, RT, ttRemain, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV };
+  window.__navi = { S, store, MV, Traffic, RT, ttRemain, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV,
+    ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

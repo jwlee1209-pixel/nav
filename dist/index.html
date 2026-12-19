@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v5.9">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v6.0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -570,6 +570,17 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .sec-sub { font-size: 12.5px; font-weight: 800; color: var(--text-3); padding: 8px 4px 2px; }
 .list--froutes { margin-bottom: 4px; }
 .chip--route svg { color: #D9822B; }
+/* \c8fc \d589  \ae30 \b85d  \bcf4 \ad00 (v6.0): \d0ed  \b9e8  \c704  \c694 \c57d \b7 \ae30 \b85d \b9cc  \d558 \ba70  \b2ec \b9ac \ae30 , \ae30 \b85d  \c911  \ce69  */
+.trips-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap; margin: 0 2px 6px; }
+.trips-sum { font-size: 13px; font-weight: 700; color: var(--text-3); min-width: 0; }
+.trips-head .btn { flex: none; }
+.btn--rec { background: rgba(204, 52, 52, .1); color: var(--danger); gap: 7px; }
+.btn--rec b { font-weight: 800; padding-left: 7px; border-left: 1px solid rgba(204, 52, 52, .35); }
+.trips-more { display: flex; width: 100%; margin-top: 8px; }
+.rec-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 0 rgba(204, 52, 52, .55); animation: recpulse 1.6s ease-out infinite; }
+@keyframes recpulse { 0% { box-shadow: 0 0 0 0 rgba(204, 52, 52, .55); } 70% { box-shadow: 0 0 0 7px rgba(204, 52, 52, 0); } 100% { box-shadow: 0 0 0 0 rgba(204, 52, 52, 0); } }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+.chip--rec { color: var(--danger); gap: 8px; padding-left: 12px; }
 .trip__when { font-size: 13px; font-weight: 700; color: var(--text-3); margin-top: 2px; }
 .trip__roads { margin-top: 6px; font-size: 14px; color: var(--text); background: var(--surface-2); padding: 7px 10px; border-radius: 9px; }
 .followbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-top: 4px; border-radius: 12px; background: rgba(217, 130, 43, .12); color: #9A5A0C; }
@@ -892,7 +903,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '5.9';
+const APP_VERSION = '6.0';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -1331,7 +1342,8 @@ const store = {
   work: null,
   favs: [],              // [{id, name, addr, lat, lon, ts}]
   recents: [],           // [{name, addr, lat, lon, ts, n}]
-  trips: [],             // \uc2e4\uc81c \uc8fc\ud589 \uae30\ub85d(\ubaa8\uc758 \uc8fc\ud589 \uc81c\uc678) {id, ts, end, pred, act, dist, rr, arrived, mode, dest, from, roads, len}
+  trips: [],             // \ucd5c\uadfc \uc8fc\ud589 \uae30\ub85d 300\uac74(\ubaa8\uc758 \uc8fc\ud589 \uc81c\uc678) {id, ts, end, pred, act, dist, rr, arrived, mode, dest, from, roads, len, free \u2018\uae30\ub85d\ub9cc\u2019, cut \uc571\uc774 \ub2eb\ud600 \ub05d\ub0a8}
+                         // \u2014 \ubaa8\ub4e0 \uae30\ub85d\uacfc \uc9c0\ub098\uac04 \uae38\uc740 \ubcf4\uad00\ud568(ARCH, IndexedDB)
   froutes: [],           // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c [{id, name, memo, from, dest, track(polyline5), len, roads, mode, ts, n, tripId, keep, pri \uc6b0\uc120 \uacbd\ub85c(v5.9)}]
   roads: {},             // \ub3c4\ub85c\ubcc4\u00b7\uc2dc\uac04\ub300\ubcc4 \uc2e4\uc81c \ud1b5\ud589 \uc18d\ub3c4 \ud559\uc2b5 {'\ub3c4\ub85c\uba85|\uc2dc\uac04\ub300': {r, n, t}}
   view: null,            // \ub9c8\uc9c0\ub9c9 \uc9c0\ub3c4 \uc704\uce58 {c:[lon,lat], z}
@@ -1399,45 +1411,208 @@ function saveStore(now) {
   if (now) run(); else _saveT = setTimeout(run, 250);
 }
 
+// \ubc31\uc5c5 \ud30c\uc77c: \uae30\ubcf8 \uc800\uc7a5 \uc790\ub8cc + \ubcf4\uad00\ud568\uc758 \uc8fc\ud589 \uae30\ub85d \ubaa8\ub450(\uae30\ub85d trips\u00b7\uc9c0\ub098\uac04 \uae38 tracks {id: polyline}).
+// \uc608\uc804 \ud310\uc73c\ub85c \uc77d\uc5b4\ub3c4 \uae30\ub85d\uc740 \ucd5c\uadfc 300\uac74, \uae38\uc740 \uadf8 \uac00\uc6b4\ub370 \ucd5c\uadfc 80\uac74\uc73c\ub85c \uc904\uc5b4 \uadf8\ub300\ub85c \uc77d\ud78c\ub2e4.
 function exportData() {
   const { scache, ...rest } = store;
-  return JSON.stringify({ app: 'gilnavi', ver: 1, at: new Date().toISOString(), ...rest, tracks: { ...tracksDb() } }, null, 1);
+  const all = tripsAll(), tracks = {};
+  for (const t of all) { const s = lineOf(t); if (s) tracks[t.id] = s; }
+  return JSON.stringify({ app: 'gilnavi', ver: 1, at: new Date().toISOString(), ...rest, trips: all.map(tripRow), tracks }, null, 1);
 }
 
-// \u2500\u2500 \uc8fc\ud589 \uae30\ub85d\uc758 \uc9c0\ub098\uac04 \uae38(\ub530\ub85c \uc800\uc7a5: \uc790\uc8fc \uc800\uc7a5\ud558\ub294 \uae30\ubcf8 \uc790\ub8cc\ub97c \uac00\ubccd\uac8c) \u2500\u2500
-// { \uae30\ub85d id: polyline(\uc815\ubc00\ub3c4 5, \uc57d 1 m) } \u2014 \ucd5c\uadfc TRACK_MAX \uac74\ub9cc \ub454\ub2e4. \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub294 \uc790\uae30 \uae38\uc744 \ub530\ub85c \uac16\uace0 \uc788\ub2e4.
-const TRACK_KEY = 'gilnavi.tracks.v1';
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc8fc\ud589 \uae30\ub85d \ubcf4\uad00\ud568(v6.0) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \uc9c0\uc6b4 \uac83 \ub9d0\uace0\ub294 \ubaa8\ub4e0 \uc8fc\ud589\uacfc \uc9c0\ub098\uac04 \uae38\uc744 IndexedDB(gilnavi/trips)\uc5d0 \ub454\ub2e4. v5.9 \uae4c\uc9c0\ub294 localStorage(5 MB \ub0a8\uc9d3)\uc5d0
+// \uae30\ub85d 300\uac74\u00b7\uc9c0\ub098\uac04 \uae38 80\uac74\ub9cc \ub450\uc5c8\ub2e4. \uae30\ubcf8 \uc800\uc7a5 \uc790\ub8cc(store.trips)\ub294 \ub3c4\ucc29 \uc2dc\uac04 \ubcf4\uc815\u00b7\ucd94\ucc9c\uc5d0 \uc4f0\ub294 \ucd5c\uadfc 300\uac74 \uadf8\ub300\ub85c.
+// \ubcf4\uad00\ud568 \ud55c \uac74 = \uae30\ub85d + line(\uc9c0\ub098\uac04 \uae38 polyline, \uc815\ubc00\ub3c4 5). \uc2dc\uc791\ud560 \ub54c \ubaa8\ub450 \uc77d\uc5b4 \ub454\ub2e4(\ud55c \ud574 \uc218\ucc9c \uac74\uc774\uc5b4\ub3c4 \uba87 MB).
+// IndexedDB \ub97c \ubabb \uc4f0\ub294 \ube0c\ub77c\uc6b0\uc800\uc5d0\uc11c\ub294 \uc608\uc804\ucc98\ub7fc localStorage \uc5d0 \uc9c0\ub098\uac04 \uae38 \ucd5c\uadfc TRACK_MAX \uac74.
+const TRACK_KEY = 'gilnavi.tracks.v1';        // \uc608\uc804 \uc9c0\ub098\uac04 \uae38(\ubcf4\uad00\ud568\uc73c\ub85c \uc62e\uae34 \ub4a4 \uc9c0\uc6b4\ub2e4)
 const TRACK_MAX = 80;
-let _tracks = null;
-function tracksDb() {
-  if (!_tracks) {
-    try { const v = JSON.parse(localStorage.getItem(TRACK_KEY) || '{}'); _tracks = v && typeof v === 'object' ? v : {}; } catch (e) { _tracks = {}; }
+const ARCH = { ready: false, ok: false, db: null, list: [], byId: new Map(), wait: null, asked: false, gone: new Set(), wiped: false };
+const tripRow = t => { const { line, ...r } = t; return r; };
+function okTrip(t) { return !!(t && isFinite(t.ts) && isFinite(t.pred) && isFinite(t.act)); }
+// \uba54\ubaa8\ub9ac \ubaa9\ub85d(\ucd9c\ubc1c \uc2dc\uac01 \ucc28\ub840)\uc5d0 \ub123\uac70\ub098 \ubc14\uafbc\ub2e4
+function archMem(rec) {
+  const old = ARCH.byId.get(rec.id);
+  ARCH.byId.set(rec.id, rec);
+  if (old) { const i = ARCH.list.indexOf(old); if (i >= 0) { ARCH.list[i] = rec; return rec; } }
+  const L = ARCH.list;
+  let i = L.length;
+  while (i > 0 && L[i - 1].ts > rec.ts) i--;
+  L.splice(i, 0, rec);
+  return rec;
+}
+function idbReq(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function idbTx(mode, fn) {
+  return new Promise((res, rej) => {
+    const tx = ARCH.db.transaction('trips', mode);
+    fn(tx.objectStore('trips'));
+    tx.oncomplete = () => res(true);
+    tx.onerror = tx.onabort = () => rej(tx.error || new Error('idb'));
+  });
+}
+function archOpen() {
+  return new Promise(res => {
+    if (typeof indexedDB === 'undefined' || !indexedDB) { res(null); return; }
+    let r;
+    try { r = indexedDB.open('gilnavi', 1); } catch (e) { res(null); return; }
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('trips')) r.result.createObjectStore('trips', { keyPath: 'id' }); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = r.onblocked = () => res(null);
+  });
+}
+// \uc2dc\uc791\ud560 \ub54c \ud55c \ubc88: \ubcf4\uad00\ud568\uc744 \uc77d\uace0, \uae30\ubcf8 \uc800\uc7a5 \uc790\ub8cc\uc758 \uae30\ub85d\uacfc \uc608\uc804 \uc9c0\ub098\uac04 \uae38\uc744 \uc62e\uae34\ub2e4
+function archLoad() {
+  if (ARCH.wait) return ARCH.wait;
+  ARCH.wait = (async () => {
+    const db = await archOpen();
+    if (db) {
+      try {
+        ARCH.db = db;
+        const rows = await idbReq(db.transaction('trips', 'readonly').objectStore('trips').getAll());
+        // \uc77d\ub294 \uc0ac\uc774\uc5d0 \uc9c0\uc6b4 \uac83\uc740 \ube7c\uace0(\uc2dc\uc791\ud558\uc790\ub9c8\uc790 \uc9c0\uc6b4 \uacbd\uc6b0)
+        if (!ARCH.wiped) for (const r of rows) if (r && r.id && okTrip(r) && !ARCH.byId.has(r.id) && !ARCH.gone.has(r.id)) archMem(r);
+        ARCH.ok = true;
+      } catch (e) { ARCH.db = null; ARCH.ok = false; }
+    }
+    const old = legacyTracks(), add = [];
+    let ids = false;
+    for (const t of store.trips) {
+      if (!t.id) { t.id = uid(); ids = true; }
+      if (ARCH.byId.has(t.id)) continue;
+      add.push(archMem({ ...t, ...(old[t.id] ? { line: old[t.id] } : {}) }));
+    }
+    if (ids) saveStore(true);
+    if (ARCH.ok) {
+      try {
+        if (add.length) await idbTx('readwrite', os => add.forEach(r => os.put(r)));
+        localStorage.removeItem(TRACK_KEY);      // \uc62e\uacbc\uc73c\uba74 \uc608\uc804 \uce78\uc740 \ube44\uc6b4\ub2e4(5 MB \ud55c\ub3c4\ub97c \uae30\ubcf8 \uc790\ub8cc\uc5d0)
+        _legacy = {};
+        if (ARCH.list.length) archPersist();
+      } catch (e) { /* \ub2e4\uc74c\uc5d0 \ub2e4\uc2dc \uc62e\uae34\ub2e4 */ }
+    }
+    ARCH.ready = true;
+    return ARCH;
+  })();
+  return ARCH.wait;
+}
+// \uae30\ub85d\uc774 \uc313\uc774\uba74 \ube0c\ub77c\uc6b0\uc800\uac00 \uacf5\uac04\uc774 \ubaa8\uc790\ub784 \ub54c \uc9c0\uc6b0\uc9c0 \uc54a\uac8c \u2018\uc624\ub798 \ubcf4\uad00\u2019\uc744 \uccad\ud55c\ub2e4(\ud55c \ubc88)
+function archPersist() {
+  if (ARCH.asked) return;
+  ARCH.asked = true;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* \uc5c6\uc74c */ }
+}
+function archWrite(fn) { archLoad().then(() => { if (ARCH.ok) idbTx('readwrite', fn).catch(() => {}); }); }
+// \ub05d\ub09c \uc8fc\ud589 \ud55c \uac74: \uae30\ubcf8 \uc800\uc7a5 \uc790\ub8cc(\ucd5c\uadfc 300) + \ubcf4\uad00\ud568(\ubaa8\ub450). coords \uac00 \uc788\uc73c\uba74 \uc9c0\ub098\uac04 \uae38\ub3c4
+function addTrip(t, coords) {
+  if (!t.id) t.id = uid();
+  // \uac19\uc740 id \uac00 \uc774\ubbf8 \uc788\uc73c\uba74(\ub2e4\uc2dc \uc5f4 \ub54c \ub418\uc0b4\ub9b0 \uc8fc\ud589 \ub4f1) \ubc14\uafd4 \ub123\ub294\ub2e4
+  store.trips = store.trips.filter(x => x.id !== t.id);
+  store.trips.push(t);
+  store.trips = store.trips.slice(-300);
+  saveStore(true);
+  const line = coords && coords.length >= 2 ? encodePolyline(coords, 5) : '';
+  const rec = archMem({ ...t, ...(line ? { line } : {}) });
+  // \ubcf4\uad00\ud568\uc744 \ub2e4 \uc77d\uc740 \ub4a4\uc5d0 \uc4f4\ub2e4(\uc2dc\uc791\ud558\uc790\ub9c8\uc790 \ub05d\ub09c \uc8fc\ud589\ub3c4 \uc62e\uae30\uae30\uc640 \uacb9\uce58\uc9c0 \uc54a\uac8c). \ubabb \uc4f0\uba74 \uc608\uc804\ucc98\ub7fc localStorage \uc5d0
+  archLoad().then(() => {
+    if (ARCH.ok) { idbTx('readwrite', os => os.put(rec)).catch(() => {}); archPersist(); }
+    else if (line) { legacyTracks()[t.id] = line; pruneLegacy(); }
+  });
+  return rec;
+}
+// \uae30\ub85d \uace0\uce58\uae30(\ucd9c\ubc1c\uc9c0 \uc774\ub984\uc744 \ub2a6\uac8c \uc54c\uc558\uc744 \ub54c \ub4f1)
+function archPatch(id, patch) {
+  const r = ARCH.byId.get(id);
+  if (r) { Object.assign(r, patch); if (ARCH.ok) archWrite(os => os.put(r)); }
+  const t = store.trips.find(x => x.id === id);
+  if (t) { Object.assign(t, patch); saveStore(); }
+}
+function archDel(id) {
+  ARCH.gone.add(id);
+  const r = ARCH.byId.get(id);
+  if (r) { ARCH.byId.delete(id); const i = ARCH.list.indexOf(r); if (i >= 0) ARCH.list.splice(i, 1); }
+  if (ARCH.ok) archWrite(os => os.delete(id));
+  const old = legacyTracks();
+  if (old[id]) { delete old[id]; saveLegacy(); }
+}
+function archClear() {
+  if (!ARCH.ready) ARCH.wiped = true;
+  ARCH.list = []; ARCH.byId.clear();
+  if (ARCH.ok) archWrite(os => os.clear());
+  _legacy = {}; saveLegacy();
+}
+// \ubc31\uc5c5 \ubd88\ub7ec\uc624\uae30: \ubcf4\uad00\ud568\uc744 \ubc31\uc5c5 \ub0b4\uc6a9\uc73c\ub85c(\uae30\ub85d trips, \uc9c0\ub098\uac04 \uae38 tracks {id: polyline})
+function archReplace(trips, tracks) {
+  archClear();
+  const tk = tracks && typeof tracks === 'object' ? tracks : {};
+  const recs = [];
+  for (const t of Array.isArray(trips) ? trips : []) {
+    if (!okTrip(t)) continue;
+    const id = String(t.id || uid()).slice(0, 40);
+    const line = typeof tk[t.id] === 'string' && tk[t.id].length >= 4 ? tk[t.id] : '';
+    recs.push(archMem({ ...tripRow(t), id, ...(line ? { line } : {}) }));
   }
-  return _tracks;
+  const last = new Set(store.trips.map(x => x.id));
+  if (ARCH.ok) archWrite(os => recs.forEach(r => os.put(r)));
+  else { _legacy = {}; for (const r of recs) if (r.line && last.has(r.id)) _legacy[r.id] = r.line; pruneLegacy(); }
+  return recs.length;
 }
-function saveTracks() { try { localStorage.setItem(TRACK_KEY, JSON.stringify(tracksDb())); } catch (e) { /* \uc800\uc7a5 \uacf5\uac04 \ubd80\uc871 \ub4f1: \uae38 \uc5c6\uc774 \uae30\ub85d\ub9cc */ } }
-function setTracks(obj) {
-  _tracks = {};
-  if (obj && typeof obj === 'object') for (const k in obj) if (typeof obj[k] === 'string' && obj[k].length >= 4 && k.length < 40) _tracks[k] = obj[k];
-  pruneTracks();
+// \ubaa9\ub85d: \ubcf4\uad00\ud568\uc744 \uc77d\uc5c8\uc73c\uba74 \uadf8\uac83(\ubaa8\ub450), \uc544\uc9c1\uc774\uba74 \uae30\ubcf8 \uc800\uc7a5 \uc790\ub8cc(\ucd5c\uadfc 300)
+function tripsAll() { return ARCH.ready ? ARCH.list : store.trips; }
+function tripById(id) { return (id && (ARCH.byId.get(id) || store.trips.find(t => t.id === id))) || null; }
+function lineOf(t) {
+  if (!t || !t.id) return '';
+  const r = ARCH.byId.get(t.id);
+  return (r && r.line) || legacyTracks()[t.id] || '';
 }
-// \uc8fc\ud589 \uae30\ub85d\uc5d0 \uc5c6\ub294 \uae38\uc740 \uc9c0\uc6b0\uace0 \ucd5c\uadfc TRACK_MAX \uac74\ub9cc
-function pruneTracks(extraId) {
-  const db = tracksDb();
-  const live = store.trips.filter(t => t.id && db[t.id]).map(t => t.id).slice(-TRACK_MAX);
-  const keep = new Set(live);
-  if (extraId) keep.add(extraId);
-  for (const k in db) if (!keep.has(k)) delete db[k];
-  saveTracks();
-}
-function keepTrack(id, coords) { tracksDb()[id] = encodePolyline(coords, 5); pruneTracks(id); }
-function hasTrack(t) { return !!(t && t.id && tracksDb()[t.id]); }
+function hasTrack(t) { return !!lineOf(t); }
 function tripTrack(t) {
-  const s = t && t.id && tracksDb()[t.id];
+  const s = lineOf(t);
   if (!s) return null;
   try { const c = decodePolyline(s, 5); return c.length >= 2 ? c : null; } catch (e) { return null; }
 }
-function dropTrack(id) { const db = tracksDb(); if (db[id]) { delete db[id]; saveTracks(); } }
+// \uc608\uc804 \uc9c0\ub098\uac04 \uae38(localStorage) \u2014 \uc62e\uae30\uae30 \uc804, \ub610\ub294 \ubcf4\uad00\ud568\uc744 \ubabb \uc4f8 \ub54c
+let _legacy = null;
+function legacyTracks() {
+  if (!_legacy) {
+    try { const v = JSON.parse(localStorage.getItem(TRACK_KEY) || '{}'); _legacy = v && typeof v === 'object' ? v : {}; } catch (e) { _legacy = {}; }
+  }
+  return _legacy;
+}
+function saveLegacy() { try { localStorage.setItem(TRACK_KEY, JSON.stringify(legacyTracks())); } catch (e) { /* \uc800\uc7a5 \uacf5\uac04 \ubd80\uc871 \ub4f1 */ } }
+function pruneLegacy() {
+  const db = legacyTracks();
+  const keep = new Set(tripsAll().filter(t => t.id && db[t.id]).map(t => t.id).slice(-TRACK_MAX));
+  for (const k in db) if (!keep.has(k)) delete db[k];
+  saveLegacy();
+}
+
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \ub2ec\ub9ac\ub294 \uc911\uc778 \uc8fc\ud589(v6.0) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \uc548\ub0b4 \uc911(\ub610\ub294 \u2018\uae30\ub85d\ub9cc\u2019) \uc9c0\ub098\uac04 \uae38\uc744 20\ucd08\ub9c8\ub2e4 \uc801\uc5b4 \ub454\ub2e4. \uc571\uc774 \uaebc\uc9c0\uac70\ub098 \ub2eb\ud600 \ub05d\ub0b4\uc9c0 \ubabb\ud55c \uc8fc\ud589\uc740
+// \ub2e4\uc74c\uc5d0 \uc5f4 \ub54c \uadf8\ub54c\uae4c\uc9c0\uc758 \uae38\ub85c \uae30\ub85d\ud55c\ub2e4(\u2018\uc571\uc774 \ub2eb\ud600 \ub05d\ub0a8\u2019). \ub2e4\ub978 \ucc3d\uc5d0\uc11c \uc544\uc9c1 \ub2ec\ub9ac\ub294 \uc911\uc77c \uc218 \uc788\uc5b4 45\ucd08 \uc548\uc5d0 \uc801\ud78c \uac83\uc740 \ub450\uace0 \ubcf8\ub2e4.
+const LIVE_KEY = 'gilnavi.live.v1';
+function liveSave(o) { try { localStorage.setItem(LIVE_KEY, JSON.stringify({ ...o, stamp: Date.now() })); } catch (e) { /* \ubb34\uc2dc */ } }
+function liveClear() { try { localStorage.removeItem(LIVE_KEY); } catch (e) { /* \ubb34\uc2dc */ } }
+function liveLoad() { try { const v = JSON.parse(localStorage.getItem(LIVE_KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
+// force: \uc9c0\uae08 \uc0c8 \uc8fc\ud589\uc744 \uc2dc\uc791\ud558\ub824\ub294 \ucc38\uc774\ub77c \uae30\ub2e4\ub9ac\uc9c0 \uc54a\ub294\ub2e4. \uae30\ub85d\ud588\uc73c\uba74 \uadf8 \uae30\ub85d\uc744 \ub3cc\ub824\uc900\ub2e4
+function recoverLive(force = false) {
+  const L = liveLoad();
+  if (!L) return null;
+  if (!force && Date.now() - (+L.stamp || 0) < 45000) return null;
+  liveClear();
+  if (!L.id || !isFinite(L.ts) || !isFinite(L.last) || tripById(L.id)) return null;
+  let pts = [];
+  try { pts = L.line ? decodePolyline(L.line, 5) : []; } catch (e) { pts = []; }
+  const len = Math.round(lineLen(pts));
+  const act = Math.max(1, Math.round((L.last - L.ts) / 1000));
+  if (len < 200 && act < 120) return null;             // \uac70\uc758 \ub2ec\ub9ac\uc9c0 \uc54a\uc74c
+  const end = pts.length ? pts[pts.length - 1] : null;
+  const dest = L.dest && isFinite(+L.dest.lat) ? L.dest : end ? { name: '', lat: end[1], lon: end[0] } : null;
+  if (!dest) return null;
+  const roads = Array.isArray(L.roads) ? [...new Set(L.roads.map(String))].slice(0, 8) : [];
+  const t = { id: String(L.id).slice(0, 40), ts: +L.ts, end: +L.last, pred: +L.pred || act, act, dist: +L.dist0 || len, rr: +L.rr || 0, arrived: false, cut: true,
+    mode: L.mode === 'walk' ? 'walk' : 'car', dest, ...(L.from ? { from: L.from } : {}), ...(roads.length ? { roads } : {}), len, ...(L.free ? { free: true } : {}) };
+  return addTrip(t, len >= 200 ? pts : null);
+}
 
 // \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c \uc815\ub9ac(\ubc31\uc5c5\uc5d0\uc11c \uc77d\uc744 \ub54c\ub3c4). \ub9ce\uc544\uc57c FROUTE_MAX \uac1c(\uc0c8\ub85c \ub123\uc73c\uba74 \uac00\uc7a5 \uc624\ub798\ub41c \uac83\ubd80\ud130 \ubc00\ub824\ub09c\ub2e4)
 const FROUTE_MAX = 30;
@@ -1550,7 +1725,7 @@ function median(a) {
 
 function etaFactor(ts = Date.now()) {
   if (!store.settings.etaLearn) return { k: 1, n: 0, band: null };
-  const good = store.trips.filter(t => !t.sim && (t.mode || 'car') === 'car' && t.arrived && t.dist >= 2000 && t.pred > 120 && (t.rr || 0) <= 1)
+  const good = store.trips.filter(t => !t.sim && !t.free && (t.mode || 'car') === 'car' && t.arrived && t.dist >= 2000 && t.pred > 120 && (t.rr || 0) <= 1)
     .map(t => ({ r: t.act / t.pred, band: timeBand(t.ts) }))
     .filter(t => t.r > 0.6 && t.r < 3);
   const band = timeBand(ts);
@@ -1567,7 +1742,7 @@ function suggestions(here, ts = Date.now()) {
   const now = new Date(ts), hr = now.getHours() + now.getMinutes() / 60, wk = now.getDay() % 6 !== 0;
   const score = new Map();
   for (const t of store.trips) {
-    if (!t.dest || !t.arrived) continue;
+    if (!t.dest || !t.arrived || t.free) continue;
     const d = new Date(t.ts), th = d.getHours() + d.getMinutes() / 60, twk = d.getDay() % 6 !== 0;
     let dh = Math.abs(th - hr); dh = Math.min(dh, 24 - dh);
     const w = Math.exp(-(dh * dh) / (2 * 1.5 * 1.5)) * (twk === wk ? 1 : 0.3) * Math.exp(-(ts - t.ts) / (86400000 * 60));
@@ -6477,6 +6652,8 @@ const S = {
   place: null, pick: null, results: null, searching: false, lastQuery: '',
   homeTab: 'recent', trip: null, nav: null, tripView: null,
   searchCtl: null, routeCtl: null, followHome: false,
+  tripShow: 0,           // \uc8fc\ud589 \uae30\ub85d \ud0ed\uc5d0 \ubcf4\uc774\ub294 \uae30\ub85d \uc218(\ub354 \ubcf4\uae30, v6.0)
+  rec: null,             // \uae30\ub85d\ub9cc \ud558\uba70 \ub2ec\ub9ac\uae30 \uc911\uc778 \uc8fc\ud589(v6.0, 13b-history)
 };
 
 // \u2500\u2500 \uc54c\ub9bc\u00b7\ud655\uc778 \ucc3d \u2500\u2500
@@ -6694,6 +6871,11 @@ function renderChips() {
   const box = $('#chips');
   const here = S.me;
   const kids = [];
+  if (S.rec) {      // \uae30\ub85d\ub9cc \ud558\uba70 \ub2ec\ub9ac\ub294 \uc911(v6.0): \ub204\ub974\uba74 \ub05d\ub0bc\uc9c0 \ubb3b\ub294\ub2e4
+    kids.push(h('button', { class: 'chip chip--rec', type: 'button', id: 'recChip', 'aria-label': '\uc8fc\ud589 \uae30\ub85d \uc911 \u2014 \ub20c\ub7ec\uc11c \ub05d\ub0b4\uae30',
+      onclick: async () => { if (S.rec && await ask('\uc8fc\ud589 \uae30\ub85d\uc744 \ub05d\ub0b4\uace0 \ub0a8\uae38\uae4c\uc694?', { ok: '\ub05d\ub0b4\uae30' })) stopFree('user'); } },
+      h('span', { class: 'rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'num', id: 'recChipTxt', text: recText() })));
+  }
   for (const sg of suggestions(here)) {
     kids.push(h('button', { class: 'chip chip--suggest', type: 'button', title: sg.why, onclick: () => startTrip(sg) }, h('span', { svg: ic('spark', 16, true) }), sg.name));
   }
@@ -8169,6 +8351,7 @@ function onPos(pos) {
   S.me = fix;
   if (S.gps !== 'ok') { S.gps = 'ok'; if (S.screen === 'home') renderSheet(); }
   if (first) { applyTheme(); if (S.screen === 'home') renderChips(); }
+  if (S.rec) freeFix(fix);            // \uae30\ub85d\ub9cc \ud558\uba70 \ub2ec\ub9ac\uae30(v6.0)
   if (S.nav && !S.nav.sim) { navFix(fix); return; }
   if (S.nav) return;
   const moving = fix.speed > 1.5 && fix.heading != null && isFinite(fix.heading);
@@ -8223,7 +8406,7 @@ const Wake = {
   },
   off() { try { if (this.lock) this.lock.release(); } catch (e) { /* \ubb34\uc2dc */ } this.lock = null; },
 };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.nav) Wake.on(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (S.nav || S.rec)) Wake.on(); });
 
 // \u2500\u2500 \uae38 \uc548\ub0b4 \uc2dc\uc791/\uc9c4\ud589/\uc885\ub8cc \u2500\u2500
 // \uc548\ub0b4 \uc911\uc5d0\ub294 \uc804\uccb4 \ud654\uba74\uc73c\ub85c(\ube0c\ub77c\uc6b0\uc800 \uc8fc\uc18c\ucc3d\u00b7\uc0c1\ud0dc \ud45c\uc2dc\uc904\uc744 \uc228\uaca8 \uc9c0\ub3c4\ub97c \ub113\uac8c)
@@ -8253,6 +8436,11 @@ async function startNav(sim) {
   if (!sim && !S.me) { exitFull(); toast(GPS_BAD.includes(S.gps) ? gpsMsg('long') + ' \ubaa8\uc758 \uc8fc\ud589\uc740 \uc4f8 \uc218 \uc788\uc2b5\ub2c8\ub2e4.' : '\ud604\uc7ac \uc704\uce58\ub97c \ucc3e\ub294 \uc911\uc785\ub2c8\ub2e4. \uc7a0\uc2dc \ub4a4 \ub2e4\uc2dc \ub20c\ub7ec \uc8fc\uc138\uc694.', 4500); return; }
   const route = t.routes[t.sel];
   if (S.routeCtl) S.routeCtl.abort();   // \uc544\uc9c1 \ucc3e\ub294 \uc911\uc774\ub358 \u2018\uc9c0\ub098\ub294 \uae38\u2019 \uc694\uccad\uc740 \uadf8\ub9cc
+  if (!sim) {
+    if (S.rec) stopFree('nav');         // \uae30\ub85d\ub9cc \ud558\uba70 \ub2ec\ub9ac\ub358 \uae38\uc740 \uc5ec\uae30\uae4c\uc9c0 \ud55c \uac74\uc73c\ub85c
+    const done = recoverLive(true);     // \ub05d\ub0b4\uc9c0 \ubabb\ud55c \uc9c0\ub09c \uc8fc\ud589\uc774 \ub0a8\uc544 \uc788\uc73c\uba74 \uba3c\uc800 \uae30\ub85d(v6.0)
+    if (done) nameTripEnds(done);
+  }
   const ef = etaFactor();
   const walk = t.mode === 'walk';
   S.nav = {
@@ -8260,13 +8448,13 @@ async function startNav(sim) {
     startTs: Date.now(), pred: route.duration, dist0: route.distance, rr: 0, corr: walk ? 1 : ef.k,
     lastFixT: 0, lastSt: null, simObj: null, rerouteCtl: null, ended: false,
     // \uc8fc\ud589 \uae30\ub85d: \uc9c0\ub098\uac04 \uae38(\uacbd\ub85c\uc5d0 \ub9de\ucd98 \uc810)\u00b7\uc9c0\ub09c \ub3c4\ub85c \uc774\ub984\u00b7\ucd9c\ubc1c\uc9c0(\uc2e4\uc81c \uc548\ub0b4\ub9cc)
-    rec: sim ? null : { pts: [], roads: [], from: originOf(S.me || t.origin) },
+    rec: sim ? null : { id: uid(), pts: [], roads: [], from: originOf(S.me || t.origin) },
     // \uae38\uc744 \ubc97\uc5b4\ub098\uba74 \ub418\ub3cc\uc544\uac08 \uae38: \uae30\ub85d\ud55c \uae38\u00b7\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\uba74 \uadf8 \uae30\ub85d, \uc544\ub2c8\uba74 \uace0\ub978 \uacbd\ub85c(keepOf)
     follow: keepOf(route, t),
   };
   const favId = S.nav.follow && S.nav.follow.favId;
   if (favId) { const fr = store.froutes.find(x => x.id === favId); if (fr) { fr.n = (fr.n || 0) + 1; saveStore(); } }
-  if (S.nav.rec && !S.nav.rec.from.name) nameOrigin(S.nav.rec.from);
+  if (S.nav.rec && !S.nav.rec.from.name) S.nav.rec.naming = nameOrigin(S.nav.rec.from);
   S.nav.guide = makeGuide(route, false);
   loadTunnels(S.nav, route);
   setNavCams(route);
@@ -8694,22 +8882,22 @@ function finishNav(arrived) {
   if (n.rerouteCtl) n.rerouteCtl.abort();
   clearInterval(n.watch);
   clearTimeout(n.arriveT);
-  Wake.off();
+  if (!S.rec) Wake.off();           // \uae30\ub85d\ub9cc \ud558\uba70 \ub2ec\ub9ac\ub294 \uc911(\ubaa8\uc758 \uc8fc\ud589\u00b7\ub300\uc911\uad50\ud1b5 \uc548\ub0b4 \ub4a4)\uc774\uba74 \ud654\uba74\uc744 \uacc4\uc18d \ucf1c \ub454\ub2e4
   if (!arrived) Voice.stop();
   const act = (Date.now() - n.startTs) / 1000;
   $('#gNext').hidden = true;
   if (!n.sim && !n.tg) {          // \ub300\uc911\uad50\ud1b5\uc740 \uc8fc\ud589 \uae30\ub85d\u00b7\ub3c4\ub85c \ud559\uc2b5\uc5d0 \ub123\uc9c0 \uc54a\ub294\ub2e4
     const rec = n.rec || { pts: [], roads: [], from: null };
     const len = Math.round(lineLen(rec.pts));
-    const id = uid();
+    const id = rec.id || uid();
     const roads = [...new Set(rec.roads)].slice(0, 8);
-    store.trips.push({ id, ts: n.startTs, end: Date.now(), pred: n.pred, act, dist: n.dist0, rr: n.rr, arrived: !!arrived, mode: n.mode,
-      dest: { name: n.dest.label || n.dest.name, lat: n.dest.lat, lon: n.dest.lon }, ...(rec.from ? { from: rec.from } : {}), ...(roads.length ? { roads } : {}), len });
-    store.trips = store.trips.slice(-300);
-    saveStore(true);
-    if (rec.pts.length >= 2 && len >= 200) keepTrack(id, simplifyLine(rec.pts, 4));
-    else pruneTracks();
+    // \uae30\ubcf8 \uc800\uc7a5 \uc790\ub8cc(\ucd5c\uadfc 300) + \ubcf4\uad00\ud568(\ubaa8\ub450, \uc9c0\ub098\uac04 \uae38\uacfc \ud568\uaed8 \u2014 v6.0)
+    const tr = addTrip({ id, ts: n.startTs, end: Date.now(), pred: n.pred, act, dist: n.dist0, rr: n.rr, arrived: !!arrived, mode: n.mode,
+      dest: { name: n.dest.label || n.dest.name, lat: n.dest.lat, lon: n.dest.lon }, ...(rec.from ? { from: rec.from } : {}), ...(roads.length ? { roads } : {}), len },
+      rec.pts.length >= 2 && len >= 200 ? simplifyLine(rec.pts, 4) : null);
+    if (rec.naming && rec.from && !rec.from.name) rec.naming.then(() => { if (rec.from.name) archPatch(tr.id, { from: rec.from }); });
   }
+  if (!n.sim && !n.tg) liveClear();
   S.nav = null; S.trip = null;
   $('#cambox').hidden = true; $('#speed').classList.remove('over');
   renderFac(null);
@@ -8778,6 +8966,7 @@ function openSettings() {
   const rate = h('input', { type: 'range', min: '0.8', max: '1.4', step: '0.05', value: String(st.voiceRate), id: 'voiceRate', 'aria-label': '\ub9d0\ud558\uae30 \uc18d\ub3c4', oninput: e => setS('voiceRate', +e.target.value) });
   const ef = etaFactor();
   const realTrips = store.trips.filter(t => !t.sim);
+  const allTrips = tripsAll().filter(t => !t.sim);
   const num = (k, min, max, step, id) => h('input', { class: 'field num', type: 'number', inputmode: 'decimal', id, min: String(min), max: String(max), step: String(step), value: String(st[k]),
     onchange: e => { const v = clamp(+e.target.value || st[k], min, max); e.target.value = String(v); setS(k, v); } });
   openOverlay('\uc124\uc815', [
@@ -8824,11 +9013,12 @@ function openSettings() {
       row('\ub3c4\ucc29 \uc2dc\uac04 \ubcf4\uc815', ef.n ? `\ub0b4 \uc8fc\ud589 \uae30\ub85d\uc73c\ub85c \ubcf4\uc815 \uc911: \u00d7${ef.k.toFixed(2)} (${ef.n}\ud68c, ${ef.band ? BAND_KO[ef.band] : '\uc804\uccb4'})` : `\uc2e4\uc81c \uc548\ub0b4\ub97c \ub05d\uae4c\uc9c0 3\ubc88 \uc774\uc0c1 \ubc1b\uc73c\uba74 \uc2dc\uc791\ud569\ub2c8\ub2e4 (\uc9c0\uae08 ${realTrips.filter(t => t.arrived).length}\ud68c)`, sw(st.etaLearn, v => setS('etaLearn', v), '\ub3c4\ucc29 \uc2dc\uac04 \ubcf4\uc815')),
       row('\uc2dc\uac04\ub300\ubcc4 \ubaa9\uc801\uc9c0 \ucd94\ucc9c', '\uc694\uc77c\u00b7\uc2dc\uac04\ub300\uac00 \ube44\uc2b7\ud560 \ub54c \uc790\uc8fc \uac04 \uacf3\uc744 \uccab \ud654\uba74\uc5d0 \ub744\uc6c1\ub2c8\ub2e4', sw(st.suggest, v => setS('suggest', v), '\uc2dc\uac04\ub300\ubcc4 \ucd94\ucc9c')),
       row('\ub3c4\ub85c\ubcc4 \uad50\ud1b5 \ud559\uc2b5', Object.keys(store.roads).length ? `\uc548\ub0b4 \uc911 \ub2ec\ub9b0 \ub3c4\ub85c\uc758 \uc2dc\uac04\ub300\ubcc4 \uc2e4\uc81c \uc18d\ub3c4 ${Object.keys(store.roads).length}\uac74 \u2014 \ucd5c\uadfc \uae30\ub85d\uc77c\uc218\ub85d \ud06c\uac8c \ubc18\uc601\ud574 \uacbd\ub85c \uc120\ud0dd\uacfc \ub3c4\ucc29 \uc2dc\uac04\uc5d0 \uc501\ub2c8\ub2e4` : '\uc548\ub0b4\ub97c \ubc1b\uc73c\uba70 \ub2ec\ub9ac\uba74 \ub3c4\ub85c\ubcc4\u00b7\uc2dc\uac04\ub300\ubcc4 \uc2e4\uc81c \uc18d\ub3c4\ub97c \ubc30\uc6cc \ub2e4\uc74c \uacbd\ub85c \uc120\ud0dd\uc5d0 \uc501\ub2c8\ub2e4', h('span')),
-      row('\uc8fc\ud589 \uae30\ub85d \uc9c0\uc6b0\uae30', `\uc8fc\ud589 ${realTrips.length}\uac74 \u00b7 \ub3c4\ub85c \ud559\uc2b5 ${Object.keys(store.roads).length}\uac74`, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '\uc9c0\uc6b0\uae30', onclick: async () => { if (await ask('\uc8fc\ud589 \uae30\ub85d\uacfc \ub3c4\ub85c\ubcc4 \ud559\uc2b5\uc744 \ubaa8\ub450 \uc9c0\uc6b8\uae4c\uc694? \ub3c4\ucc29 \uc2dc\uac04 \ubcf4\uc815\uacfc \ucd94\ucc9c\uc774 \ucc98\uc74c\ubd80\ud130 \ub2e4\uc2dc \uc2dc\uc791\ub429\ub2c8\ub2e4.', { ok: '\uc9c0\uc6b0\uae30', danger: true })) { store.trips = []; store.roads = {}; saveStore(true); setTracks({}); toast('\uc8fc\ud589 \uae30\ub85d\uc744 \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4'); openSettings(); } } }))),
+      row('\uc8fc\ud589 \uae30\ub85d \uc9c0\uc6b0\uae30', `\uc8fc\ud589 ${allTrips.length.toLocaleString('ko-KR')}\uac74(\uc9c0\ub098\uac04 \uae38 \ud3ec\ud568) \u00b7 \ub3c4\ub85c \ud559\uc2b5 ${Object.keys(store.roads).length}\uac74`, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '\uc9c0\uc6b0\uae30', onclick: async () => { if (await ask(`\uc8fc\ud589 \uae30\ub85d ${allTrips.length.toLocaleString('ko-KR')}\uac74(\uc9c0\ub098\uac04 \uae38 \ud3ec\ud568)\uacfc \ub3c4\ub85c\ubcc4 \ud559\uc2b5\uc744 \ubaa8\ub450 \uc9c0\uc6b8\uae4c\uc694? \ub3c4\ucc29 \uc2dc\uac04 \ubcf4\uc815\uacfc \ucd94\ucc9c\uc774 \ucc98\uc74c\ubd80\ud130 \ub2e4\uc2dc \uc2dc\uc791\ub429\ub2c8\ub2e4. \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub294 \ub0a8\uc2b5\ub2c8\ub2e4.`, { ok: '\uc9c0\uc6b0\uae30', danger: true })) { store.trips = []; store.roads = {}; saveStore(true); archClear(); toast('\uc8fc\ud589 \uae30\ub85d\uc744 \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4'); openSettings(); } } }))),
     h('section', { class: 'group' }, h('h2', { text: '\ub370\uc774\ud130' }),
-      row('\ubc31\uc5c5 \ud30c\uc77c\ub85c \uc800\uc7a5', '\uc9d1\u00b7\ud68c\uc0ac\u00b7\uc990\uaca8\ucc3e\uae30\u00b7\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\u00b7\uc124\uc815\u00b7\uc8fc\ud589 \uae30\ub85d(\uc9c0\ub098\uac04 \uae38 \ud3ec\ud568)\uc744 \uc774 \uae30\uae30\uc5d0\uc11c \ub2e4\ub978 \uae30\uae30\ub85c \uc62e\uae38 \ub54c', h('button', { class: 'btn btn--sm', type: 'button', onclick: exportFile }, h('span', { svg: ic('down', 16) }), '\uc800\uc7a5')),
+      archRow(allTrips),
+      row('\ubc31\uc5c5 \ud30c\uc77c\ub85c \uc800\uc7a5', '\uc9d1\u00b7\ud68c\uc0ac\u00b7\uc990\uaca8\ucc3e\uae30\u00b7\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\u00b7\uc124\uc815\u00b7\uc8fc\ud589 \uae30\ub85d(\ubaa8\ub450, \uc9c0\ub098\uac04 \uae38 \ud3ec\ud568)\uc744 \ud30c\uc77c\ub85c \u2014 \ub2e4\ub978 \uae30\uae30\ub85c \uc62e\uae30\uac70\ub098 \ub530\ub85c \ubcf4\uad00\ud560 \ub54c', h('button', { class: 'btn btn--sm', type: 'button', onclick: exportFile }, h('span', { svg: ic('down', 16) }), '\uc800\uc7a5')),
       row('\ubc31\uc5c5 \ud30c\uc77c \ubd88\ub7ec\uc624\uae30', '\uc9c0\uae08 \ub370\uc774\ud130\ub294 \ubc31\uc5c5 \ub0b4\uc6a9\uc73c\ub85c \ubc14\ub01d\ub2c8\ub2e4', h('button', { class: 'btn btn--sm', type: 'button', onclick: importFile }, h('span', { svg: ic('up', 16) }), '\ubd88\ub7ec\uc624\uae30')),
-      row('\ubaa8\ub450 \ucd08\uae30\ud654', null, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '\ucd08\uae30\ud654', onclick: async () => { if (await ask('\uc9d1\u00b7\ud68c\uc0ac\u00b7\uc990\uaca8\ucc3e\uae30\u00b7\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\u00b7\uae30\ub85d\u00b7\uc124\uc815\uc744 \ubaa8\ub450 \uc9c0\uc6b8\uae4c\uc694?', { ok: '\ubaa8\ub450 \uc9c0\uc6b0\uae30', danger: true })) { applyData({}); store.settings = { ...DEFAULT_SETTINGS }; saveStore(true); setTracks({}); refreshPts(); applyTheme(); toast('\ucd08\uae30\ud654\ud588\uc2b5\ub2c8\ub2e4'); openSettings(); } } }))),
+      row('\ubaa8\ub450 \ucd08\uae30\ud654', null, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '\ucd08\uae30\ud654', onclick: async () => { if (await ask('\uc9d1\u00b7\ud68c\uc0ac\u00b7\uc990\uaca8\ucc3e\uae30\u00b7\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\u00b7\uae30\ub85d\u00b7\uc124\uc815\uc744 \ubaa8\ub450 \uc9c0\uc6b8\uae4c\uc694?', { ok: '\ubaa8\ub450 \uc9c0\uc6b0\uae30', danger: true })) { applyData({}); store.settings = { ...DEFAULT_SETTINGS }; saveStore(true); archClear(); refreshPts(); applyTheme(); toast('\ucd08\uae30\ud654\ud588\uc2b5\ub2c8\ub2e4'); openSettings(); } } }))),
     h('section', { class: 'group' }, h('h2', { text: '\uc571 \uc815\ubcf4' }),
       row('\ubc84\uc804', null, h('span', { class: 'num', style: 'font-weight:700', text: 'v' + APP_VERSION })),
       row('\uc571 \uc8fc\uc18c', '\ud734\ub300\ud3f0\uc5d0\uc11c\ub294 \uc774 \uc8fc\uc18c\ub85c \uc5f4\uc5b4\uc57c \uc704\uce58(GPS)\ub97c \uc4f8 \uc218 \uc788\uc2b5\ub2c8\ub2e4.', h('span', { class: 'num', style: 'font-weight:700;user-select:all;word-break:break-all', text: APP_URL })),
@@ -8870,8 +9060,18 @@ function vworldGroup(st) {
       h('div', { style: 'flex:1 1 100%;margin-top:-6px' }, msg)));
 }
 
-function exportFile() {
+// \uc124\uc815 \u2192 \ub370\uc774\ud130: \ubcf4\uad00\ud55c \uc8fc\ud589 \uae30\ub85d \uc218\u00b7\uc9c0\ub098\uac04 \uae38 \uc218\u00b7\uc4f0\ub294 \uacf5\uac04(\uc774 \ube0c\ub77c\uc6b0\uc800)
+function archRow(all) {
+  const withLine = all.filter(hasTrack).length;
+  const txt = h('span', { id: 'archInfo', text: `\uc8fc\ud589 ${all.length.toLocaleString('ko-KR')}\uac74 \u00b7 \uc9c0\ub098\uac04 \uae38 ${withLine.toLocaleString('ko-KR')}\uac74 \u2014 ${ARCH.ok || !ARCH.ready ? '\uc9c0\uc6b0\uc9c0 \uc54a\uc73c\uba74 \ubaa8\ub450 \uc774 \ube0c\ub77c\uc6b0\uc800\uc5d0 \ubcf4\uad00\ud569\ub2c8\ub2e4' : `\uc774 \ube0c\ub77c\uc6b0\uc800\uc5d0\uc11c\ub294 \uc9c0\ub098\uac04 \uae38\uc744 \ucd5c\uadfc ${TRACK_MAX}\ubc88\uae4c\uc9c0\ub9cc \uc800\uc7a5\ud569\ub2c8\ub2e4`}` });
   try {
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { if (e && e.usage) txt.textContent += ` \u00b7 \uc571\uc774 \uc4f0\ub294 \uacf5\uac04 \uc57d ${(e.usage / 1048576).toFixed(1)}MB`; }).catch(() => {});
+  } catch (e) { /* \uc5c6\uc74c */ }
+  return h('div', { class: 'row', id: 'archRow' }, h('div', { class: 'row__label' }, h('b', { text: '\uc8fc\ud589 \uae30\ub85d \ubcf4\uad00' }), txt));
+}
+async function exportFile() {
+  try {
+    await archLoad();         // \ubcf4\uad00\ud568(\ubaa8\ub4e0 \uc8fc\ud589 \uae30\ub85d)\uc744 \ub2e4 \uc77d\uc740 \ub4a4\uc5d0
     const blob = new Blob([exportData()], { type: 'application/json' });
     const d = new Date();
     const name = `gilnavi_backup_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
@@ -8891,8 +9091,8 @@ function importFile() {
       try {
         const d = JSON.parse(rd.result);
         if (d.app !== 'gilnavi') throw new Error('not ours');
-        applyData(d); saveStore(true); setTracks(d.tracks); refreshPts(); applyTheme();
-        toast('\ubc31\uc5c5\uc744 \ubd88\ub7ec\uc654\uc2b5\ub2c8\ub2e4'); openSettings();
+        applyData(d); saveStore(true); const nt = archReplace(d.trips, d.tracks); refreshPts(); applyTheme();
+        toast(nt ? `\ubc31\uc5c5\uc744 \ubd88\ub7ec\uc654\uc2b5\ub2c8\ub2e4 \u00b7 \uc8fc\ud589 \uae30\ub85d ${nt.toLocaleString('ko-KR')}\uac74` : '\ubc31\uc5c5\uc744 \ubd88\ub7ec\uc654\uc2b5\ub2c8\ub2e4'); openSettings();
       } catch (e) { toast('\uae38\uc7a1\uc774 \ub0b4\ube44 \ubc31\uc5c5 \ud30c\uc77c\uc774 \uc544\ub2d9\ub2c8\ub2e4'); }
     };
     rd.readAsText(f);
@@ -9044,6 +9244,8 @@ function openPlaces() {
 // \uae30\ub85d\uc744 \ub204\ub974\uba74 \uc9c0\ub3c4\uc5d0 \uadf8 \uae38\uc744 \ubcf4\uc5ec \uc8fc\uace0, \u2018\uc774 \uacbd\ub85c\ub85c \uc548\ub0b4\u2019\ub294 \uadf8 \uae38\uc744 \ub530\ub77c\uac00\ub294 \uacbd\ub85c(findRoutesAlong)\ub85c \uc548\ub0b4\ud55c\ub2e4.
 // \ub9c8\uc74c\uc5d0 \ub4dc\ub294 \uae38\uc740 \u2018\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\u2019\ub85c \uc774\ub984\uc744 \ubd99\uc5ec \ub450\uace0 \uccab \ud654\uba74\uc5d0\uc11c \ubc14\ub85c \uace0\ub978\ub2e4.
 // \uacbd\ub85c \ud654\uba74\uc5d0\uc11c \uace0\ub978 \uacbd\ub85c(\uc9c0\ub3c4\ub97c \uae38\uac8c \ub20c\ub7ec \ubc14\uafbc \uae38 \ub4f1)\ub3c4 \uc544\ub798 \u2018\uc800\uc7a5\u2019\uc73c\ub85c \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\uac00 \ub41c\ub2e4(v5.7).
+// v6.0: \uc9c0\uc6b4 \uac83 \ub9d0\uace0\ub294 \ubaa8\ub4e0 \uae30\ub85d\uacfc \uc9c0\ub098\uac04 \uae38\uc744 \ubcf4\uad00\ud568(02-store ARCH, IndexedDB)\uc5d0 \ub454\ub2e4. \uc548\ub0b4 \uc5c6\uc774 \u2018\uae30\ub85d\ub9cc\u2019 \ud558\uba70 \ub2ec\ub9b4 \uc218\ub3c4 \uc788\uace0,
+// \ub2ec\ub9ac\ub294 \uc911\uc778 \uae38\uc740 20\ucd08\ub9c8\ub2e4 \uc801\uc5b4 \ub450\uc5b4 \uc571\uc774 \uaebc\uc838\ub3c4 \ub2e4\uc74c\uc5d0 \uc5f4 \ub54c \uae30\ub85d\ud55c\ub2e4.
 
 // \ucd9c\ubc1c\uc9c0 \uc774\ub984: \uc800\uc7a5\ud55c \uacf3(\uc9d1\u00b7\ud68c\uc0ac\u00b7\uc990\uaca8\ucc3e\uae30 250 m, \ucd5c\uadfc \ubaa9\uc801\uc9c0 150 m \uc548)\uc774\uba74 \uadf8 \uc774\ub984, \uc544\ub2c8\uba74 \ub098\uc911\uc5d0 \uc8fc\uc18c\ub85c
 function originOf(p) {
@@ -9076,6 +9278,7 @@ function recordFix(n, st, fix) {
       rec.pts.push([+p[0].toFixed(6), +p[1].toFixed(6)]);
       if (rec.pts.length > 6000) rec.pts = simplifyLine(rec.pts, 4);   // \uc544\uc8fc \uae34 \uc8fc\ud589: \uc911\uac04\uc5d0 \ud55c \ubc88 \uc904\uc778\ub2e4
     }
+    if (!rec.liveT || (fix.t || Date.now()) - rec.liveT > 20000) liveNav(n);
   }
   const fl = n.follow;
   if (fl && ++fl.n % 5 === 0) {
@@ -9099,17 +9302,22 @@ const fromName = t => (t.from && t.from.name) || '\ucd9c\ubc1c\uc9c0';
 const tripTitle = t => `${fromName(t)} \u2192 ${(t.dest && t.dest.name) || '\ub3c4\ucc29\uc9c0'}`;
 const tripLen = t => t.len || t.dist || 0;
 function tripLine(t, withTime = true) {
-  return [withTime ? clock(t.ts) : '', fmtDistStr(tripLen(t)), fmtDur(t.act), (t.roads || []).slice(0, 2).join('\u00b7'), t.arrived ? '' : '\uc911\uac04\uc5d0 \ub05d\ub0c4'].filter(Boolean).join(' \u00b7 ');
+  return [withTime ? clock(t.ts) : '', fmtDistStr(tripLen(t)), fmtDur(t.act), (t.roads || []).slice(0, 2).join('\u00b7'), t.free ? '\uc548\ub0b4 \uc5c6\uc774' : '',
+    t.arrived ? '' : t.cut ? '\uc571\uc774 \ub2eb\ud600 \ub05d\ub0a8' : '\uc911\uac04\uc5d0 \ub05d\ub0c4'].filter(Boolean).join(' \u00b7 ');
 }
 const favOfTrip = t => store.froutes.find(r => r.tripId && r.tripId === t.id);
 
 // \u2500\u2500 \uccab \ud654\uba74 \u2018\uc8fc\ud589 \uae30\ub85d\u2019 \ud0ed \u2500\u2500
+const TRIP_PAGE = 100;
 function tripsTab() {
   const list = h('ul', { class: 'list', id: 'tripList' });
-  const trips = store.trips.filter(t => !t.sim).slice(-120).reverse();
+  const all = tripsAll().filter(t => !t.sim);
+  const show = Math.max(TRIP_PAGE, S.tripShow || 0);
+  const trips = all.slice(-show).reverse();
+  const head = tripsHead(all);
   if (!trips.length) {
-    list.append(h('li', { class: 'empty', text: '\uc2e4\uc81c \uae38 \uc548\ub0b4\ub97c \ubc1b\uc73c\uba74 \uc8fc\ud589 \uae30\ub85d\uc774 \uc5ec\uae30\uc5d0 \uc313\uc785\ub2c8\ub2e4. \uae30\ub85d\uc744 \ub204\ub974\uba74 \uadf8 \uae38\ub85c \ub2e4\uc2dc \uc548\ub0b4\ubc1b\uac70\ub098 \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \uc800\uc7a5\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4.' }));
-    return [list];
+    list.append(h('li', { class: 'empty', text: '\uc2e4\uc81c \uae38 \uc548\ub0b4\ub97c \ubc1b\uac70\ub098 \u2018\uae30\ub85d\ub9cc \ud558\uba70 \ub2ec\ub9ac\uae30\u2019\ub85c \ub2ec\ub9ac\uba74 \uc8fc\ud589 \uae30\ub85d\uc774 \uc5ec\uae30\uc5d0 \uc313\uc785\ub2c8\ub2e4. \uae30\ub85d\uc744 \ub204\ub974\uba74 \uadf8 \uae38\ub85c \ub2e4\uc2dc \uc548\ub0b4\ubc1b\uac70\ub098 \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \uc800\uc7a5\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4.' }));
+    return [head, list];
   }
   let day = '';
   for (const t of trips) {
@@ -9123,7 +9331,23 @@ function tripsTab() {
         h('div', { class: 'item__addr num', text: tripLine(t) })),
       fav ? h('span', { class: 'item__star', title: '\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c', svg: ic('star', 17, true) }) : null));
   }
-  return [list, h('p', { class: 'note', text: `\uc2e4\uc81c \uc548\ub0b4\ub9cc \ub0a8\uc2b5\ub2c8\ub2e4(\ubaa8\uc758 \uc8fc\ud589 \uc81c\uc678). \uc9c0\ub098\uac04 \uae38\uc740 \ucd5c\uadfc ${TRACK_MAX}\ubc88\uae4c\uc9c0 \uc800\uc7a5\ud569\ub2c8\ub2e4.` })];
+  const more = all.length - trips.length;
+  return [head, list,
+    more > 0 ? h('button', { class: 'btn btn--sm btn--ghost trips-more', type: 'button', id: 'btnTripMore', onclick: () => { S.tripShow = show + 200; renderSheet(); } }, `\ub354 \ubcf4\uae30 \u00b7 \ub0a8\uc740 \uae30\ub85d ${more.toLocaleString('ko-KR')}\uac74`) : null,
+    h('p', { class: 'note', text: ARCH.ok || !ARCH.ready
+      ? '\uc2e4\uc81c \uc548\ub0b4\uc640 \u2018\uae30\ub85d\ub9cc\u2019 \uc8fc\ud589\uc774 \uc9c0\ub098\uac04 \uae38\uacfc \ud568\uaed8 \ubaa8\ub450 \ub0a8\uc2b5\ub2c8\ub2e4(\ubaa8\uc758 \uc8fc\ud589 \uc81c\uc678). \uc9c0\uc6b0\uc9c0 \uc54a\uc73c\uba74 \uacc4\uc18d \ubcf4\uad00\ud569\ub2c8\ub2e4. \uc774 \ube0c\ub77c\uc6b0\uc800\uc5d0\ub9cc \uc788\uc73c\ub2c8 \uac00\ub054 \uc124\uc815 \u2192 \ub370\uc774\ud130 \u2192 \ubc31\uc5c5 \ud30c\uc77c\ub85c \uc800\uc7a5\ud574 \ub450\uc138\uc694.'
+      : `\uc774 \ube0c\ub77c\uc6b0\uc800\uc5d0\uc11c\ub294 \ubcf4\uad00\ud568\uc744 \uc4f8 \uc218 \uc5c6\uc5b4 \uc9c0\ub098\uac04 \uae38\uc740 \ucd5c\uadfc ${TRACK_MAX}\ubc88\uae4c\uc9c0\ub9cc \uc800\uc7a5\ud569\ub2c8\ub2e4.` })].filter(Boolean);
+}
+// \ud0ed \ub9e8 \uc704: \ubaa8\ub450 \uba87 \ubc88\u00b7\uba87 km, \uae30\ub85d\ub9cc \ud558\uba70 \ub2ec\ub9ac\uae30(\uae30\ub85d \uc911\uc774\uba74 \ub05d\ub0b4\uae30)
+function tripsHead(all) {
+  const km = all.reduce((a, t) => a + tripLen(t), 0);
+  const first = all.length ? new Date(all[0].ts) : null;
+  const sum = all.length ? `\uc8fc\ud589 ${all.length.toLocaleString('ko-KR')}\ubc88 \u00b7 ${fmtDistStr(km)}${first ? ` \u00b7 ${first.getFullYear()}\ub144 ${first.getMonth() + 1}\uc6d4\ubd80\ud130` : ''}` : '';
+  return h('div', { class: 'trips-head' },
+    sum ? h('div', { class: 'trips-sum num', id: 'tripSum', text: sum }) : null,
+    S.rec
+      ? h('button', { class: 'btn btn--sm btn--rec', type: 'button', id: 'btnRecStop', onclick: () => stopFree('user') }, h('span', { class: 'rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'num', id: 'recPanelTxt', text: recText() }), h('b', { text: '\ub05d\ub0b4\uae30' }))
+      : h('button', { class: 'btn btn--sm', type: 'button', id: 'btnRecStart', title: '\uae38 \uc548\ub0b4 \uc5c6\uc774 \ub2ec\ub9ac\ub294 \uae38\ub3c4 \uc8fc\ud589 \uae30\ub85d\uc73c\ub85c \ub0a8\uae41\ub2c8\ub2e4', onclick: startFree }, h('span', { svg: ic('route', 16) }), '\uae30\ub85d\ub9cc \ud558\uba70 \ub2ec\ub9ac\uae30'));
 }
 
 // \u2500\u2500 \uc990\uaca8\ucc3e\uae30 \ud0ed \ub9e8 \uc704 \u2018\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\u2019 \u2500\u2500
@@ -9170,9 +9394,9 @@ function tripSheet() {
   const fav = favOfTrip(t);
   const d = new Date(t.ts);
   const out = [
-    h('div', { class: 'trip__when num', text: `${dayLabel(t.ts)}${dayLabel(t.ts).includes('\uc6d4') ? '' : ` ${d.getMonth() + 1}\uc6d4 ${d.getDate()}\uc77c`} ${clock(t.ts)} \ucd9c\ubc1c \u00b7 ${clock(t.end || t.ts + t.act * 1000)} ${t.arrived ? '\ub3c4\ucc29' : '\ub05d\ub0c4'}` }),
+    h('div', { class: 'trip__when num', text: `${dayLabel(t.ts)}${dayLabel(t.ts).includes('\uc6d4') ? '' : ` ${d.getMonth() + 1}\uc6d4 ${d.getDate()}\uc77c`} ${clock(t.ts)} ${t.free ? '\uc2dc\uc791' : '\ucd9c\ubc1c'} \u00b7 ${clock(t.end || t.ts + t.act * 1000)} ${t.cut ? '\uae4c\uc9c0(\uc571\uc774 \ub2eb\ud600 \ub05d\ub0a8)' : t.free ? '\ub05d' : t.arrived ? '\ub3c4\ucc29' : '\ub05d\ub0c4'}` }),
     h('div', { class: 'place__name', text: tripTitle(t) }),
-    h('div', { class: 'place__meta num', text: [fmtDistStr(tripLen(t)), `${fmtDur(t.act)} \uac78\ub9bc`, t.mode === 'walk' ? '\ub3c4\ubcf4' : '', t.rr ? `\uacbd\ub85c \ub2e4\uc2dc \ucc3e\uc74c ${t.rr}\ubc88` : ''].filter(Boolean).join(' \u00b7 ') }),
+    h('div', { class: 'place__meta num', text: [fmtDistStr(tripLen(t)), `${fmtDur(t.act)} \uac78\ub9bc`, t.mode === 'walk' ? '\ub3c4\ubcf4' : '', t.free ? '\uc548\ub0b4 \uc5c6\uc774 \uae30\ub85d' : '', t.rr ? `\uacbd\ub85c \ub2e4\uc2dc \ucc3e\uc74c ${t.rr}\ubc88` : ''].filter(Boolean).join(' \u00b7 ') }),
     t.roads && t.roads.length ? h('div', { class: 'trip__roads', text: t.roads.join(' \u2192 ') + ' \uc9c0\ub0a8' }) : null,
   ];
   const acts = h('div', { class: 'place__acts' });
@@ -9191,8 +9415,8 @@ function tripSheet() {
 }
 async function deleteTrip(t) {
   if (!await ask(`${dayLabel(t.ts)} ${clock(t.ts)} ${tripTitle(t)} \uae30\ub85d\uc744 \uc9c0\uc6b8\uae4c\uc694? \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \uc800\uc7a5\ud55c \uac83\uc740 \ub0a8\uc2b5\ub2c8\ub2e4.`, { ok: '\uc9c0\uc6b0\uae30', danger: true })) return;
-  store.trips = store.trips.filter(x => x !== t);
-  if (t.id) dropTrack(t.id);
+  store.trips = store.trips.filter(x => x !== t && !(t.id && x.id === t.id));
+  if (t.id) archDel(t.id);
   saveStore(true);
   S.tripView = null;
   S.homeTab = 'trips';
@@ -9317,7 +9541,7 @@ function saveRouteFav(t) {
   const own = !!(r.follow && t.follow);      // \uae30\ub85d\ud55c \uae38\uc744 \ub530\ub77c\uac00\ub294 \uae38
   if (own && t.follow.tripId) {
     // \uc8fc\ud589 \uae30\ub85d\uc744 \ub530\ub77c\uac00\ub294 \uc911\uc774\uba74 \uadf8 \uae30\ub85d\uc744 \uadf8\ub300\ub85c(\uc8fc\ud589 \uae30\ub85d \ud654\uba74\uc758 \u2018\uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub85c \ub4f1\ub85d\u2019\uacfc \uac19\ub2e4)
-    const tr = store.trips.find(x => x.id === t.follow.tripId);
+    const tr = tripById(t.follow.tripId);
     if (tr && hasTrack(tr)) {
       saveFavRoute(tr, fr => { Object.assign(t.follow, { favId: fr.id, fav: true, name: fr.name }); favShown(t); });
       return;
@@ -9454,6 +9678,125 @@ function drawFollow(t) {
   const r = t.routes[t.sel];
   MV.fit([r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]);
 }
+
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \ub2ec\ub9ac\ub294 \uc911 \uc801\uc5b4 \ub450\uae30(v6.0) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \uc548\ub0b4 \uc8fc\ud589: \uae30\ub85d id \ub97c \ubbf8\ub9ac \uc815\ud574 \ub450\uace0, 20\ucd08\ub9c8\ub2e4(\uadf8\ub9ac\uace0 \ud654\uba74\uc744 \ub044\uac70\ub098 \uc571\uc744 \ub2eb\uc744 \ub54c) \uadf8\ub54c\uae4c\uc9c0\uc758 \uae38\uc744 \uc801\ub294\ub2e4.
+function liveNav(n) {
+  const rec = n && n.rec;
+  if (!rec || n.ended || n.sim || n.tg) return;
+  rec.liveT = Date.now();
+  liveSave({ v: 1, id: rec.id, ts: n.startTs, last: n.lastFixT || Date.now(), mode: n.mode, pred: n.pred, dist0: n.dist0, rr: n.rr,
+    dest: { name: n.dest.label || n.dest.name, lat: n.dest.lat, lon: n.dest.lon }, from: rec.from, roads: rec.roads.slice(-8),
+    line: rec.pts.length >= 2 ? encodePolyline(simplifyLine(rec.pts, 4), 5) : '' });
+}
+function liveFree() {
+  const r = S.rec;
+  if (!r) return;
+  r.liveT = Date.now();
+  liveSave({ v: 1, free: true, id: r.id, ts: r.ts, last: r.last, mode: 'car', from: r.from, line: r.pts.length >= 2 ? encodePolyline(simplifyLine(r.pts, 4), 5) : '' });
+}
+function liveNow() { if (S.rec) liveFree(); else if (S.nav && S.nav.rec) liveNav(S.nav); }
+if (typeof document !== 'undefined') {     // \ud654\uba74\uc744 \ub044\uac70\ub098 \ub2e4\ub978 \uc571\uc73c\ub85c \uac00\uac70\ub098 \ub2eb\uc744 \ub54c \ubc14\ub85c \uc801\ub294\ub2e4
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') liveNow(); });
+  addEventListener('pagehide', liveNow);
+}
+// \uc774\ub984\uc744 \ubaa8\ub974\ub294 \ucd9c\ubc1c\uc9c0\u00b7\ub05d\ub09c \uacf3: \uc800\uc7a5\ud55c \uacf3\uc774 \uc544\ub2c8\uba74 \uc88c\ud45c \u2192 \uc8fc\uc18c(\uae30\ub85d\uc5d0 \ubc14\ub85c \ubc18\uc601)
+async function nameTripEnds(t, naming = null) {
+  if (!t) return;
+  try { if (naming) await naming; } catch (e) { /* \uc774\ub984 \uc5c6\uc774 */ }
+  if (t.from && !t.from.name && isFinite(+t.from.lat) && +t.from.lat) await nameOrigin(t.from);
+  if (t.dest && !t.dest.name && isFinite(+t.dest.lat)) {
+    try { const r = await reversePlace(t.dest.lon, t.dest.lat); if (r && r.name && r.name !== '\uc120\ud0dd\ud55c \uc704\uce58') t.dest.name = r.name; } catch (e) { /* \uc774\ub984 \uc5c6\uc774 */ }
+  }
+  archPatch(t.id, { from: t.from, dest: t.dest });
+  if ((S.screen === 'home' && S.homeTab === 'trips') || (S.screen === 'trip' && S.tripView && S.tripView.id === t.id)) renderSheet();
+}
+
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uae30\ub85d\ub9cc \ud558\uba70 \ub2ec\ub9ac\uae30(v6.0) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \uae38 \uc548\ub0b4 \uc5c6\uc774 \ub2ec\ub9ac\ub294 \uae38\ub3c4 \uc8fc\ud589 \uae30\ub85d\uc73c\ub85c \ub0a8\uae34\ub2e4(\uc8fc\ud589 \uae30\ub85d \ud0ed\uc758 \ub2e8\ucd94). \uc6f9 \uc571\uc740 \ud654\uba74\uc774 \ucf1c\uc838 \uc788\ub294 \ub3d9\uc548\ub9cc \uc704\uce58\ub97c \ubc1b\uc73c\ubbc0\ub85c
+// \ud654\uba74 \uaebc\uc9d0 \ubc29\uc9c0\ub97c \ucf1c \ub454\ub2e4. \ub05d: \uccab \ud654\uba74 \uc704 \u2018\u25cf \uae30\ub85d \uc911\u2019 \uce69\u00b7\ud0ed\uc758 \u2018\ub05d\ub0b4\uae30\u2019, 10\ubd84 \ub3d9\uc548 \uadf8 \uc790\ub9ac\uc5d0 \uc788\uc73c\uba74 \uba48\ucd98 \ub54c\uae4c\uc9c0,
+// \uc704\uce58\uac00 15\ubd84 \ub118\uac8c \ub04a\uae30\uba74(\ud654\uba74\uc774 \uaebc\uc84c\ub358 \ub3d9\uc548) \uadf8 \uc55e\uae4c\uc9c0. \uc2e4\uc81c \uc548\ub0b4\ub97c \uc2dc\uc791\ud558\uba74 \uadf8\ub54c\uae4c\uc9c0\ub97c \ud55c \uac74\uc73c\ub85c \ub0a8\uae34\ub2e4.
+// \ub3c4\ucc29 \uc2dc\uac04 \ubcf4\uc815\u00b7\ucd94\ucc9c\uc5d0\ub294 \uc4f0\uc9c0 \uc54a\ub294\ub2e4(free). \ub2ec\ub9b0 \uae38\uc774 200 m \uac00 \uc548 \ub418\uba74 \ub0a8\uae30\uc9c0 \uc54a\ub294\ub2e4.
+const FREE_IDLE = 10 * 60e3, FREE_GAP = 15 * 60e3;
+function recText() {
+  const r = S.rec;
+  if (!r) return '';
+  return `\uae30\ub85d \uc911 \u00b7 ${fmtDur((Date.now() - r.ts) / 1000)} \u00b7 ${fmtDistStr(r.len)}`;
+}
+function freeShow() {
+  const t = recText();
+  for (const id of ['recChipTxt', 'recPanelTxt']) { const el = document.getElementById(id); if (el) el.textContent = t; }
+}
+function startFree() {
+  if (S.rec || (S.nav && !S.nav.sim && !S.nav.tg)) return;   // \uc2e4\uc81c \uc548\ub0b4 \uc911\uc5d0\ub294 \uadf8 \uc8fc\ud589\uc774 \uae30\ub85d\ub41c\ub2e4
+  if (!S.me) { toast(GPS_BAD.includes(S.gps) ? gpsMsg('long') : '\ud604\uc7ac \uc704\uce58\ub97c \ucc3e\ub294 \uc911\uc785\ub2c8\ub2e4. \uc7a0\uc2dc \ub4a4 \ub2e4\uc2dc \ub20c\ub7ec \uc8fc\uc138\uc694.', 4500); return; }
+  const done = recoverLive(true);           // \ub05d\ub0b4\uc9c0 \ubabb\ud55c \uc8fc\ud589\uc774 \ub0a8\uc544 \uc788\uc73c\uba74 \uba3c\uc800 \uae30\ub85d
+  if (done) nameTripEnds(done);
+  const now = Date.now();
+  const r = S.rec = { id: uid(), ts: now, pts: [], last: now, moveT: now, anchor: [S.me.lon, S.me.lat], len: 0, liveT: 0, vmax: 0, from: originOf(S.me) };
+  if (!r.from.name) r.naming = nameOrigin(r.from);
+  freeFix({ ...S.me, t: now });
+  r.tick = setInterval(freeTick, 5000);
+  Wake.on();
+  liveFree();
+  renderChips();
+  if (S.screen === 'home') renderSheet();
+  toast('\uc8fc\ud589 \uae30\ub85d\uc744 \uc2dc\uc791\ud588\uc2b5\ub2c8\ub2e4. \ud654\uba74\uc744 \ucf1c \ub454 \ucc44\ub85c \ub2ec\ub9ac\uc138\uc694', 4000);
+}
+function freeFix(fix) {
+  const r = S.rec;
+  if (!r) return;
+  const t = fix.t || Date.now();
+  if (r.pts.length && t - r.last > FREE_GAP) { stopFree('gap'); return; }
+  if ((fix.acc || 99) > 40) return;
+  const p = [+(+fix.lon).toFixed(6), +(+fix.lat).toFixed(6)];
+  const last = r.pts[r.pts.length - 1];
+  if (!last || hav(last, p) >= 10) {
+    if (last) r.len += hav(last, p);
+    r.pts.push(p);
+    if (r.pts.length > 6000) r.pts = simplifyLine(r.pts, 4);
+  }
+  r.last = t;
+  if (hav(r.anchor, p) >= 30) { r.anchor = p; r.moveT = t; }
+  if (fix.speed != null && isFinite(fix.speed)) r.vmax = Math.max(r.vmax, +fix.speed);
+  if (t - r.liveT > 20000) liveFree();
+  freeShow();
+}
+function freeTick() {
+  const r = S.rec;
+  if (!r) return;
+  if (Date.now() - r.moveT > FREE_IDLE) { stopFree('idle'); return; }
+  freeShow();
+}
+// why: user \ub05d\ub0b4\uae30 \u00b7 nav \uc548\ub0b4 \uc2dc\uc791 \u00b7 idle \uc624\ub798 \uba48\ucda4 \u00b7 gap \uc704\uce58\uac00 \uc624\ub798 \ub04a\uae40. \ub0a8\uae34 \uae30\ub85d(\uc5c6\uc73c\uba74 null)
+function stopFree(why = 'user') {
+  const r = S.rec;
+  if (!r) return null;
+  S.rec = null;
+  clearInterval(r.tick);
+  if (!S.nav) Wake.off();
+  liveClear();
+  renderChips();
+  if (S.screen === 'home') renderSheet();
+  const pts = r.pts, len = Math.round(lineLen(pts));
+  if (pts.length < 2 || len < 200) {
+    if (why !== 'nav') toast('\ub2ec\ub9b0 \uae38\uc774 200m\uac00 \uc548 \ub418\uc5b4 \uc8fc\ud589 \uae30\ub85d\uc744 \ub0a8\uae30\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4', 3500);
+    return null;
+  }
+  const end = why === 'idle' ? Math.max(r.ts + 1000, r.moveT) : r.last;
+  const act = Math.max(1, Math.round((end - r.ts) / 1000));
+  const e = pts[pts.length - 1];
+  const t = { id: r.id, ts: r.ts, end, pred: act, act, dist: len, rr: 0, arrived: true, free: true,
+    mode: len / act < 2 && r.vmax < 4 ? 'walk' : 'car', from: r.from, dest: originOf({ lat: e[1], lon: e[0] }), len };
+  const rec = addTrip(t, simplifyLine(pts, 4));
+  nameTripEnds(rec, r.naming);
+  if (S.screen === 'home') renderSheet();
+  const msg = { user: '\uc8fc\ud589 \uae30\ub85d\uc744 \ub0a8\uacbc\uc2b5\ub2c8\ub2e4', idle: '10\ubd84 \ub3d9\uc548 \uba48\ucdb0 \uc788\uc5b4 \uc8fc\ud589 \uae30\ub85d\uc744 \ub05d\ub0c8\uc2b5\ub2c8\ub2e4', gap: '\uc704\uce58\uac00 15\ubd84 \ub118\uac8c \ub04a\uaca8 \uadf8 \uc55e\uae4c\uc9c0 \uc8fc\ud589 \uae30\ub85d\uc73c\ub85c \ub0a8\uacbc\uc2b5\ub2c8\ub2e4' }[why];
+  if (why === 'nav') toast('\uc5ec\uae30\uae4c\uc9c0\ub97c \uc8fc\ud589 \uae30\ub85d\uc73c\ub85c \ub0a8\uae30\uace0 \uae38 \uc548\ub0b4\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4', 3500);
+  else toast(`${msg} \u00b7 ${fmtDistStr(len)} \u00b7 ${fmtDur(act)}`, 5000, { label: '\ubcf4\uae30', fn: () => openTripView(rec) });
+  return rec;
+}
+
 
 // ===== 13c-install.js =====
 // \u2500\u2500 \ud648 \ud654\uba74\uc5d0 \ucd94\uac00 \u2500\u2500
@@ -10010,6 +10353,18 @@ function boot() {
     if (S.trip && S.trip.routes.length) { attachCams(S.trip.routes); MV.setCams(S.trip.routes[S.trip.sel].cams); if (S.screen === 'preview') renderSheet(); }
     if (S.nav && !S.nav.cams.length) setNavCams(S.nav.route);
   });
+  // \uc8fc\ud589 \uae30\ub85d \ubcf4\uad00\ud568(v6.0): \uc77d\uace0(\uc608\uc804 \uae30\ub85d\u00b7\uc9c0\ub098\uac04 \uae38 \uc62e\uae30\uae30) \ub05d\ub0b4\uc9c0 \ubabb\ud55c \uc9c0\ub09c \uc8fc\ud589\uc744 \uae30\ub85d\ud55c\ub2e4. \ub2e4\ub978 \ucc3d\uc5d0\uc11c \uc544\uc9c1 \ub2ec\ub9ac\ub294 \uc911\uc77c \uc218 \uc788\uc5b4
+  // \ubc29\uae08 \uc801\ud78c \uac83\uc740 45\ucd08 \ub4a4\uc5d0 \ub2e4\uc2dc \ubcf8\ub2e4
+  const recovered = t => {
+    if (!t) return;
+    nameTripEnds(t);
+    toast(`\ub05d\ub0b4\uc9c0 \ubabb\ud55c \uc9c0\ub09c \uc8fc\ud589\uc744 \uae30\ub85d\ud588\uc2b5\ub2c8\ub2e4 \u00b7 ${fmtDistStr(tripLen(t))}`, 5000, { label: '\ubcf4\uae30', fn: () => openTripView(t) });
+  };
+  archLoad().then(() => {
+    recovered(recoverLive());
+    if (S.screen === 'home' && S.homeTab === 'trips') renderSheet();
+  });
+  setTimeout(() => { if (!S.nav && !S.rec) recovered(recoverLive()); }, 46000);
   // \uc608\uc804 \ubc84\uc804\uc774 \uc601\ubb38\uc73c\ub85c \uc800\uc7a5\ud55c \uc7a5\uc18c \uc774\ub984\u00b7\uc8fc\uc18c\ub97c \ud55c\uae00\ub85c(\ud55c \ubc88\ub9cc, \uc9c0\ub3c4\ub97c \ub744\uc6b4 \ub4a4 \ucc9c\ucc9c\ud788)
   setTimeout(() => {
     if (navigator.onLine === false) return;
@@ -10020,7 +10375,8 @@ function boot() {
       toast('\uc800\uc7a5\ub41c \uc7a5\uc18c \uc774\ub984\u00b7\uc8fc\uc18c\ub97c \ud55c\uae00\ub85c \ubc14\uafe8\uc2b5\ub2c8\ub2e4');
     }).catch(() => { /* \ub2e4\uc74c\uc5d0 \ub2e4\uc2dc */ });
   }, 4000);
-  window.__navi = { S, store, MV, Traffic, RT, ttRemain, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV };
+  window.__navi = { S, store, MV, Traffic, RT, ttRemain, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV,
+    ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

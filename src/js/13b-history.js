@@ -3,6 +3,8 @@
 // 기록을 누르면 지도에 그 길을 보여 주고, ‘이 경로로 안내’는 그 길을 따라가는 경로(findRoutesAlong)로 안내한다.
 // 마음에 드는 길은 ‘즐겨찾는 경로’로 이름을 붙여 두고 첫 화면에서 바로 고른다.
 // 경로 화면에서 고른 경로(지도를 길게 눌러 바꾼 길 등)도 아래 ‘저장’으로 즐겨찾는 경로가 된다(v5.7).
+// v6.0: 지운 것 말고는 모든 기록과 지나간 길을 보관함(02-store ARCH, IndexedDB)에 둔다. 안내 없이 ‘기록만’ 하며 달릴 수도 있고,
+// 달리는 중인 길은 20초마다 적어 두어 앱이 꺼져도 다음에 열 때 기록한다.
 
 // 출발지 이름: 저장한 곳(집·회사·즐겨찾기 250 m, 최근 목적지 150 m 안)이면 그 이름, 아니면 나중에 주소로
 function originOf(p) {
@@ -35,6 +37,7 @@ function recordFix(n, st, fix) {
       rec.pts.push([+p[0].toFixed(6), +p[1].toFixed(6)]);
       if (rec.pts.length > 6000) rec.pts = simplifyLine(rec.pts, 4);   // 아주 긴 주행: 중간에 한 번 줄인다
     }
+    if (!rec.liveT || (fix.t || Date.now()) - rec.liveT > 20000) liveNav(n);
   }
   const fl = n.follow;
   if (fl && ++fl.n % 5 === 0) {
@@ -58,17 +61,22 @@ const fromName = t => (t.from && t.from.name) || '출발지';
 const tripTitle = t => `${fromName(t)} → ${(t.dest && t.dest.name) || '도착지'}`;
 const tripLen = t => t.len || t.dist || 0;
 function tripLine(t, withTime = true) {
-  return [withTime ? clock(t.ts) : '', fmtDistStr(tripLen(t)), fmtDur(t.act), (t.roads || []).slice(0, 2).join('·'), t.arrived ? '' : '중간에 끝냄'].filter(Boolean).join(' · ');
+  return [withTime ? clock(t.ts) : '', fmtDistStr(tripLen(t)), fmtDur(t.act), (t.roads || []).slice(0, 2).join('·'), t.free ? '안내 없이' : '',
+    t.arrived ? '' : t.cut ? '앱이 닫혀 끝남' : '중간에 끝냄'].filter(Boolean).join(' · ');
 }
 const favOfTrip = t => store.froutes.find(r => r.tripId && r.tripId === t.id);
 
 // ── 첫 화면 ‘주행 기록’ 탭 ──
+const TRIP_PAGE = 100;
 function tripsTab() {
   const list = h('ul', { class: 'list', id: 'tripList' });
-  const trips = store.trips.filter(t => !t.sim).slice(-120).reverse();
+  const all = tripsAll().filter(t => !t.sim);
+  const show = Math.max(TRIP_PAGE, S.tripShow || 0);
+  const trips = all.slice(-show).reverse();
+  const head = tripsHead(all);
   if (!trips.length) {
-    list.append(h('li', { class: 'empty', text: '실제 길 안내를 받으면 주행 기록이 여기에 쌓입니다. 기록을 누르면 그 길로 다시 안내받거나 즐겨찾는 경로로 저장할 수 있습니다.' }));
-    return [list];
+    list.append(h('li', { class: 'empty', text: '실제 길 안내를 받거나 ‘기록만 하며 달리기’로 달리면 주행 기록이 여기에 쌓입니다. 기록을 누르면 그 길로 다시 안내받거나 즐겨찾는 경로로 저장할 수 있습니다.' }));
+    return [head, list];
   }
   let day = '';
   for (const t of trips) {
@@ -82,7 +90,23 @@ function tripsTab() {
         h('div', { class: 'item__addr num', text: tripLine(t) })),
       fav ? h('span', { class: 'item__star', title: '즐겨찾는 경로', svg: ic('star', 17, true) }) : null));
   }
-  return [list, h('p', { class: 'note', text: `실제 안내만 남습니다(모의 주행 제외). 지나간 길은 최근 ${TRACK_MAX}번까지 저장합니다.` })];
+  const more = all.length - trips.length;
+  return [head, list,
+    more > 0 ? h('button', { class: 'btn btn--sm btn--ghost trips-more', type: 'button', id: 'btnTripMore', onclick: () => { S.tripShow = show + 200; renderSheet(); } }, `더 보기 · 남은 기록 ${more.toLocaleString('ko-KR')}건`) : null,
+    h('p', { class: 'note', text: ARCH.ok || !ARCH.ready
+      ? '실제 안내와 ‘기록만’ 주행이 지나간 길과 함께 모두 남습니다(모의 주행 제외). 지우지 않으면 계속 보관합니다. 이 브라우저에만 있으니 가끔 설정 → 데이터 → 백업 파일로 저장해 두세요.'
+      : `이 브라우저에서는 보관함을 쓸 수 없어 지나간 길은 최근 ${TRACK_MAX}번까지만 저장합니다.` })].filter(Boolean);
+}
+// 탭 맨 위: 모두 몇 번·몇 km, 기록만 하며 달리기(기록 중이면 끝내기)
+function tripsHead(all) {
+  const km = all.reduce((a, t) => a + tripLen(t), 0);
+  const first = all.length ? new Date(all[0].ts) : null;
+  const sum = all.length ? `주행 ${all.length.toLocaleString('ko-KR')}번 · ${fmtDistStr(km)}${first ? ` · ${first.getFullYear()}년 ${first.getMonth() + 1}월부터` : ''}` : '';
+  return h('div', { class: 'trips-head' },
+    sum ? h('div', { class: 'trips-sum num', id: 'tripSum', text: sum }) : null,
+    S.rec
+      ? h('button', { class: 'btn btn--sm btn--rec', type: 'button', id: 'btnRecStop', onclick: () => stopFree('user') }, h('span', { class: 'rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'num', id: 'recPanelTxt', text: recText() }), h('b', { text: '끝내기' }))
+      : h('button', { class: 'btn btn--sm', type: 'button', id: 'btnRecStart', title: '길 안내 없이 달리는 길도 주행 기록으로 남깁니다', onclick: startFree }, h('span', { svg: ic('route', 16) }), '기록만 하며 달리기'));
 }
 
 // ── 즐겨찾기 탭 맨 위 ‘즐겨찾는 경로’ ──
@@ -129,9 +153,9 @@ function tripSheet() {
   const fav = favOfTrip(t);
   const d = new Date(t.ts);
   const out = [
-    h('div', { class: 'trip__when num', text: `${dayLabel(t.ts)}${dayLabel(t.ts).includes('월') ? '' : ` ${d.getMonth() + 1}월 ${d.getDate()}일`} ${clock(t.ts)} 출발 · ${clock(t.end || t.ts + t.act * 1000)} ${t.arrived ? '도착' : '끝냄'}` }),
+    h('div', { class: 'trip__when num', text: `${dayLabel(t.ts)}${dayLabel(t.ts).includes('월') ? '' : ` ${d.getMonth() + 1}월 ${d.getDate()}일`} ${clock(t.ts)} ${t.free ? '시작' : '출발'} · ${clock(t.end || t.ts + t.act * 1000)} ${t.cut ? '까지(앱이 닫혀 끝남)' : t.free ? '끝' : t.arrived ? '도착' : '끝냄'}` }),
     h('div', { class: 'place__name', text: tripTitle(t) }),
-    h('div', { class: 'place__meta num', text: [fmtDistStr(tripLen(t)), `${fmtDur(t.act)} 걸림`, t.mode === 'walk' ? '도보' : '', t.rr ? `경로 다시 찾음 ${t.rr}번` : ''].filter(Boolean).join(' · ') }),
+    h('div', { class: 'place__meta num', text: [fmtDistStr(tripLen(t)), `${fmtDur(t.act)} 걸림`, t.mode === 'walk' ? '도보' : '', t.free ? '안내 없이 기록' : '', t.rr ? `경로 다시 찾음 ${t.rr}번` : ''].filter(Boolean).join(' · ') }),
     t.roads && t.roads.length ? h('div', { class: 'trip__roads', text: t.roads.join(' → ') + ' 지남' }) : null,
   ];
   const acts = h('div', { class: 'place__acts' });
@@ -150,8 +174,8 @@ function tripSheet() {
 }
 async function deleteTrip(t) {
   if (!await ask(`${dayLabel(t.ts)} ${clock(t.ts)} ${tripTitle(t)} 기록을 지울까요? 즐겨찾는 경로로 저장한 것은 남습니다.`, { ok: '지우기', danger: true })) return;
-  store.trips = store.trips.filter(x => x !== t);
-  if (t.id) dropTrack(t.id);
+  store.trips = store.trips.filter(x => x !== t && !(t.id && x.id === t.id));
+  if (t.id) archDel(t.id);
   saveStore(true);
   S.tripView = null;
   S.homeTab = 'trips';
@@ -276,7 +300,7 @@ function saveRouteFav(t) {
   const own = !!(r.follow && t.follow);      // 기록한 길을 따라가는 길
   if (own && t.follow.tripId) {
     // 주행 기록을 따라가는 중이면 그 기록을 그대로(주행 기록 화면의 ‘즐겨찾는 경로로 등록’과 같다)
-    const tr = store.trips.find(x => x.id === t.follow.tripId);
+    const tr = tripById(t.follow.tripId);
     if (tr && hasTrack(tr)) {
       saveFavRoute(tr, fr => { Object.assign(t.follow, { favId: fr.id, fav: true, name: fr.name }); favShown(t); });
       return;
@@ -413,3 +437,122 @@ function drawFollow(t) {
   const r = t.routes[t.sel];
   MV.fit([r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]);
 }
+
+// ───────── 달리는 중 적어 두기(v6.0) ─────────
+// 안내 주행: 기록 id 를 미리 정해 두고, 20초마다(그리고 화면을 끄거나 앱을 닫을 때) 그때까지의 길을 적는다.
+function liveNav(n) {
+  const rec = n && n.rec;
+  if (!rec || n.ended || n.sim || n.tg) return;
+  rec.liveT = Date.now();
+  liveSave({ v: 1, id: rec.id, ts: n.startTs, last: n.lastFixT || Date.now(), mode: n.mode, pred: n.pred, dist0: n.dist0, rr: n.rr,
+    dest: { name: n.dest.label || n.dest.name, lat: n.dest.lat, lon: n.dest.lon }, from: rec.from, roads: rec.roads.slice(-8),
+    line: rec.pts.length >= 2 ? encodePolyline(simplifyLine(rec.pts, 4), 5) : '' });
+}
+function liveFree() {
+  const r = S.rec;
+  if (!r) return;
+  r.liveT = Date.now();
+  liveSave({ v: 1, free: true, id: r.id, ts: r.ts, last: r.last, mode: 'car', from: r.from, line: r.pts.length >= 2 ? encodePolyline(simplifyLine(r.pts, 4), 5) : '' });
+}
+function liveNow() { if (S.rec) liveFree(); else if (S.nav && S.nav.rec) liveNav(S.nav); }
+if (typeof document !== 'undefined') {     // 화면을 끄거나 다른 앱으로 가거나 닫을 때 바로 적는다
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') liveNow(); });
+  addEventListener('pagehide', liveNow);
+}
+// 이름을 모르는 출발지·끝난 곳: 저장한 곳이 아니면 좌표 → 주소(기록에 바로 반영)
+async function nameTripEnds(t, naming = null) {
+  if (!t) return;
+  try { if (naming) await naming; } catch (e) { /* 이름 없이 */ }
+  if (t.from && !t.from.name && isFinite(+t.from.lat) && +t.from.lat) await nameOrigin(t.from);
+  if (t.dest && !t.dest.name && isFinite(+t.dest.lat)) {
+    try { const r = await reversePlace(t.dest.lon, t.dest.lat); if (r && r.name && r.name !== '선택한 위치') t.dest.name = r.name; } catch (e) { /* 이름 없이 */ }
+  }
+  archPatch(t.id, { from: t.from, dest: t.dest });
+  if ((S.screen === 'home' && S.homeTab === 'trips') || (S.screen === 'trip' && S.tripView && S.tripView.id === t.id)) renderSheet();
+}
+
+// ───────── 기록만 하며 달리기(v6.0) ─────────
+// 길 안내 없이 달리는 길도 주행 기록으로 남긴다(주행 기록 탭의 단추). 웹 앱은 화면이 켜져 있는 동안만 위치를 받으므로
+// 화면 꺼짐 방지를 켜 둔다. 끝: 첫 화면 위 ‘● 기록 중’ 칩·탭의 ‘끝내기’, 10분 동안 그 자리에 있으면 멈춘 때까지,
+// 위치가 15분 넘게 끊기면(화면이 꺼졌던 동안) 그 앞까지. 실제 안내를 시작하면 그때까지를 한 건으로 남긴다.
+// 도착 시간 보정·추천에는 쓰지 않는다(free). 달린 길이 200 m 가 안 되면 남기지 않는다.
+const FREE_IDLE = 10 * 60e3, FREE_GAP = 15 * 60e3;
+function recText() {
+  const r = S.rec;
+  if (!r) return '';
+  return `기록 중 · ${fmtDur((Date.now() - r.ts) / 1000)} · ${fmtDistStr(r.len)}`;
+}
+function freeShow() {
+  const t = recText();
+  for (const id of ['recChipTxt', 'recPanelTxt']) { const el = document.getElementById(id); if (el) el.textContent = t; }
+}
+function startFree() {
+  if (S.rec || (S.nav && !S.nav.sim && !S.nav.tg)) return;   // 실제 안내 중에는 그 주행이 기록된다
+  if (!S.me) { toast(GPS_BAD.includes(S.gps) ? gpsMsg('long') : '현재 위치를 찾는 중입니다. 잠시 뒤 다시 눌러 주세요.', 4500); return; }
+  const done = recoverLive(true);           // 끝내지 못한 주행이 남아 있으면 먼저 기록
+  if (done) nameTripEnds(done);
+  const now = Date.now();
+  const r = S.rec = { id: uid(), ts: now, pts: [], last: now, moveT: now, anchor: [S.me.lon, S.me.lat], len: 0, liveT: 0, vmax: 0, from: originOf(S.me) };
+  if (!r.from.name) r.naming = nameOrigin(r.from);
+  freeFix({ ...S.me, t: now });
+  r.tick = setInterval(freeTick, 5000);
+  Wake.on();
+  liveFree();
+  renderChips();
+  if (S.screen === 'home') renderSheet();
+  toast('주행 기록을 시작했습니다. 화면을 켜 둔 채로 달리세요', 4000);
+}
+function freeFix(fix) {
+  const r = S.rec;
+  if (!r) return;
+  const t = fix.t || Date.now();
+  if (r.pts.length && t - r.last > FREE_GAP) { stopFree('gap'); return; }
+  if ((fix.acc || 99) > 40) return;
+  const p = [+(+fix.lon).toFixed(6), +(+fix.lat).toFixed(6)];
+  const last = r.pts[r.pts.length - 1];
+  if (!last || hav(last, p) >= 10) {
+    if (last) r.len += hav(last, p);
+    r.pts.push(p);
+    if (r.pts.length > 6000) r.pts = simplifyLine(r.pts, 4);
+  }
+  r.last = t;
+  if (hav(r.anchor, p) >= 30) { r.anchor = p; r.moveT = t; }
+  if (fix.speed != null && isFinite(fix.speed)) r.vmax = Math.max(r.vmax, +fix.speed);
+  if (t - r.liveT > 20000) liveFree();
+  freeShow();
+}
+function freeTick() {
+  const r = S.rec;
+  if (!r) return;
+  if (Date.now() - r.moveT > FREE_IDLE) { stopFree('idle'); return; }
+  freeShow();
+}
+// why: user 끝내기 · nav 안내 시작 · idle 오래 멈춤 · gap 위치가 오래 끊김. 남긴 기록(없으면 null)
+function stopFree(why = 'user') {
+  const r = S.rec;
+  if (!r) return null;
+  S.rec = null;
+  clearInterval(r.tick);
+  if (!S.nav) Wake.off();
+  liveClear();
+  renderChips();
+  if (S.screen === 'home') renderSheet();
+  const pts = r.pts, len = Math.round(lineLen(pts));
+  if (pts.length < 2 || len < 200) {
+    if (why !== 'nav') toast('달린 길이 200m가 안 되어 주행 기록을 남기지 않았습니다', 3500);
+    return null;
+  }
+  const end = why === 'idle' ? Math.max(r.ts + 1000, r.moveT) : r.last;
+  const act = Math.max(1, Math.round((end - r.ts) / 1000));
+  const e = pts[pts.length - 1];
+  const t = { id: r.id, ts: r.ts, end, pred: act, act, dist: len, rr: 0, arrived: true, free: true,
+    mode: len / act < 2 && r.vmax < 4 ? 'walk' : 'car', from: r.from, dest: originOf({ lat: e[1], lon: e[0] }), len };
+  const rec = addTrip(t, simplifyLine(pts, 4));
+  nameTripEnds(rec, r.naming);
+  if (S.screen === 'home') renderSheet();
+  const msg = { user: '주행 기록을 남겼습니다', idle: '10분 동안 멈춰 있어 주행 기록을 끝냈습니다', gap: '위치가 15분 넘게 끊겨 그 앞까지 주행 기록으로 남겼습니다' }[why];
+  if (why === 'nav') toast('여기까지를 주행 기록으로 남기고 길 안내를 시작합니다', 3500);
+  else toast(`${msg} · ${fmtDistStr(len)} · ${fmtDur(act)}`, 5000, { label: '보기', fn: () => openTripView(rec) });
+  return rec;
+}
+
