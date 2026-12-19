@@ -477,7 +477,8 @@ async function reroute(at) {
       }
       if (!why) {
         // 달리는 중이라 빨리: 기록과 다르게 간 곳 고쳐 찾기는 한 번만
-        try { r = await findRoutesAlong(fl.track.slice(from), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal, exclude, keep: fl.keep, rounds: 1 }); }
+        // 지도에 막힌 곳을 기록한 길로 잇는 것(v6.1)은 기록한 길·즐겨찾는 경로만(고른 경로는 서버가 준 길이라 막힌 곳이 없다)
+        try { r = await findRoutesAlong(fl.track.slice(from), { start: at, dest: n.dest, mode: n.mode, heading, signal: ctl.signal, exclude, keep: fl.keep, rounds: 1, splice: !own }); }
         catch (e) { if (ctl.signal.aborted) throw e; why = e.message === 'track-done' ? 'done' : 'fail'; }
       }
       if (r && own && fl.route) {

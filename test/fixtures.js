@@ -342,4 +342,28 @@ function odsayBusTimes(a, b, cls) {
   return { result: { count: schedule.length, stationClass: cls, startStationID: a, endStationID: b, schedule } };
 }
 
-module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths };
+// ── 지도에 막힌 길(v6.1) 시험: 종로의 GX 에서 북쪽 율곡로 GY 로 가는 안쪽 길(가상) ──
+// 기록(즐겨찾는 경로)은 A → B → GX → (안쪽 길) → GY → F → G. 가짜 지도에서는 안쪽 길이 입구 40 m(차단기 Xg)에서 막혀 있어
+// 가짜 서버는 지나는 점이 있으면
+//  · plain: 차단기 앞에서 유턴해 종로로 동쪽 Z 까지 돌아 율곡로로 올라와 서쪽 W 까지 지나쳤다가 유턴(지나는 점의 방향을 지키려고)
+//  · inside: 안쪽 길 위의 점(차단기 너머)이 있으면 그 점까지 율곡로 쪽에서 내려가 유턴해 나온다(실제 서버가 헤매는 길처럼)
+const GX = [126.9880, 37.5719], GY = [126.9880, 37.5750];
+const GATE = { X: GX, Y: GY, gate: [126.9880, 37.57226], track: [P.A, P.B, GX, GY, P.F, P.G] };
+function gateTrips() {
+  const Xg = GATE.gate, Z = [126.9925, 37.5719], Zn = [126.9925, 37.5750], W = [126.9860, 37.5750], V = [126.9880, 37.57253];
+  return {
+    plain: vtrip({ pts: [P.A, P.B, GX, Xg, GX, Z, Zn, W, P.F, P.G], names: ['세종대로', '종로', '정문길', '정문길', '종로', '동문로', '율곡로', '율곡로', '대학로'],
+      kmh: 30, types: [1, 10, 15, 13, 15, 15, 15, 13, 10] }),
+    inside: vtrip({ pts: [P.A, P.B, GX, Xg, GX, Z, Zn, GY, V, GY, P.F, P.G], names: ['세종대로', '종로', '정문길', '정문길', '종로', '동문로', '율곡로', '정문길', '정문길', '율곡로', '대학로'],
+      kmh: 30, types: [1, 10, 15, 13, 15, 15, 15, 15, 13, 10, 10] }),
+  };
+}
+// 가짜 서버의 답: 지나는 점 가운데 차단기 너머 안쪽 길(GX 북쪽 45 m ~ GY 남쪽 15 m) 위의 것이 있으면 inside, 아니면 plain
+function gateAnswer(thr, log) {
+  const T = gateTrips();
+  const inside = thr.some(l => Math.abs(l.lon - GX[0]) < 0.0002 && l.lat > GATE.gate[1] + 0.00004 && l.lat < GY[1] - 0.00013);
+  log.push('valhalla-gate ' + (inside ? 'inside' : 'plain'));
+  return { trip: inside ? T.inside : T.plain, alternates: [] };
+}
+
+module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths };

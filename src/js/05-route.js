@@ -287,7 +287,7 @@ const muchSlower = (a, b) => a > b + Math.max(300, b * 0.25);
 // track: 기록한 길 [[경도, 위도], …], start: 지금 위치(또는 고른 출발지), dest: 도착지, exclude: 빼고 찾을 길 위의 점(v5.4),
 // keep: 꼭 지날 곳 [[경도, 위도], …](저장한 경로에서 지도를 눌러 넣었던 곳 — 남은 길 30 m 안의 것만, v5.8),
 // rounds: 기록과 다르게 간 곳을 고쳐 다시 찾는 횟수(안내 중 다시 찾을 때는 빨리 1번)
-async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal, exclude = null, keep = null, rounds = 2 } = {}) {
+async function findRoutesAlong(track, { start, dest, mode = 'car', heading = null, signal, exclude = null, keep = null, rounds = 2, splice = true } = {}) {
   const cum = cumDist(track);
   const near = nearestOnLine(track, [start.lon, start.lat], 0, track.length - 1, cum);
   // 지금 위치에서 기록에 가장 가까운 곳부터 남은 길
@@ -311,6 +311,10 @@ async function findRoutesAlong(track, { start, dest, mode = 'car', heading = nul
   // 기록으로 들어가는 첫머리(기록에서 떨어진 거리의 세 배, 적어도 300 m)는 빼고 — 거기에 점을 찍으면 기록의 첫 점까지 되짚어 간다
   const lead = Math.max(300, near.d * 3);
   const off = c => c.gaps.map(([a, b]) => (a > 0 ? [a, b] : [Math.min(b, lead), b])).filter(([a, b]) => b - a >= 40);
+  // 기록보다 얼마나 더 긴 길인가(v6.1): 지도에 막힌 길 너머에 점을 찍으면 서버는 그 점까지 멀리 돌아 들어갔다 유턴해 나오는
+  // 길을 준다 — 기록을 조금 더 지나도 그렇게 헤매는 길(앞 길보다 150 m 넘게 더 긴 길)은 고르지 않는다
+  const base = total + near.d + hav(rest[rest.length - 1], [+dest.lon, +dest.lat]);
+  const over = x => x.distance - base;
   for (let k = 0; k < rounds && (cov.share < 0.95 || off(cov).some(([a, b]) => b - a >= 150)); k++) {
     const add = off(cov).sort((x, y) => (y[1] - y[0]) - (x[1] - x[0])).slice(0, FOLLOW_MAX)
       .map(([a, b]) => Math.min(b, a + Math.min(80, (b - a) / 2) + 20))
@@ -321,10 +325,207 @@ async function findRoutesAlong(track, { start, dest, mode = 'car', heading = nul
     try { r2 = await alongRequest(start, next, dest, mode, heading, signal, head, exclude); }
     catch (e) { if (signal && signal.aborted) throw e; break; }
     const cov2 = coverage(rest, r2.coords);
-    if (cov2.share > cov.share) { r = r2; cov = cov2; vias = next; } else break;
+    if (cov2.share > cov.share && over(r2) <= Math.max(over(r), 0) + 150) { r = r2; cov = cov2; vias = next; } else break;
   }
-  r.follow = { share: cov.share, vias: vias.length, join: near.d, len: total };
+  // 지도에 막혀 있거나 없는 길: 기록한 길을 그대로 잇는다(v6.1)
+  const sp = splice ? spliceTrack(r, rest, rc, { join: near.d, dest, start, mode }) : null;
+  if (sp) { sp.mode = r.mode; r = sp; cov = coverage(rest, r.coords); }
+  r.follow = { share: cov.share, vias: vias.length, join: near.d, len: total, ...(sp ? { cut: sp.cut.n, cutLen: sp.cut.len } : {}) };
   return { engine: 'valhalla', routes: [r] };
+}
+
+// ── 기록한 길 이어 붙이기(v6.1) ──
+// 기록에는 지나갔는데 경로 서버는 그 길로 가지 못하는 곳: 지도에 막혀 있는 길(차단기·출입 통제로 통행 금지인 길 — 실제로는
+// 지날 수 있는 사람만 지나는 길), 지도에 없는 길(새로 난 길 등). 지나는 점을 찍어도 서버는 그 앞에서 유턴하거나 멀리 돌아가
+// 헤매는 길을 준다. 그런 곳은 경로를 기록한 길로 바꿔 잇는다 — 그 안의 회전은 기록한 길의 꺾임으로 안내(길 이름 없이).
+// 경로가 기록보다 짧거나 비슷한 길이로 다르게 간 곳(기록이 돌아간 곳·나란한 길)과 긴 구간(1.5 km 넘게, 유턴이 없으면)은 그대로.
+const SPLICE = { tol: 30, step: 20, back: 40, ratio: 1.2, add: 100, uturn: 40, maxLen: 1500, maxLenU: 3000, merge: 80, join: 60, end: 150, endLen: 400, kmh: 20, name: '기록한 길' };
+
+// 기록한 길 a 를 20 m 마다 보며 경로 b 위의 짝(b 위 거리 rd, 30 m 안에 없으면 null). 경로 위 거리는 뒤로 가지 않는다 —
+// 경로가 유턴해 같은 길로 되돌아온 곳에 거꾸로 붙지 않게
+function trackMatch(a, ca, b, cb, tol = SPLICE.tol, step = SPLICE.step) {
+  const total = ca[ca.length - 1], n = b.length, out = [];
+  // 경로를 32 점씩 나눈 상자(30 m 넓힘): 상자 밖의 토막은 건너뛴다(긴 경로에서도 휴대폰에서 빠르게)
+  const B = 32, ky = tol / 111000, kx = tol / (111000 * Math.cos((b[0][1] || 37) * Math.PI / 180)), box = [];
+  for (let i = 0; i < n - 1; i += B) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let j = i; j <= Math.min(n - 1, i + B); j++) { const q = b[j]; if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
+    box.push([x0 - kx, x1 + kx, y0 - ky, y1 + ky]);
+  }
+  let k = 0, prev = 0;
+  const look = (p, from, to) => {
+    let best = null;
+    for (let i = from; i < to; i++) {
+      if (i % B === 0 || i === from) { const bx = box[(i / B) | 0]; if (bx && (p[0] < bx[0] || p[0] > bx[1] || p[1] < bx[2] || p[1] > bx[3])) { i = ((i / B) | 0) * B + B - 1; continue; } }
+      if (cb[i + 1] < prev - 1e-6) continue;
+      const q = projSeg(p, b[i], b[i + 1]);
+      let along = cb[i] + (cb[i + 1] - cb[i]) * q.t, d = q.d;
+      if (along < prev) { along = prev; d = hav(p, pointAt(b, cb, prev).p); }
+      if (!best || d < best.d) best = { i, d, along };
+    }
+    return best;
+  };
+  for (let x = 0; ; x += step) {
+    const d = Math.min(x, total), p = pointAt(a, ca, d).p;
+    let q = look(p, k, Math.min(n - 1, k + 400));
+    if ((!q || q.d > tol) && k + 400 < n - 1) { const q2 = look(p, k, n - 1); if (q2 && (!q || q2.d < q.d)) q = q2; }
+    if (q && q.d <= tol) { k = q.i; prev = q.along; out.push({ d, rd: q.along }); } else out.push({ d, rd: null });
+    if (d >= total) break;
+  }
+  return out;
+}
+
+// r: 서버 경로, tr·tc: 남은 기록한 길과 누적 거리, join: 지금 위치에서 기록까지(m), dest: 도착지. 이은 경로(없으면 null)
+// 기록 위 이웃한 두 짝 사이를 서버 길이 기록보다 훨씬 길게(1.2배 + 100 m) 가거나 유턴하며 돌아가면 그 사이를 잇는다 —
+// 기록에서 아주 떨어지지 않고(30 m 안) 막힌 곳 양쪽만 찍고 오는 길도 잡는다. 처음(기록 위에서 출발)·끝(도착지가 기록 끝 곁)도
+function spliceTrack(r, tr, tc, { join = 0, dest = null, start = null, mode = 'car' } = {}) {
+  if (!r || !r.coords || r.coords.length < 2 || !r.steps || tr.length < 2) return null;
+  const rc = r.cum, rT = rc[rc.length - 1], T0 = tc[tc.length - 1];
+  const m = trackMatch(tr, tc, r.coords, rc);
+  const mi = [];
+  m.forEach((x, k) => { if (x.rd != null) mi.push(k); });
+  if (!mi.length) return null;
+  // 앞뒤로 40 m 더(맞는 점이 이어진 데까지): 서버 길이 갈라져 나가는 회전·되돌아오는 회전이 이을 구간 안에 들도록
+  const back = k => { let p = k; while (p > 0 && m[p - 1].rd != null && m[k].d - m[p - 1].d <= SPLICE.back) p--; return m[p]; };
+  const fwd = k => { let q = k; while (q < m.length - 1 && m[q + 1].rd != null && m[q + 1].d - m[k].d <= SPLICE.back && m[q + 1].rd >= m[q].rd) q++; return m[q]; };
+  const uturn = (a, b) => r.steps.some(s => (s.kind === 'uturn' || (s.kind === 'turn' && Math.abs(s.angle || 0) >= 150)) && s.at >= a - 10 && s.at <= b + 10);
+  const detour = (L, R, a, b) => (L <= SPLICE.maxLen && R > L * SPLICE.ratio + SPLICE.add) || (L <= SPLICE.maxLenU && R > L + SPLICE.uturn && uturn(a, b));
+  // 출발·도착이 막힌 곳 안이면 서버는 바깥의 가까운 길(30 m 넘게 떨어진 곳)에 붙여 거기서 시작하거나 끝낸다 — 기록의 그 끝(곧게
+  // 400 m 안)은 기록한 길로. 주차장을 돌며 자리를 찾은 것 같은 구불구불한 끝은 빼고
+  const plain = (L, a, b) => L <= SPLICE.endLen && L <= hav(a, b) * 1.5 + 50;
+  const cuts = [];
+  if (mi[0] > 0 && join <= SPLICE.join) {               // 처음: 기록 위에서 출발했는데 서버는 다른 데로 나간다
+    const N = m[mi[0]];
+    const far = start && hav(r.coords[0], [+start.lon, +start.lat]) > SPLICE.tol && plain(N.d, tr[0], pointAt(tr, tc, N.d).p);
+    if (far || detour(N.d, N.rd, 0, N.rd)) cuts.push({ P: { d: 0, rd: 0 }, N: fwd(mi[0]), lead: true });
+  }
+  for (let t = 0; t + 1 < mi.length; t++) {
+    const a = m[mi[t]], b = m[mi[t + 1]];
+    if (b.rd - a.rd > 0 && detour(b.d - a.d, b.rd - a.rd, a.rd, b.rd)) cuts.push({ P: back(mi[t]), N: fwd(mi[t + 1]) });
+  }
+  const last = mi[mi.length - 1];
+  if (last < m.length - 1 && dest && hav(tr[tr.length - 1], [+dest.lon, +dest.lat]) <= SPLICE.end) {   // 끝: 도착지가 막힌 곳 안
+    const P = m[last], D = [+dest.lon, +dest.lat], gap = hav(r.coords[r.coords.length - 1], D);
+    const far = gap > SPLICE.tol && hav(tr[tr.length - 1], D) + 10 < gap && plain(T0 - P.d, pointAt(tr, tc, P.d).p, tr[tr.length - 1]);
+    if (far || detour(T0 - P.d, rT - P.rd, P.rd, rT)) cuts.push({ P: back(last), N: { d: T0, rd: rT }, trail: true });
+  }
+  if (!cuts.length) return null;
+  cuts.sort((x, y) => x.P.d - y.P.d);
+  // 사이에 남는 서버 길이 80 m 가 안 되면 하나로
+  const cs = [];
+  for (const c of cuts) {
+    if (!(c.N.rd > c.P.rd) || !(c.N.d > c.P.d)) continue;
+    const l = cs[cs.length - 1];
+    if (l && (c.P.rd - l.N.rd < SPLICE.merge || c.P.d <= l.N.d)) { if (c.N.d > l.N.d) { l.N = c.N; l.trail = c.trail; } } else cs.push({ ...c });
+  }
+  if (!cs.length) return null;
+  const out = buildSpliced(r, tr, tc, cs, mode, start ? [+start.lon, +start.lat] : null);
+  if (out) out.cut = { n: cs.length, len: Math.round(cs.reduce((s, c) => s + c.N.d - c.P.d, 0)) };
+  return out;
+}
+
+// 선의 x0~x1 조각: 점들(양 끝은 그 자리의 점)과 각 점의 조각 안 거리
+function linePiece(line, cum, x0, x1) {
+  const a = pointAt(line, cum, x0), b = pointAt(line, cum, x1), pts = [a.p], at = [0];
+  for (let j = a.i + 1; j <= b.i; j++) if (cum[j] > x0 + 0.01 && cum[j] < x1 - 0.01) { pts.push(line[j]); at.push(cum[j] - x0); }
+  pts.push(b.p); at.push(x1 - x0);
+  return { pts, at };
+}
+const nearAt = (at, x) => { let best = 0; for (let k = 1; k < at.length; k++) if (Math.abs(at[k] - x) < Math.abs(at[best] - x)) best = k; return best; };
+// 꺾인 각도(오른쪽 +) → 회전 세기
+const turnMod = a => { const side = a > 0 ? 'right' : 'left', b = Math.abs(a); return b < 50 ? 'slight ' + side : b > 130 ? 'sharp ' + side : side; };
+
+// 서버 길 조각과 기록한 길 조각을 차례로 이어 새 경로를 만든다(안내 단계·시간 포함)
+const sideSign = s => (/left/.test(s.mod || '') ? -1 : /right/.test(s.mod || '') ? 1 : s.angle ? Math.sign(s.angle) : 0);
+// s0: 출발한 곳(경로 처음부터 기록한 길이면 서버가 붙인 곳 대신 이곳에서 기록으로)
+function buildSpliced(r, tr, tc, cuts, mode, s0 = null) {
+  const rc = r.cum, rT = rc[rc.length - 1], T0 = tc[tc.length - 1];
+  const v = mode === 'walk' ? WALK_KMH / 3.6 : SPLICE.kmh / 3.6;
+  const stepAt = x => { let s = null; for (const st of r.steps) { if (st.at <= x + 1e-6) s = st; else break; } return s; };
+  // 서버 경로 위 거리 x 까지 걸리는 시간(안내 단계의 시간으로)
+  const T = x => { const s = stepAt(x); return s ? s.tAt + (s.span > 0 ? (s.dur || 0) * clamp((x - s.at) / s.span, 0, 1) : 0) : 0; };
+  const coords = [], steps = [];
+  const put = pts => {
+    const l = coords[coords.length - 1], dup = !!(l && pts.length && Math.abs(l[0] - pts[0][0]) < 1e-7 && Math.abs(l[1] - pts[0][1]) < 1e-7);
+    const base = dup ? coords.length - 1 : coords.length;
+    for (const p of dup ? pts.slice(1) : pts) coords.push(p);
+    return base;
+  };
+  const strip = s => { const c = { ...s }; for (const k of ['at', 'loc', 'tAt', 'span', 'voice', 'lanesRec', 'laneSay', 'gl', 'angle']) delete c[k]; return c; };
+  // 서버 길 [x0, x1]. after: 기록한 길에서 이어 온 조각 — 첫머리는 그 길 이름(말하지 않는 단계. 이은 곳 끝의 회전이 이름을 가졌으면 없이)
+  const routePart = (x0, x1, after, head) => {
+    const pc = linePiece(r.coords, rc, x0, x1), base = put(pc.pts);
+    const end = x1 >= rT - 0.01;
+    const list = after && head ? [{ kind: 'continue', mod: null, name: (stepAt(x0) || {}).name || '', leg: 0, x: x0 }] : [];
+    for (const s of r.steps) {
+      if (!(after ? s.at > x0 + 0.5 : s.at >= x0)) continue;
+      if (!(s.at < x1 - 0.5 || (end && s.kind === 'arrive'))) continue;
+      list.push({ ...strip(s), x: s.at, ...(s.angle != null && s.at > x0 + 30 && s.at < x1 - 30 ? { angle: s.angle } : {}) });
+    }
+    list.forEach((s, k) => {
+      const nx = k + 1 < list.length ? list[k + 1].x : x1;
+      s.dur = Math.max(0, T(nx) - T(s.x)); s.len = Math.max(0, nx - s.x);
+      s.idx = base + nearAt(pc.at, s.x - x0);
+      delete s.x;
+      steps.push(s);
+    });
+  };
+  // 기록한 길 [d0, d1](c: 이을 곳 — P·N 은 기록과 서버 길 위의 짝): 첫머리 ‘기록한 길’(말하지 않는 단계, 경로 처음이면 출발).
+  // 그 안의 꺾인 곳(40° 넘게)은 회전 안내 — 서버 길이 같은 곳에서 같은 쪽으로 돈 회전(이을 곳 양 끝 곁)이 있으면 그 이름·차로를 쓰고,
+  // 없으면 마지막 꺾임은 이어지는 서버 길의 이름으로(그 뒤로 꺾이지 않고 그 길에 닿으므로). 끝에서 돌았으면 true
+  const trackPart = (c, first, nextName) => {
+    const d0 = c.P.d, d1 = c.N.d, o = s0 || r.coords[0];
+    if (first) put([o]);
+    const pc = linePiece(tr, tc, d0, d1), base = put(pc.pts);
+    const eng = [];
+    for (const s of r.steps) {
+      if (!s.voice || s.kind === 'arrive' || s.kind === 'waypoint' || s.kind === 'uturn') continue;
+      const dt = s.at >= c.P.rd - 30 && s.at <= c.P.rd + 60 ? d0 + (s.at - c.P.rd) : s.at >= c.N.rd - 60 && s.at <= c.N.rd + 30 ? d1 - (c.N.rd - s.at) : null;
+      if (dt != null) eng.push({ s, dt });
+    }
+    const bends = [];
+    for (const vi of simplifyIdx(tr, 6)) {
+      const dv = tc[vi];
+      if (!(dv >= d0 - 0.5 && dv <= d1 + 0.5) || (first && dv < d0 + 10)) continue;
+      const b0 = pointAt(tr, tc, Math.max(0, dv - 25)).p, b1 = pointAt(tr, tc, Math.min(T0, dv + 25)).p;
+      if (hav(b0, tr[vi]) < 3 || hav(tr[vi], b1) < 3) continue;
+      const a = angDiff(brg(b0, tr[vi]), brg(tr[vi], b1));
+      if (Math.abs(a) < 40) continue;
+      const pv = bends[bends.length - 1];
+      if (pv && dv - pv.d < 35) { if (Math.abs(a) > Math.abs(pv.a)) bends[bends.length - 1] = { d: dv, a }; continue; }
+      bends.push({ d: dv, a });
+    }
+    const list = [];
+    if (first || !(bends.length && bends[0].d - d0 < 3)) list.push({ kind: first ? 'depart' : 'continue', mod: null, name: SPLICE.name, leg: 0, trk: true, x: d0 });
+    bends.forEach((bd, k) => {
+      const e = eng.find(x => Math.abs(x.dt - bd.d) < 20 && sideSign(x.s) === Math.sign(bd.a));
+      const st = e ? { ...strip(e.s), trk: true } : { kind: Math.abs(bd.a) >= 160 ? 'uturn' : 'turn', mod: Math.abs(bd.a) >= 160 ? (bd.a > 0 ? 'right' : 'left') : turnMod(bd.a),
+        name: k === bends.length - 1 ? nextName : '', leg: 0, trk: true };
+      list.push({ ...st, x: bd.d });
+    });
+    list.forEach((s, k) => {
+      const nx = k + 1 < list.length ? list[k + 1].x : d1;
+      s.len = Math.max(0, nx - s.x); s.dur = s.len / v;
+      s.idx = (first && k === 0) ? 0 : base + nearAt(pc.at, s.x - d0);
+      if (first && k === 0) s.dur += hav(o, pc.pts[0]) / v;
+      delete s.x;
+      steps.push(s);
+    });
+    return !!(bends.length && d1 - bends[bends.length - 1].d < 3);
+  };
+  let x = 0, endTurn = false;
+  for (const c of cuts) {
+    const first = x === 0 && (c.lead || c.P.rd < 0.5);     // 경로 처음부터 기록한 길
+    if (!first && c.P.rd > x + 0.5) routePart(x, c.P.rd, x > 0, !endTurn);
+    endTurn = trackPart(c, first, c.trail ? '' : ((stepAt(c.N.rd) || {}).name || ''));
+    x = c.N.rd;
+  }
+  const lastCut = cuts[cuts.length - 1];
+  if (!lastCut.trail && x < rT - 0.5) routePart(x, rT, true, !endTurn);
+  const out = finalizeRoute(coords, steps, { engine: r.engine || 'valhalla', k: 0, hasToll: r.hasToll, hasHwy: r.hasHwy, hasFerry: r.hasFerry });
+  if (!out) return null;
+  out.spliced = true;
+  return out;
 }
 
 // ── OSRM ──

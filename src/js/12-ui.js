@@ -1045,7 +1045,8 @@ function routeTag(r, k, t = null) {
 // 기록한 길·즐겨찾는 경로를 따라가는 경로가 그 길을 얼마나 그대로 지나는지
 function followText(r, t = null) {
   const what = r.fav ? '즐겨찾는 경로' : trackWord(t && t.follow);
-  return r.follow.share >= 0.97 ? `${what} 그대로` : `${what}의 ${Math.round(r.follow.share * 100)}%를 그대로 지남`;
+  const main = r.follow.share >= 0.97 ? `${what} 그대로` : `${what}의 ${Math.round(r.follow.share * 100)}%를 그대로 지남`;
+  return r.follow.cut ? `${main} · 지도에 막힌 ${r.follow.cut}곳은 기록한 길로` : main;
 }
 
 // 아래 단추 줄의 ‘저장’(v5.7): 고른 경로를 즐겨찾는 경로로. 이미 저장한 길이면 ‘저장됨’(누르면 이름·메모 고치기·지우기)
@@ -1117,6 +1118,9 @@ function previewSheet() {
     const fr = t.follow && t.routes.find(x => x.follow);
     const fw = trackWord(t.follow);
     if (fr) notes.push(`${fw} 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 ${fw}까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 ${fw}로 되돌아가게 다시 찾습니다.`);
+    // 지도에 막혀 있거나 없는 길(v6.1): 경로 서버가 지나가지 못해 그 구간은 기록한 길을 그대로 이었다
+    const cutR = t.routes.find(x => x.follow && x.follow.cut);
+    if (cutR) notes.unshift(`지도에서 막혀 있거나 없는 길 ${cutR.follow.cut}곳(${fmtDistStr(cutR.follow.cutLen)})은 경로 서버가 지나가지 못해 기록한 길을 그대로 이어 안내합니다. 그 구간은 길 이름 없이 꺾이는 곳만 알려 줍니다.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: `${josa(fw, '과/와')} 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 ${fw}입니다.` }));
     if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 누른 차례대로 모두 지나는 길을 지금 경로 옵션으로(추천이면 최적 길) 찾아 목록에 넣습니다. 넣은 곳은 지도의 번호를 누르면 빠지고(알림의 ‘되돌리기’로 되돌림), ‘초기화’로 모두 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다. 바꾼 길은 ‘저장’을 누르면 즐겨찾는 경로로 남아 다음에 첫 화면에서 바로 고를 수 있습니다.');
     if (walk && !t.follow) notes.push('걷는 중에는 경로 곁의 다른 길(나란한 산책로·하천길 등)로 가도 경로에서 멀어지지 않으면 그대로 안내하고, 경로까지 점선으로 보여 줍니다. 경로에서 멀어지거나 거꾸로 걸으면 지금 자리에서 새로 찾습니다.');

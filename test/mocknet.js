@@ -120,12 +120,13 @@ function photonHits(q, lang) {
 //  · 지나는 점(through)이 있으면 그 점들을 가장 가깝게 지나는 길 하나
 //  · 그 밖에는 조건(유료도로·고속도로 빼기)에 맞는 길을 시간(최단거리면 거리) 순으로, 대안(alternates)만큼 더
 let TRIPS = null;
-function valhallaAnswer(req, log) {
+function valhallaAnswer(req, log, opt = {}) {
   if (req.costing === 'pedestrian') return F.walkResponse();
   const auto = (req.costing_options && req.costing_options.auto) || {};
   if (auto.maneuver_penalty) return F.easyResponse();
   TRIPS = TRIPS || F.manyTrips();
   const thr = req.locations.filter(l => l.type === 'through');
+  if (thr.length && opt.gate) return F.gateAnswer(thr, log);   // 지도에 막힌 길(v6.1) 시험
   if (thr.length) {
     // 길 종류(search_filter.min_road_class): trunk 이상이면 고속도로 구간(진입로 빼고)만, 그 밖은 모든 길을 큰길로 본다.
     // search_cutoff(m) 안에 그런 길이 없으면 Valhalla 처럼 171(No suitable edges near location)
@@ -291,7 +292,7 @@ async function install(context, opt = {}) {
       log.push('valhalla-exclude ' + JSON.stringify(req.exclude_locations));
       if (opt.excludeFail) return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error_code: 442, error: 'No path could be found for input', status_code: 400, status: 'Bad Request' }) });
     }
-    let res = valhallaAnswer(req, log);
+    let res = valhallaAnswer(req, log, opt);
     // 차선 안내(v5.3) 시험: opt.lanes 면 좌회전(15)·우회전(10)마다 차로를 붙여 돌려준다(캐시된 가짜 길은 건드리지 않게 복사)
     if (opt.lanes && req.turn_lanes && res && res.trip) {
       res = JSON.parse(JSON.stringify(res));

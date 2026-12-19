@@ -194,12 +194,13 @@ function nearestOnLine(coords, p, from = 0, to = coords.length - 1, cum = null) 
 function coverage(a, b, tol = 30, step = 20) {
   const ca = cumDist(a), total = ca[ca.length - 1];
   if (total <= 0 || b.length < 2) return { share: 0, gaps: total > 0 ? [[0, total]] : [] };
+  const cb = cumDist(b);       // 한 번만(점마다 다시 재면 긴 길에서 몇 초 걸린다)
   let k = 0, inside = 0, n = 0, gapStart = -1;
   const gaps = [];
   for (let d = 0; d <= total + 1e-6; d += step) {
     const p = pointAt(a, ca, Math.min(d, total)).p;
-    let r = nearestOnLine(b, p, Math.max(0, k - 30), Math.min(b.length - 1, k + 400));
-    if (r.d > tol) { const r2 = nearestOnLine(b, p); if (r2.d < r.d) r = r2; }
+    let r = nearestOnLine(b, p, Math.max(0, k - 30), Math.min(b.length - 1, k + 400), cb);
+    if (r.d > tol) { const r2 = nearestOnLine(b, p, 0, b.length - 1, cb); if (r2.d < r.d) r = r2; }
     n++;
     if (r.d <= tol) {
       inside++;
