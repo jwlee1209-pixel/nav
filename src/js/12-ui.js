@@ -33,6 +33,7 @@ const IC = {
   chevdown: '<path d="m6 9.5 6 6 6-6"/>',
   cup: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3.5c-.8 1 .8 2 0 3M12.5 3.5c-.8 1 .8 2 0 3"/>',
   zz: '<path d="M4 9.5h6l-6 7h6"/><path d="M13.5 4.5h6l-6 7h6"/>',
+  bike: '<circle cx="5.5" cy="16" r="3.6"/><circle cx="18.5" cy="16" r="3.6"/><path d="M5.5 16 9 9.2h6.2l3.3 6.8M9 9.2l3.4 6.8 2.8-6.8M12.4 16H5.5M15.2 9.2l-1-3h2.8M7.2 6.4h3M9 9.2l-.6-2.8"/>',
   bus: '<rect x="5" y="3.5" width="14" height="14.5" rx="3"/><path d="M5 11.5h14M8.5 21v-3M15.5 21v-3M9 6.5h6"/><circle cx="8.6" cy="14.8" r=".9"/><circle cx="15.4" cy="14.8" r=".9"/>',
   subway: '<rect x="6" y="3" width="12" height="14" rx="3.5"/><path d="M6 10.5h12M9.2 21l1.6-4M14.8 21l-1.6-4"/><circle cx="9.5" cy="13.7" r=".9"/><circle cx="14.5" cy="13.7" r=".9"/>',
   next: '<path d="M6 5.5 13 12l-7 6.5M13 5.5l7 6.5-7 6.5"/>',
@@ -483,6 +484,7 @@ function placeSheet() {
   if (!pk) {
     out.push(h('div', { class: 'place__more' },
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnTaxi', onclick: () => startTrip(p, { mode: 'taxi' }) }, h('span', { svg: ic('taxi', 16) }), '택시'),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnBike', onclick: () => startTrip(p, { mode: 'bike' }) }, h('span', { svg: ic('bike', 16) }), '자전거'),
       saved ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnEditSaved', onclick: () => editSaved(p) }, h('span', { svg: ic('edit', 16) }), '이름·메모') : null,
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: () => setMyPlace('home', p) }, h('span', { svg: ic('home', 16) }), '집으로 등록'),
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: () => setMyPlace('work', p) }, h('span', { svg: ic('work', 16) }), '회사로 등록')));
@@ -512,18 +514,18 @@ function refreshPts() {
 // ── 경로 미리보기 ──
 function startTrip(dest, opt = {}) {
   if (S.nav) return;
-  const mode = ['car', 'walk', 'transit', 'taxi'].includes(opt.mode) ? opt.mode : ['walk', 'transit', 'taxi'].includes(store.settings.mode) ? store.settings.mode : 'car';
+  const mode = ['car', 'walk', 'bike', 'transit', 'taxi'].includes(opt.mode) ? opt.mode : ['walk', 'bike', 'transit', 'taxi'].includes(store.settings.mode) ? store.settings.mode : 'car';
   S.trip = { origin: opt.origin || null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: modePref(mode), routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
   S.pick = null; S.results = null;
   go('preview');
   computeRoutes();
 }
-// 이동 방법을 바꿀 때의 경로 옵션: 차량은 설정의 기본 옵션, 도보·택시는 추천, 대중교통은 추천(ODsay 순서)
-const modePref = m => (m === 'walk' || m === 'taxi' ? 'fast' : m === 'transit' ? 'rec' : store.settings.pref);
-// 경유지를 쓰지 않는 이동 방법(대중교통·택시 — 출발지 → 도착지로만)
-const noStops = t => t.mode === 'transit' || t.mode === 'taxi';
+// 이동 방법을 바꿀 때의 경로 옵션: 차량은 설정의 기본 옵션, 도보·자전거·택시는 추천, 대중교통은 추천(ODsay 순서)
+const modePref = m => (m === 'walk' || m === 'bike' || m === 'taxi' ? 'fast' : m === 'transit' ? 'rec' : store.settings.pref);
+// 경유지를 쓰지 않는 이동 방법(대중교통·택시·대여소 자전거 — 출발지 → 도착지로만)
+const noStops = t => t.mode === 'transit' || t.mode === 'taxi' || isDock(t);
 // 아직 경로(대중교통이면 찾은 결과·지도 앱으로 넘기는 칸)가 없는가 — 위치가 들어오면 그때 찾는다
-const tripEmpty = t => (t.mode === 'transit' ? !(t.tr && (t.tr.done || t.tr.loading)) : !t.routes.length && !t.loading);
+const tripEmpty = t => (t.mode === 'transit' ? !(t.tr && (t.tr.done || t.tr.loading)) : !t.routes.length && !t.loading && !(t.mode === 'bike' && t.bk && t.bk.stop));
 function cancelTrip() {
   if (S.routeCtl) S.routeCtl.abort();
   S.trip = null;
@@ -563,25 +565,25 @@ function renderPlan() {
     requestAnimationFrame(measure);
     return;
   }
+  const swap = () => h('button', { class: 'icon-btn', type: 'button', 'aria-label': '출발지와 도착지 바꾸기', svg: ic('swap', 22), onclick: swapTrip });
   const row = (cls, dot, label, value, onClick, extra) => h('div', { class: 'plan__row' },
     h('span', { class: 'plan__dot ' + cls }, dot),
     h('button', { class: 'plan__field', type: 'button', onclick: onClick }, h('small', { text: label }), value),
     extra || null);
-  // 이동 방법(차량·도보)은 제목 줄에 작게 — 화면을 한 줄 더 차지하지 않도록
+  // 이동 방법 다섯 가지는 제목 줄에 작게 — 화면을 한 줄 더 차지하지 않도록(자리를 내려고 ‘바꾸기’는 도착 줄로, v6.3)
   const modes = h('div', { class: 'modes', role: 'group', 'aria-label': '이동 방법' },
-    ...[['car', 'car', '차량'], ['walk', 'walk', '도보'], ['transit', 'bus', '대중교통'], ['taxi', 'taxi', '택시']].map(([k, icon, label]) => h('button', { type: 'button', id: 'mode-' + k, 'aria-pressed': (t.mode || 'car') === k ? 'true' : 'false',
+    ...[['car', 'car', '차량'], ['walk', 'walk', '도보'], ['bike', 'bike', '자전거'], ['transit', 'bus', '대중교통'], ['taxi', 'taxi', '택시']].map(([k, icon, label]) => h('button', { type: 'button', id: 'mode-' + k, 'aria-pressed': (t.mode || 'car') === k ? 'true' : 'false',
       onclick: () => { if ((t.mode || 'car') === k) return; t.mode = k; t.pref = modePref(k); renderPlan(); computeRoutes(); } }, h('span', { svg: ic(icon, 16) }), label)));
   const rows = [
     h('div', { class: 'plan__row' },
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': '뒤로', svg: ic('back', 22), onclick: cancelTrip }),
       h('div', { class: 'plan__title', style: 'flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', text: '경로 설정' }),
-      modes,
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': '출발지와 도착지 바꾸기', svg: ic('swap', 22), onclick: swapTrip })),
+      modes),
     row('', h('i'), '출발', t.origin ? t.origin.name : '현재 위치', () => beginPick('origin'),
       t.origin ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': '출발지를 현재 위치로', svg: ic('locate', 20), onclick: () => { t.origin = null; renderPlan(); computeRoutes(); } }) : null),
     ...(noStops(t) ? [] : t.stops).map((s, i) => row('', h('b', { text: String(i + 1) }), '경유', s.name, () => openPlace(s),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': '경유지 빼기', svg: ic('close', 20), onclick: () => { t.stops.splice(i, 1); renderPlan(); computeRoutes(); } }))),
-    row('plan__dot--dest', h('i'), '도착', t.dest.label || t.dest.name, () => beginPick('dest')),
+    row('plan__dot--dest', h('i'), '도착', t.dest.label || t.dest.name, () => beginPick('dest'), t.follow ? null : swap()),
   ];
   if (t.follow) {
     // 기록한 길로: 이동 방법·경유지·경로 옵션 대신 ‘기록한 길’ 줄과 보통 길로 바꾸는 단추(즐겨찾는 경로면 그렇게 부른다)
@@ -619,6 +621,7 @@ function setPlanFold(v) {
 }
 function fitTrip(t) {
   S.mapMoved = false;
+  if (isDock(t) && t.bk.legs) { MV.fit(t.bk.legs.flatMap(l => l.route.coords.filter((_, i) => i % 10 === 0).concat([l.route.coords[l.route.coords.length - 1]]))); return; }
   if (t.mode === 'transit') { const it = t.tr && t.tr.list[t.tr.sel]; if (it) MV.fit(it.coords.concat([[t.dest.lon, t.dest.lat]])); return; }
   MV.fit(t.routes.flatMap(r => [r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]));
 }
@@ -687,6 +690,8 @@ async function computeRoutes() {
   t.passBusy = false;
   if (t.mode === 'transit') { computeTransit(t); return; }
   t.tr = null;
+  if (t.mode === 'bike') { await computeBike(t); return; }
+  t.bk = null;
   const pts = tripPoints();
   passMarks(t);
   if (!pts) {
@@ -819,7 +824,7 @@ async function favRoutes(t, pts, heading, ctl) {
 
 // 후보(t.pool)를 다시 정리해 목록(t.routes)으로. 손으로 고른 경로는 순서가 바뀌어도 그대로 고른 채로
 function applyRank(t) {
-  const walk = t.mode === 'walk';
+  const walk = t.mode === 'walk' || t.mode === 'bike';
   const cur = t.routes && t.routes[t.sel];
   const keepId = t.userSel && cur ? cur.id : null;
   const ranked = rankRoutes(t.pool, { pref: t.pref, easyPrefer: !walk && store.settings.easyPrefer, easyMin: store.settings.easyMin, pri: !!t.priOn });
@@ -837,7 +842,7 @@ function applyRank(t) {
 // 실시간 교통을 받은 뒤(v5.0, RT.trip)나 ‘도착 시간에 반영’을 바꾼 뒤: 시간을 다시 계산하고, 달라졌으면 목록을 다시 정리해
 // (가장 빠른 길·추천이 바뀔 수 있다 — 손으로 고른 경로는 그대로 고른 채로) 다시 그린다. 달라진 게 없으면 그대로 둔다
 function trafficUpdated(t, force = false) {
-  if (S.trip !== t || S.nav || !t.routes.length || t.mode === 'transit') return;
+  if (S.trip !== t || S.nav || !t.routes.length || t.mode === 'transit' || t.mode === 'bike') return;
   const snap = () => ({ sel: t.sel, rs: t.routes.map(r => [r.id, r.p ? r.p.dur : 0, (r.tags || []).join()]) });
   const before = snap();
   if (t.follow || !t.pool || !t.pool.length) t.routes.forEach(r => { r.p = personalize(r); });
@@ -856,6 +861,7 @@ function trafficUpdated(t, force = false) {
   else drawRoutes(t);
 }
 function drawRoutes(t) {
+  if (t.mode === 'bike') { drawBike(t); return; }
   MV.setRoutes(t.routes, t.sel);
   RT.preview(t);              // 고른 차량 경로를 교통 색으로(v4.9), 후보 경로들의 교통을 받아 도착 시간에(v5.0)
   const plain = t.mode === 'walk' || t.mode === 'taxi';      // 도보·택시: 단속 카메라·휴게소 표시 없음
@@ -1072,6 +1078,7 @@ function previewSheet() {
   if (!t) return [];
   if (t.mode === 'transit') return transitSheet(t);
   if (t.mode === 'taxi') return taxiSheet(t);
+  if (t.mode === 'bike') return bikeSheet(t);
   const out = [];
   const walk = t.mode === 'walk';
   const findWord = () => (walk ? `도보 ${t.pref === 'fast' ? '' : prefLabel('walk', t.pref) + ' '}경로` : `${prefLabel('car', t.pref)} 경로`);

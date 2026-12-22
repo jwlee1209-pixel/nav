@@ -2,24 +2,25 @@
 // FOSSGIS 가 운영하는 공개 서버(초당 1회 이하, 가벼운 개인 사용)
 const ROUTE_ENGINES = {
   valhalla: { label: 'Valhalla', base: 'https://valhalla1.openstreetmap.de/route', trace: 'https://valhalla1.openstreetmap.de/trace_attributes' },
-  osrm: { label: 'OSRM', base: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/', foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/' },
+  osrm: { label: 'OSRM', base: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/', foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/', bike: 'https://routing.openstreetmap.de/routed-bike/route/v1/driving/' },
 };
 const PREF_KO = { fast: '추천', short: '최단거리', free: '무료도로', nohwy: '고속도로 회피' };
 const WALK_PREF_KO = { fast: '추천', short: '최단거리', nostairs: '계단 피하기' };
-const MODE_KO = { car: '차량', walk: '도보', transit: '대중교통', taxi: '택시' };
-const prefsOf = mode => (mode === 'walk' ? WALK_PREF_KO : mode === 'transit' ? TRANSIT_PREF_KO : PREF_KO);
+const BIKE_PREF_KO = { fast: '추천', path: '자전거길 위주', flat: '언덕 피하기', short: '최단거리' };      // 자전거(v6.3)
+const MODE_KO = { car: '차량', walk: '도보', bike: '자전거', transit: '대중교통', taxi: '택시' };
+const prefsOf = mode => (mode === 'walk' ? WALK_PREF_KO : mode === 'bike' ? BIKE_PREF_KO : mode === 'transit' ? TRANSIT_PREF_KO : PREF_KO);
 const prefLabel = (mode, pref) => prefsOf(mode)[pref] || '추천';
 const WALK_KMH = 4.5;            // 걷는 속도(신호 대기 포함 도심 평균에 가깝게)
 const routePace = pacer(1100);
 
 const VOICE_KINDS = new Set(['turn', 'uturn', 'ramp', 'exit', 'fork', 'merge', 'roundabout', 'ferry', 'waypoint', 'arrive', 'steps', 'elevator', 'escalator', 'building']);
 
-// mode: car 차량 · walk 도보
+// mode: car 차량 · walk 도보 · bike 자전거(v6.3)
 // exclude: 빼고 찾을 길 위의 점 [{lon, lat}] — 안내 중 가지 않은 길(v5.4). Valhalla 만(OSRM 은 무시)
 async function findRoutes(points, { pref = 'fast', heading = null, engine = 'auto', signal, noFallback = false, costing = null, mode = 'car', exclude = null } = {}) {
   let order = engine === 'osrm' ? ['osrm', 'valhalla'] : ['valhalla', 'osrm'];
   if (noFallback) order = order.slice(0, 1);
-  if (mode === 'walk') heading = null;      // 걷는 사람은 바로 돌아설 수 있다
+  if (mode === 'walk' || mode === 'bike') heading = null;      // 걷는 사람·자전거는 바로 돌아설 수 있다
   const errs = [];
   for (const eng of order) {
     try {
@@ -44,6 +45,7 @@ async function findRoutes(points, { pref = 'fast', heading = null, engine = 'aut
 // ── Valhalla ──
 async function viaValhalla(points, pref, heading, signal, costing = null, mode = 'car', exclude = null) {
   if (mode === 'walk') return viaValhallaWalk(points, pref, signal, costing);
+  if (mode === 'bike') return viaValhallaBike(points, pref, signal, costing);
   const auto = {};
   if (pref === 'short') auto.shortest = true;
   if (pref === 'free') auto.use_tolls = 0;
@@ -94,6 +96,22 @@ async function viaValhallaWalk(points, pref, signal, costing = null) {
   const req = { locations, costing: 'pedestrian', costing_options: { pedestrian: ped }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', alternates: points.length === 2 ? 2 : 0 };
   const url = ROUTE_ENGINES.valhalla.base + '?json=' + encodeURIComponent(JSON.stringify(req));
   const data = await routePace(() => fetchJSON(url, { timeout: 15000, signal }));
+  const trips = [data.trip, ...(data.alternates || []).map(a => a && a.trip)].filter(Boolean);
+  const routes = trips.map((t, k) => normValhalla(t, k)).filter(Boolean);
+  if (pref === 'short') routes.sort((a, b) => a.distance - b.distance);
+  return { engine: 'valhalla', routes };
+}
+
+// 자전거(v6.3): bicycle 비용 모델. costing 은 자전거 종류마다의 빠르기·언덕(bikeCosting), 고른 경로 옵션이 그보다 먼저
+//  · 추천: 차도를 조금 꺼림 · 자전거길 위주: 차도를 크게 꺼림(없으면 차도로) · 언덕 피하기 · 최단거리
+async function viaValhallaBike(points, pref, signal, costing = null) {
+  const bike = { bicycle_type: 'City', use_roads: 0.4, ...(costing || {}) };
+  if (pref === 'path') bike.use_roads = 0;
+  if (pref === 'flat') bike.use_hills = 0;
+  if (pref === 'short') bike.shortest = true;
+  const locations = points.map(p => ({ lat: +(+p.lat).toFixed(6), lon: +(+p.lon).toFixed(6), type: 'break' }));
+  const req = { locations, costing: 'bicycle', costing_options: { bicycle: bike }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', alternates: points.length === 2 ? 2 : 0 };
+  const data = await routePace(() => fetchJSON(ROUTE_ENGINES.valhalla.base + '?json=' + encodeURIComponent(JSON.stringify(req)), { timeout: 15000, signal }));
   const trips = [data.trip, ...(data.alternates || []).map(a => a && a.trip)].filter(Boolean);
   const routes = trips.map((t, k) => normValhalla(t, k)).filter(Boolean);
   if (pref === 'short') routes.sort((a, b) => a.distance - b.distance);
@@ -805,11 +823,12 @@ async function viaOsrm(points, pref, heading, signal, mode = 'car') {
   const coordStr = points.map(p => `${(+p.lon).toFixed(6)},${(+p.lat).toFixed(6)}`).join(';');
   const q = ['overview=false', 'steps=true', 'geometries=geojson', 'alternatives=' + (points.length === 2 ? '2' : 'false')];
   if (heading != null) q.push('bearings=' + [`${Math.round(heading) % 360},50`].concat(points.slice(1).map(() => '')).join(';'));
-  const walk = mode === 'walk';
-  const exclude = walk ? '' : pref === 'free' ? 'toll' : pref === 'nohwy' ? 'motorway' : '';
-  const base = walk ? ROUTE_ENGINES.osrm.foot : ROUTE_ENGINES.osrm.base;
+  const walk = mode === 'walk', bike = mode === 'bike';
+  const exclude = walk || bike ? '' : pref === 'free' ? 'toll' : pref === 'nohwy' ? 'motorway' : '';
+  const base = walk ? ROUTE_ENGINES.osrm.foot : bike ? ROUTE_ENGINES.osrm.bike : ROUTE_ENGINES.osrm.base;
   const url = ex => base + coordStr + '?' + q.concat(ex ? ['exclude=' + ex] : []).join('&');
-  let data, warn = walk && pref === 'nostairs' ? 'OSRM 서버는 ‘계단 피하기’를 지원하지 않아 기본 도보 경로를 보여 줍니다.' : '';
+  let data, warn = walk && pref === 'nostairs' ? 'OSRM 서버는 ‘계단 피하기’를 지원하지 않아 기본 도보 경로를 보여 줍니다.'
+    : bike && (pref === 'path' || pref === 'flat') ? `OSRM 서버는 ‘${BIKE_PREF_KO[pref]}’를 지원하지 않아 기본 자전거 경로를 보여 줍니다.` : '';
   try {
     data = await routePace(() => fetchJSON(url(exclude), { timeout: 15000, signal }));
   } catch (e) {

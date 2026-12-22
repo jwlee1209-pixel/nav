@@ -30,6 +30,7 @@ const PAL = {
     trWalk: '#4A5568', trCase: '#FFFFFF', trText: '#141A22',
     subCase: '#FFFFFF', subSt: '#FFFFFF', subX: '#1E2530', subText: '#141A22', subNear: '#2A62F4',
     trafficOp: 0.92, rtGrn: '#22A447', rtYel: '#F2B300', rtRed: '#E03636',
+    dock: '#14804A', dockOff: '#8A94A3', dockText: '#0E6B3C',
   },
   night: {
     bg: '#0F151C', resid: '#121921', park: '#12231B', wood: '#10201A', grass: '#131F1A', sand: '#1B1A16',
@@ -45,6 +46,7 @@ const PAL = {
     trWalk: '#B8C4D2', trCase: '#0A0F14', trText: '#E4EAF0',
     subCase: '#0A0F14', subSt: '#E9EEF3', subX: '#0A0F14', subText: '#E4EAF0', subNear: '#4D8BFF',
     trafficOp: 0.82, rtGrn: '#36C15C', rtYel: '#FFC433', rtRed: '#FF5A5A',
+    dock: '#1E8F57', dockOff: '#5B6675', dockText: '#5FD79B',
   },
 };
 
@@ -206,6 +208,12 @@ function mapLayers(P) {
     { id: 'pts-dot', type: 'circle', source: 'pts', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 15, 7], 'circle-color': ['match', ['get', 'kind'], 'home', P.ptHome, 'work', P.ptWork, P.ptFav], 'circle-stroke-color': P.ptHalo, 'circle-stroke-width': 2 } },
     { id: 'pts-label', type: 'symbol', source: 'pts', minzoom: 11, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 8 },
       paint: { 'text-color': ['match', ['get', 'kind'], 'home', P.ptHome, 'work', P.ptWork, P.ptFav], 'text-halo-color': P.ptHalo, 'text-halo-width': 1.8 } },
+    // 자전거 대여소(v6.3): 남은 자전거 수(모르면 빈 점), 반납하는 쪽은 P. 빌릴 곳·반납할 곳은 크게, 자전거가 없는 곳은 회색
+    { id: 'dock-dot', type: 'circle', source: 'docks', layout: { 'circle-sort-key': ['get', 'z'] },
+      paint: { 'circle-radius': ['case', ['get', 'pick'], 14, 10], 'circle-color': ['case', ['get', 'off'], P.dockOff, P.dock], 'circle-stroke-color': P.ptHalo, 'circle-stroke-width': ['case', ['get', 'pick'], 3, 2] } },
+    { id: 'dock-n', type: 'symbol', source: 'docks', layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': ['case', ['get', 'pick'], 14.5, 11.5], 'symbol-sort-key': ['get', 'z'], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#FFFFFF' } },
+    { id: 'dock-label', type: 'symbol', source: 'docks', filter: ['==', ['get', 'pick'], true], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-allow-overlap': true, 'text-max-width': 12 },
+      paint: { 'text-color': P.dockText, 'text-halo-color': P.halo, 'text-halo-width': 2 } },
     // 검색 결과 번호
     { id: 'hits-dot', type: 'circle', source: 'hits', paint: { 'circle-radius': 11, 'circle-color': P.route, 'circle-stroke-color': P.ptHalo, 'circle-stroke-width': 2.5 } },
     { id: 'hits-num', type: 'symbol', source: 'hits', layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#FFFFFF' } },
@@ -246,6 +254,7 @@ function buildStyle(theme) {
       tlines: { type: 'geojson', data: empty },
       subway: { type: 'geojson', data: empty },
       subnear: { type: 'geojson', data: empty },
+      docks: { type: 'geojson', data: empty },
       traffic: { type: 'raster', tiles: trafficTiles(trafficB = trafficBucket()), tileSize: 256, minzoom: 7, maxzoom: 15, attribution: TRAFFIC_ATTR },
       'traffic-hi': { type: 'raster', tiles: trafficTiles(trafficB, true), tileSize: 512, minzoom: 15, maxzoom: 19, attribution: TRAFFIC_ATTR },
       rtraffic: { type: 'geojson', data: empty },

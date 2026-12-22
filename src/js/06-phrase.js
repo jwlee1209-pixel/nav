@@ -198,7 +198,7 @@ function sayStep0(s, dist, { soon = false, target = true } = {}) {
     case 'waypoint':
       return soon ? '잠시 후 경유지입니다' : `${dw} 앞에 경유지가 있습니다`;
     case 'arrive':
-      return soon ? `잠시 후 목적지입니다${s.side ? '. 목적지는 ' + SIDE_KO[s.side] + '에 있습니다' : ''}` : `${dw} 앞에 목적지가 있습니다`;
+      return soon ? `잠시 후 ${s.what || '목적지'}입니다${s.side ? `. ${josa(s.what || '목적지', '은/는')} ` + SIDE_KO[s.side] + '에 있습니다' : ''}` : `${dw} 앞에 ${josa(s.what || '목적지', '이/가')} 있습니다`;   // what: 대여소(v6.3)
     default:
       return `${lead}직진입니다`;
   }
@@ -221,7 +221,7 @@ function showStep(s) {
     case 'escalator': return { title: '에스컬레이터', sub };
     case 'building': return { title: s.mod === 'exit' ? '건물 밖으로' : '건물 안으로', sub };
     case 'waypoint': return { title: '경유지', sub: '' };
-    case 'arrive': return { title: '목적지', sub: s.side ? SIDE_KO[s.side] + '에 있음' : '' };
+    case 'arrive': return { title: s.what || '목적지', sub: s.side ? SIDE_KO[s.side] + '에 있음' : '' };
     default: return { title: '직진', sub };
   }
 }

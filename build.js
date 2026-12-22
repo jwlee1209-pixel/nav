@@ -9,6 +9,12 @@ const rd = p => fs.readFileSync(path.join(__dirname, p), 'utf8');
 
 const jsDir = path.join(__dirname, 'src/js');
 const files = fs.readdirSync(jsDir).filter(f => f.endsWith('.js')).sort();
+// 모두 한 함수 안에 이어 붙이므로, 다른 파일에 같은 이름의 함수가 있으면 말없이 덮어쓴다(v6.3 에서 겪음) → 여기서 멈춘다
+const names = new Map();
+for (const f of files) for (const [, k] of fs.readFileSync(path.join(jsDir, f), 'utf8').matchAll(/^(?:async\s+)?(?:function\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)/gm)) {
+  if (names.has(k)) throw new Error(`이름이 겹칩니다: ${k} (${names.get(k)}, ${f})`);
+  names.set(k, f);
+}
 const app = `(function () {\n'use strict';\nconst APP_VERSION = '${VER}';\n` +
   files.map(f => `// ===== ${f} =====\n` + fs.readFileSync(path.join(jsDir, f), 'utf8')).join('\n') + '\n})();';
 

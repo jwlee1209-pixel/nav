@@ -414,7 +414,7 @@ const RT = {
   route: null, mode: '', from: 0, to: 0, seq: 0, busy: false, pieces: [], navD: 0, drawnD: -1, drawT: 0, tlT: 0, stat: null, tripT: null, down: -1,
   shownEmpty: true, paintedTT: null, paintedOn: null,
   // 차량 경로에만(걷기·대중교통은 칠하지 않음)
-  carMode: m => m !== 'walk' && m !== 'transit',
+  carMode: m => m !== 'walk' && m !== 'bike' && m !== 'transit',
   // 받아야 하는가: 지도 색과 도착 시간 반영 가운데 하나라도 켜져 있으면
   need() { return Traffic.wanted() || !!store.settings.trafficEta; },
   // 경로 화면에서 시간을 견줄 경로: 후보 모두(t.pool — 목록에 없는 것도 다시 정리하면 들어올 수 있다), 기록한 길 따라가기는 목록

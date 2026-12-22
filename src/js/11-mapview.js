@@ -5,7 +5,7 @@ const MV = {
   veh: null, vehEl: null, vehPos: null, vehHdg: 0,
   follow: false, guideCam: false, headingUp: true, tilt: true,
   anim: null, zoomNow: 16.5, pad: { top: 0, bottom: 0, left: 0, right: 0 },
-  onLongPress: null, onUserMove: null, onRouteClick: null, onPtClick: null, onPassClick: null, onLines: null,
+  onLongPress: null, onUserMove: null, onRouteClick: null, onPtClick: null, onPassClick: null, onLines: null, onDockClick: null,
 
   init(el, theme, view) {
     this.theme = theme;
@@ -40,6 +40,11 @@ const MV = {
         return;
       }
       const subL = this.subOn ? ['sub-st', 'sub-name', 'subnear-ring', 'subnear-name', 'subnear-label'] : [];
+      // 자전거 대여소(v6.3): 작은 점이라 손가락 둘레(12px)까지
+      if (this.docksOn && this.onDockClick) {
+        const g = map.queryRenderedFeatures([[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]], { layers: ['dock-dot'] });
+        if (g.length) { this.onDockClick(+g[0].properties.i); return; }
+      }
       const f = map.queryRenderedFeatures(e.point, { layers: ['hits-dot', 'alt', 'alt-case', 'pts-dot', 'pts-label', ...subL].filter(l => map.getLayer(l)) });
       if (!f.length) {
         // 지하철 노선도: 역 동그라미는 작아 손가락 둘레(14px)까지 역으로, 그 밖의 빈 곳은 그곳을 기준점으로(onSubTap)
@@ -158,7 +163,7 @@ const MV = {
   setRemaining(coords) {
     this.setData('routes', { type: 'FeatureCollection', features: coords && coords.length > 1 ? [{ type: 'Feature', properties: { idx: 0, sel: true }, geometry: { type: 'LineString', coordinates: coords } }] : [] });
   },
-  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); this.setLink(null); RT.clear(); },
+  clearRoutes() { this.setData('routes', { type: 'FeatureCollection', features: [] }); this.setTurn(null); this.setCams(null); this.setFacRoute(null); this.setTransit(null); this.setLink(null); this.setDocks(null); RT.clear(); },
   // 도보 안내(v5.2): 경로 밖에 있을 때 내 위치 → 경로 위 가장 가까운 곳 점선. seg = [[경도, 위도], [경도, 위도]] 또는 null
   setLink(seg) {
     const on = !!(seg && hav(seg[0], seg[1]) > 3);
@@ -223,6 +228,18 @@ const MV = {
       });
     }
     this.setData('transit', { type: 'FeatureCollection', features: feats });
+  },
+
+  // 자전거(v6.3): 대여소까지·대여소에서 걷는 길(점선, 좌표 그대로). lines [[[경도, 위도], …], …]
+  setWalkLines(lines) {
+    this.setData('transit', { type: 'FeatureCollection', features: (lines || []).filter(c => c && c.length > 1).map(c => ({ type: 'Feature', properties: { k: 'walk', c: '' }, geometry: { type: 'LineString', coordinates: c } })) });
+  },
+  // 자전거 대여소: list [{ lat, lon, n 남은 자전거(모르면 null), side 'a' 빌리는 쪽·'b' 반납하는 쪽, pick 고른 곳, label }] — 누르면 onDockClick(차례)
+  setDocks(list) {
+    this.docksOn = !!(list && list.length);
+    this.setData('docks', { type: 'FeatureCollection', features: (list || []).map((x, i) => ({ type: 'Feature',
+      properties: { i, n: x.side === 'b' ? 'P' : x.n == null ? '' : String(x.n), off: x.side === 'a' && x.n === 0, pick: !!x.pick, label: x.label || '', z: x.pick ? 2 : x.side === 'a' ? 1 : 0 },
+      geometry: { type: 'Point', coordinates: [x.lon, x.lat] } })) });
   },
 
   // 다음 회전 지점의 흰 화살표

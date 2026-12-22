@@ -22,7 +22,9 @@ class Guide {
   constructor(route, o) {
     this.r = route;
     this.o = o;                       // {speak(text,{urgent}), event(name,data), settings(), corr, destName, rerouted, mode}
-    this.W = o.mode === 'walk' || route.mode === 'walk';   // 도보: 느린 속도에 맞춘 거리·판정
+    // 자전거(v6.3, B)도 도보(W)처럼: 나란한 길로 가도 멀어지지 않으면 그대로 안내, 벗어나면 그 자리에서 새로. 거리만 자전거 빠르기에 맞춘다
+    this.B = o.mode === 'bike' || route.mode === 'bike';
+    this.W = this.B || o.mode === 'walk' || route.mode === 'walk';   // 도보: 느린 속도에 맞춘 거리·판정
     this.total = route.cum[route.cum.length - 1];
     this.d = 0;
     this.matched = false;
@@ -41,6 +43,7 @@ class Guide {
     this.started = false;
     // 도보(v5.2): 경로 밖 지켜보기(wo), 가장 멀리 간 곳(dMax — 거꾸로 걷는지), 경로까지 떨어진 거리를 말했는지, 돌아서라는 말
     this.wo = null; this.dMax = 0; this.saidGap = false; this.turnHint = false;
+    this.hold = false;       // 대여소 자전거(v6.3): 대여소에서 자전거를 빌리거나 반납하는 동안에는 다음 회전을 말하지 않는다(13f-bike 가 켜고 끈다)
   }
 
   say(text, opt = {}) { this.o.speak && this.o.speak(text, opt); }
@@ -50,12 +53,14 @@ class Guide {
     if (this.started) return;
     this.started = true;
     if (this.o.quiet) return;   // 도보: 앞 경로와 같은 곳에서 시작하는 경로로 거듭 다시 찾았을 때는 말없이
+    if (this.o.introSay) { this.say(this.o.introSay); return; }   // 대여소 자전거(v6.3): 구간마다 할 말이 따로 있다
     // 다시 찾은 경로: 원래 경로·기록한 길로 되돌아가는 길이면 그 말(rerouted 가 글), 아니면 ‘새 경로’
     if (this.o.rerouted) { this.say(typeof this.o.rerouted === 'string' ? this.o.rerouted : '새 경로로 안내합니다'); return; }
     const corr = this.o.corr || 1;
     const dn = this.o.destName ? `${this.o.destName}까지 ` : '';
     const dur = fmtDur(this.o.totalDur || this.r.duration * corr);
-    if (this.W) this.say(`${dn}도보 안내를 시작합니다. ${distWords(this.total)}, 걸어서 약 ${dur} 걸립니다`);
+    if (this.B) this.say(`${dn}자전거 안내를 시작합니다. ${distWords(this.total)}, 자전거로 약 ${dur} 걸립니다`);
+    else if (this.W) this.say(`${dn}도보 안내를 시작합니다. ${distWords(this.total)}, 걸어서 약 ${dur} 걸립니다`);
     else this.say(`${dn}경로 안내를 시작합니다. ${distWords(this.total)}, 약 ${dur} 걸립니다`);
   }
 
@@ -311,7 +316,7 @@ class Guide {
 
   // 도보: 경로를 거꾸로 걷는 중 — 가장 멀리 간 곳보다 40m 넘게 뒤로 왔고, 걷는 방향이 그곳 경로 방향과 반대(120° 넘게)
   wrongWay(m, hd, v) {
-    if (hd == null || v < 0.5 || this.dMax - m.along <= 40) return false;
+    if (hd == null || v < 0.5 || this.dMax - m.along <= (this.B ? 60 : 40)) return false;
     const c = this.r.coords;
     return Math.abs(angDiff(brg(c[m.i], c[m.i + 1]), hd)) > 120;
   }
@@ -329,7 +334,7 @@ class Guide {
     while (o.hist.length > 2 && now - o.hist[1][0] >= 8000) o.hist.shift();
     const far = Math.max(clamp(acc + 45, 60, 90), o.gap + 25);
     const tr = distTrend(o.hist);
-    return rev || m.dist > far || m.dist > o.min + Math.max(15, acc) || (tr != null && tr > 0.6);
+    return rev || m.dist > far || m.dist > o.min + Math.max(this.B ? 30 : 15, acc) || (tr != null && tr > (this.B ? 2.2 : 0.6));   // 자전거: 33° 넘게 갈라질 때(초속 4m)
   }
 
   // 위치를 정한 뒤 공통: 다음 안내·남은 시간·경유지·도착·음성
@@ -403,11 +408,11 @@ class Guide {
     // 도착(도보로 경로 곁을 걸어 왔으면 목적지 20m 안에서 — 경로 끝 옆을 지난 것만으로는 아니다)
     const endD = on || near ? hav(p, this.r.coords[this.r.coords.length - 1]) : Infinity;
     // 차량으로 기록한 길로 이은 곳 곁(v6.2)이면 끝에서 40m 안, 또는 끝 곁(100m)에 멈췄을 때 — 옆 줄에 세워도 도착으로
-    const reached = W ? ((rem < 12 && !near) || endD < (near ? 20 : 15)) : near ? endD < 40 || (endD < 100 && rem < 120 && this.speed < 1) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
+    const reached = this.B ? ((rem < 15 && !near) || endD < 25) : W ? ((rem < 12 && !near) || endD < (near ? 20 : 15)) : near ? endD < 40 || (endD < 100 && rem < 120 && this.speed < 1) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
     if (!this.arrived && (this.matched || near) && reached && !est) {   // 추정 위치로는 도착하지 않는다
       this.arrived = true;
       const last = steps[steps.length - 1];
-      this.say(`목적지에 도착했습니다.${last && last.side ? ' 목적지는 ' + SIDE_KO[last.side] + '에 있습니다.' : ''} 안내를 종료합니다`, { urgent: true });
+      this.say(this.o.arriveSay || `목적지에 도착했습니다.${last && last.side ? ' 목적지는 ' + SIDE_KO[last.side] + '에 있습니다.' : ''} 안내를 종료합니다`, { urgent: true });
       this.ev('arrive');
     }
 
@@ -416,7 +421,7 @@ class Guide {
     const margin = est && this.coast ? Math.min(250, (this.d - this.coast.d0) * 0.25) : 0;
     // 추정 중에는 붙잡아 둔 회전(첫 회전)까지만 안내한다
     const inCap = !est || !this.coast || next.at <= this.coast.cap + 1.5;
-    if ((on || est || near) && inCap && !this.arrived && !this.rerouting) this.announce(nv, next, nextDist, ai, after, afterGap, hw, cur, margin);
+    if ((on || est || near) && inCap && !this.arrived && !this.rerouting && !this.hold) this.announce(nv, next, nextDist, ai, after, afterGap, hw, cur, margin);
 
     this.shownP = shown;
     return {
@@ -433,11 +438,12 @@ class Guide {
     const set = this.done.get(i) || new Set();
     this.done.set(i, set);
     const W = this.W;
-    const v = Math.max(this.speed, W ? 1.2 : 3);
+    const B = this.B;
+    const v = Math.max(this.speed, B ? 2.5 : W ? 1.2 : 3);
     const kmh = v * 3.6;
     const cfg = (this.o.settings && this.o.settings()) || {};
     const verb = cfg.verbosity || 'normal';
-    const soonD = W ? 22 : clamp(v * 7, 45, 180);
+    const soonD = B ? clamp(v * 6, 22, 50) : W ? 22 : clamp(v * 7, 45, 180);
     // 차선 안내(v5.3): 차로 자료가 있으면 안내마다(‘잠시 후’에는 앞서 말하지 않았을 때만), 고속도로 출구·갈림길의 쪽 안내는 한 번
     const lanesOn = !W && cfg.laneGuide !== false;
     const laneFor = soon => {
@@ -467,12 +473,12 @@ class Guide {
       const lane = laneFor(true);
       laneDone(lane);
       let text = sayStep(s, dist0, { soon: true, target: false, lane });
-      if (after && gap != null && gap < (W ? 30 : Math.max(100, v * 9)) && s.kind !== 'arrive') {
+      if (after && gap != null && gap < (B ? Math.max(45, v * 9) : W ? 30 : Math.max(100, v * 9)) && s.kind !== 'arrive') {
         const t = after.kind === 'turn' || after.kind === 'uturn' ? turnCore(after).core : showStep(after).title;
         text += `. 이어서 ${t}입니다`;
         const aset = this.done.get(ai) || new Set();
         [2000, 1000, 500, 300].forEach(k => aset.add(k));
-        if (gap < (W ? 30 : 60)) aset.add('soon');
+        if (gap < (B ? 45 : W ? 30 : 60)) aset.add('soon');
         this.done.set(ai, aset);
       }
       this.say(text, { urgent: true });
@@ -482,7 +488,8 @@ class Guide {
     let stages = hw ? [2000, 1000, 500] : (kmh >= 45 ? [1000, 300] : [300]);
     if (verb === 'brief') stages = hw ? [1000] : [300];
     if (verb === 'detail') stages = hw ? [2000, 1000, 500] : [1000, 500, 300];
-    if (W) stages = verb === 'brief' ? [] : verb === 'detail' ? [200, 100, 50] : [100];   // 도보: 100m 앞 + 잠시 후
+    if (B) stages = verb === 'brief' ? [] : verb === 'detail' ? [300, 150] : [150];   // 자전거: 150m 앞 + 잠시 후
+    else if (W) stages = verb === 'brief' ? [] : verb === 'detail' ? [200, 100, 50] : [100];   // 도보: 100m 앞 + 잠시 후
     const lead = v * 1.5;
     const due = stages.filter(st => dist <= st + lead && !set.has(st));
     if (due.length && dist > soonD + (W ? 10 : 25)) {
@@ -502,8 +509,8 @@ class Guide {
 
     // 긴 직진 구간 안내(회전 직후 한 번)
     const sinceTurn = this.d - (cur ? cur.at : 0);
-    if (verb !== 'brief' && !set.has('straight') && cur && sinceTurn > (W ? 10 : 30) && sinceTurn < (W ? 80 : 400)) {
-      const far = W ? 400 : hw ? 5000 : 2500;
+    if (verb !== 'brief' && !set.has('straight') && cur && sinceTurn > (W ? 10 : 30) && sinceTurn < (B ? 200 : W ? 80 : 400)) {
+      const far = B ? 1000 : W ? 400 : hw ? 5000 : 2500;
       if (dist > far) {
         set.add('straight');
         const road = cur.name || '';

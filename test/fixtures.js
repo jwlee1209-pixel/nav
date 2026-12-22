@@ -366,4 +366,29 @@ function gateAnswer(thr, log) {
   return { trip: inside ? T.inside : T.plain, alternates: [] };
 }
 
-module.exports = { P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths };
+// ── 자전거(v6.3) ── 지어낸 대여소(출발지 A 곁·도착지 G 곁·먼 곳)와, 요청한 두 곳을 ㄱ자로 잇는 길
+const DOCKS = [
+  { id: 'ST-1', name: '901. 가온역 1번출구 앞', lat: 37.5668, lon: 126.9786, n: 0 },        // 가장 가깝지만 비었음(62m)
+  { id: 'ST-2', name: '902. 가온공원 정문', lat: 37.5672, lon: 126.9802, n: 7 },             // 209m
+  { id: 'ST-3', name: '903. 누리도서관', lat: 37.5660, lon: 126.9762, n: 1 },                // 168m, 한 대뿐
+  { id: 'ST-4', name: '904. 새별시장 입구', lat: 37.5720, lon: 126.9780, n: 12 },            // 612m
+  { id: 'ST-11', name: '911. 시험극장 앞', lat: 37.5706, lon: 126.9985, n: 3 },              // 도착지에서 99m
+  { id: 'ST-12', name: '912. 한빛초등학교 후문', lat: 37.5722, lon: 127.0010, n: 0 },        // 189m — 비었어도 반납은 된다
+  { id: 'ST-30', name: '930. 먼마을 주민센터', lat: 37.6200, lon: 127.0600, n: 5 },
+  { id: 'ST-31', name: '931. 자리 없는 대여소', lat: 0, lon: 0, n: 4 },
+];
+// 나머지는 먼 곳에 고르게(쪽을 나눠 받는 시험) — 모두 2,300곳
+for (let i = 0; DOCKS.length < 2300; i++) DOCKS.push({ id: 'ST-9' + String(i).padStart(4, '0'), name: `${1000 + i}. 시험동 ${i}호`, lat: 37.64 + (i % 50) * 0.0008, lon: 127.02 + Math.floor(i / 50) * 0.0012, n: i % 6 });
+function cornerTrip(locs, kmh, alt = false) {
+  const legs = [], sum = { length: 0, time: 0 };
+  for (let i = 0; i + 1 < locs.length; i++) {
+    const a = [locs[i].lon, locs[i].lat], b = [locs[i + 1].lon, locs[i + 1].lat], c = alt ? [a[0], b[1]] : [b[0], a[1]];
+    const bent = G.hav(a, c) > 15 && G.hav(c, b) > 15;
+    const t = vtrip({ pts: bent ? [a, c, b] : [a, b], names: alt ? ['다솜로', '라온길'] : ['가온로', '나래길'], kmh });
+    legs.push(t.legs[0]); sum.length += t.summary.length; sum.time += t.summary.time;
+  }
+  return { legs, summary: { ...sum, has_toll: false, has_highway: false, has_ferry: false } };
+}
+const cornerResponse = (req, kmh) => ({ trip: cornerTrip(req.locations, kmh), alternates: req.alternates ? [{ trip: cornerTrip(req.locations, kmh * 0.95, true) }] : [] });
+
+module.exports = { DOCKS, cornerTrip, cornerResponse, P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths };

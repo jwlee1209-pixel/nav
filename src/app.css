@@ -526,7 +526,7 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* 도보 안내: 속도계·단속 카메라 표시 없음 */
-#app[data-mode="walk"] #speed, #app[data-mode="walk"] #cambox, #app[data-mode="transit"] #speed, #app[data-mode="transit"] #cambox, #app[data-mode="transit"] #facbox { display: none !important; }
+#app[data-mode="walk"] #speed, #app[data-mode="walk"] #cambox, #app[data-mode="transit"] #speed, #app[data-mode="transit"] #cambox, #app[data-mode="transit"] #facbox, #app[data-mode="bike"] #cambox { display: none !important; }
 .modes { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--surface-2); flex: 0 0 auto; }
 .modes button { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border-radius: 8px; color: var(--text-2); font-weight: 700; font-size: 14px; background: transparent; }
 .modes button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
@@ -659,11 +659,10 @@ button.mrow:hover { background: var(--surface-2); }
 .mpanel__icon .tric--ride { background: var(--c); }
 .gbtn--next { width: auto; padding: 0 14px; font-weight: 800; white-space: nowrap; background: var(--accent-soft); color: var(--accent); }
 :root[data-gtext="l"] .gbar__btns .gbtn--next, :root[data-gtext="xl"] .gbar__btns .gbtn--next { flex-grow: 1.6; font-size: 16px; }
-/* 이동 방법 세 가지: 좁은 화면에서는 단추를 좁게, 더 좁으면 그림을 빼고 글만 */
-@media (max-width: 440px) { .plan__title { visibility: hidden; } }   /* ‘경로 설정’ 글은 자리가 모자라면 빼고 이동 방법 단추를 온전히 */
-@media (max-width: 400px) { .modes button { padding: 0 7px; gap: 3px; font-size: 13.5px; } }
-@media (max-width: 430px) { .modes button svg { display: none; } .modes button { padding: 0 9px; } }      /* 이동 방법 넷(차량·도보·대중교통·택시)이 한 줄에 들어가게 */
-@media (max-width: 350px) { .modes button { padding: 0 6px; font-size: 13px; } }
+/* 이동 방법 다섯(차량·도보·자전거·대중교통·택시)이 한 줄에 들어가게: 넓을 때만 그림을 넣고, 좁으면 글만(v6.3 — ‘바꾸기’ 단추는 도착 줄로 옮김) */
+@media (max-width: 600px), (min-width: 760px) { .plan__title { visibility: hidden; } .modes button svg { display: none; } }   /* ‘경로 설정’ 글은 자리가 모자라면 빼고 이동 방법 단추를 온전히 */
+@media (max-width: 380px) { .modes button { padding: 0 7px; font-size: 13.5px; } }
+@media (max-width: 350px) { .modes button { padding: 0 4px; font-size: 13px; } }
 .keyline { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0; }
 .keyline .note { flex: 1; }
 .keyline .btn { flex: none; }
@@ -774,3 +773,52 @@ button.mrow:hover { background: var(--surface-2); }
 .icrow__fare { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
 .icsch__left { margin: 4px 2px 0; font-size: 12px; color: var(--text-3); }
 .iccard__note { margin: 0 2px 12px; font-size: 12px; color: var(--text-3); }
+
+/* 자전거(v6.3): 종류 고르기, 대여소 길(시간·구간 막대·빌릴 곳·반납할 곳), 앱 단추 */
+.bikeseg { margin: 0 0 10px; }
+.bikeseg button { flex: 1 1 0; min-height: 40px; padding: 0 6px; }
+.bikecard { margin: 2px 0 8px; padding: 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); }
+.bikecard__top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.bikecard__ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #14804A; color: #fff; }
+.bikecard__sum { display: grid; gap: 1px; min-width: 0; }
+.bikecard__sum b { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.bikecard__sum span { font-size: 13.5px; color: var(--text-2); line-height: 1.35; }
+.bkbar { margin: 12px 0 6px; }
+.tbar__seg--bike { background: #14804A; }
+.bkbar .tbar__seg--walk { min-width: 46px; }
+.bkdock { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 6px 0; text-align: left; border-top: 1px solid var(--line); }
+.bkdock[disabled] { opacity: 1; cursor: default; }
+.bkdock__k { flex: none; width: 48px; padding: 4px 0; border-radius: 8px; text-align: center; font-size: 12.5px; font-weight: 800; background: rgba(20, 128, 74, .13); color: #0E6B3C; }
+:root[data-mode="night"] .bkdock__k { background: rgba(47, 178, 116, .2); color: #5FD79B; }
+.bkdock__txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.bkdock__txt b { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bkdock__txt small { font-size: 13px; color: var(--text-2); }
+.bkdock__n { flex: none; font-size: 17px; font-weight: 800; color: #0E6B3C; }
+:root[data-mode="night"] .bkdock__n { color: #5FD79B; }
+.bkdock__n.is-none { color: var(--text-3); }
+.bkdock__v { flex: none; display: flex; color: var(--text-3); transition: transform .15s; }
+.bkdock[aria-expanded="true"] .bkdock__v { transform: rotate(180deg); }
+.bklist { list-style: none; margin: 0 0 8px; padding: 0 0 0 58px; }
+.bklist button { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; border-top: 1px dashed var(--line); font-size: 14px; }
+.bklist li:first-child button { border-top: 0; }
+.bklist b { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bklist span { flex: none; font-size: 13px; color: var(--text-2); }
+.bklist .bklist__n { min-width: 40px; text-align: right; font-weight: 800; color: var(--text); }
+.bklist button[disabled] { opacity: .5; }
+.bkapps { margin: 0 0 8px; }
+.bkapps .handoff__btns { flex-wrap: wrap; }
+.bkapps .handoff__btns .btn { flex: 1 1 88px; white-space: nowrap; }
+.bkapp__dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px rgba(128, 128, 128, .35); }
+/* 안내 중: 아래 막대 윗줄에 빌릴 대여소·빌리세요·반납하세요 */
+.legbar { order: -2; flex: 1 1 100%; display: flex; align-items: center; gap: 10px; min-width: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.legbar[hidden] { display: none; }
+.legbar__ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #14804A; color: #fff; }
+.legbar.is-bad .legbar__ic { background: var(--warn); }
+.legbar__txt { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.legbar__txt b { font-size: calc(15px * var(--gs)); font-weight: 800; line-height: 1.25; word-break: keep-all; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.legbar__txt small { font-size: calc(12.5px * var(--gs)); color: var(--text-2); line-height: 1.3; word-break: keep-all; }
+.legbar.is-bad small { color: var(--warn); font-weight: 700; }
+.legbar .btn { flex: none; min-height: 42px; text-decoration: none; white-space: nowrap; }
+:root[data-win="small"] .legbar { padding-bottom: 6px; gap: 6px; }
+:root[data-win="small"] .legbar__ic { display: none; }
+:root[data-win="mini"] .legbar { display: none; }

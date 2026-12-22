@@ -27,13 +27,14 @@ class Sim {
     while (ci + 1 < steps.length && steps[ci + 1].at <= this.d) ci++;
     const cur = steps[ci];
     if (this.r.mode === 'walk') return 1.3;                      // 걷기 약 4.7km/h
-    let base = cur && cur.hw ? 27 : 15;                          // 고속도로 약 97km/h, 일반 약 54km/h
+    const bike = this.r.mode === 'bike';                         // 자전거 약 16km/h, 돌 때는 천천히(v6.3)
+    let base = bike ? 4.5 : cur && cur.hw ? 27 : 15;             // 고속도로 약 97km/h, 일반 약 54km/h
     for (let j = ci + 1; j < steps.length; j++) {
       const s = steps[j];
       if (!s.voice) continue;
       const dn = s.at - this.d;
       if (dn > 250) break;
-      const slow = s.kind === 'arrive' || s.kind === 'waypoint' ? 2 : (s.kind === 'turn' || s.kind === 'uturn' || s.kind === 'roundabout') ? 6.5 : 12;
+      const slow = s.kind === 'arrive' || s.kind === 'waypoint' ? 2 : bike ? 3 : (s.kind === 'turn' || s.kind === 'uturn' || s.kind === 'roundabout') ? 6.5 : 12;
       base = Math.min(base, slow + Math.max(0, dn - 15) * 0.09);
       break;
     }

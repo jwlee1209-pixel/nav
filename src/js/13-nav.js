@@ -97,11 +97,14 @@ async function startNav(sim) {
   if (!sim && t.origin) {
     const ok = await ask('실제 안내는 현재 위치에서 출발합니다. 현재 위치 기준으로 경로를 다시 찾을까요?', { ok: '다시 찾기' });
     if (!ok) { exitFull(); return; }
+    const was = t.bk && t.bk.kind;
     t.origin = null; renderPlan(); await computeRoutes();
     if (!t.routes.length) return;
+    if (t.mode === 'bike' && t.bk.kind !== was) { exitFull(); return; }      // 지금 자리에서는 대여소 자전거로 갈 수 없음(v6.3): 까닭이 적힌 화면을 먼저 보인다
   }
   if (!sim && !S.me) { exitFull(); toast(GPS_BAD.includes(S.gps) ? gpsMsg('long') + ' 모의 주행은 쓸 수 있습니다.' : '현재 위치를 찾는 중입니다. 잠시 뒤 다시 눌러 주세요.', 4500); return; }
-  const route = t.routes[t.sel];
+  const legs = bikeLegsOf(t);           // 대여소 자전거(v6.3): 걷기 → 자전거 → 걷기. 그 밖에는 null
+  const route = legs ? legs[0].route : t.routes[t.sel], mode = legs ? legs[0].mode : t.mode || 'car', sum = legs ? legsSum(legs) : null;
   if (S.routeCtl) S.routeCtl.abort();   // 아직 찾는 중이던 ‘지나는 길’ 요청은 그만
   if (!sim) {
     if (S.rec) stopFree('nav');         // 기록만 하며 달리던 길은 여기까지 한 건으로
@@ -109,10 +112,9 @@ async function startNav(sim) {
     if (done) nameTripEnds(done);
   }
   const ef = etaFactor();
-  const walk = t.mode === 'walk';
   S.nav = {
-    sim, route, trip: t, dest: t.dest, stops: t.stops.slice(), visited: 0, mode: t.mode || 'car',
-    startTs: Date.now(), pred: route.duration, dist0: route.distance, rr: 0, corr: walk ? 1 : ef.k,
+    sim, route, trip: t, dest: t.dest, stops: legs ? [] : t.stops.slice(), visited: 0, mode, kind: t.mode || 'car', legs, li: 0,
+    startTs: Date.now(), pred: sum ? sum.dur : route.duration, dist0: sum ? sum.dist : route.distance, rr: 0, corr: mode === 'walk' || mode === 'bike' ? 1 : ef.k,
     lastFixT: 0, lastSt: null, simObj: null, rerouteCtl: null, ended: false,
     // 주행 기록: 지나간 길(경로에 맞춘 점)·지난 도로 이름·출발지(실제 안내만)
     rec: sim ? null : { id: uid(), pts: [], pend: [], roads: [], from: originOf(S.me || t.origin) },
@@ -128,14 +130,14 @@ async function startNav(sim) {
   if (!sim) addRecent(t.dest);
   MV.clearRoutes();
   if (RT.carMode(S.nav.mode)) RT.show(route, 0);   // 남은 길을 교통 색으로(v4.9), 남은 시간에도(v5.0)
-  MV.setTripMarks(null, t.stops, t.dest);
+  MV.setTripMarks(null, S.nav.stops, t.dest);
   MV.setAccuracy(null);
   go('guide');
   setSimBar();
   measure();
   MV.headingUp = store.settings.headingUp; MV.tilt = store.settings.tilt;
-  MV.pitch3d = walk ? 35 : 52;                    // 걸을 때는 덜 기울여 주변을 넓게
-  $('#app').dataset.mode = walk ? 'walk' : 'car'; // 도보: 속도·단속 카메라 표시 숨김
+  navMode(mode);
+  if (legs) startLegs(S.nav);
   MV.startGuideCam(guidePad());
   $('#gVoice').setAttribute('aria-pressed', store.settings.voice ? 'true' : 'false');
   $('#gVoice').innerHTML = ic(store.settings.voice ? 'vol' : 'mute', 24);
@@ -155,10 +157,16 @@ async function startNav(sim) {
     }, 1000);
   }
   if (sim) {
-    const f = window.__simFactor || (walk ? 4 : 1);      // 걷기 모의 주행은 ×4 로 시작
+    const f = window.__simFactor || (mode === 'walk' || mode === 'bike' ? 4 : 1);      // 걷기·자전거 모의 주행은 ×4 로 시작
     S.nav.simObj = new Sim(route, { factor: f, onFix: fx => navFix(fx) });
     S.nav.simObj.start();
   } else if (S.me) navFix({ ...S.me, t: Date.now() });
+}
+
+// 도보: 지도를 덜 기울여 주변을 넓게, 속도·단속 카메라 표시 숨김. 자전거(v6.3): 속도는 보이고 단속 카메라는 숨김
+function navMode(mode) {
+  MV.pitch3d = mode === 'walk' ? 35 : mode === 'bike' ? 45 : 52;
+  $('#app').dataset.mode = mode === 'walk' || mode === 'bike' ? mode : 'car';
 }
 
 // 경로 위 터널(v5.5, 차량): 안내를 시작하거나 다시 찾을 때 뒤에서 받아 그 경로의 터널 뒤 첫 안내에 붙인다(05-route tagTunnels).
@@ -179,14 +187,14 @@ function setNavCams(route) {
   // 휴게소·졸음쉼터·요금소(차량만). 카메라 자료가 늦게 와서 다시 불러도 같은 경로면 그대로(이미 말한 것을 또 말하지 않게)
   if (n.facFor !== route) {
     n.facFor = route;
-    n.facs = n.mode === 'walk' ? [] : (route.facs || (route.facs = facsForRoute(route)));
+    n.facs = !RT.carMode(n.mode) ? [] : (route.facs || (route.facs = facsForRoute(route)));
     const said = n.facGuide ? n.facGuide.said : null;      // 다시 찾은 경로에서도 이미 알린 휴게소는 다시 말하지 않는다
     n.facGuide = n.facs.length ? new FacGuide(n.facs, { speak: (txt, o) => navSay(txt, o), settings: () => store.settings }) : null;
     if (n.facGuide && said) n.facGuide.said = said;
     MV.setFacRoute(n.facs);
     renderFac(null);
   }
-  if (n.mode === 'walk') { n.cams = []; n.camGuide = null; MV.setCams([]); return; }   // 단속 카메라는 차량만
+  if (!RT.carMode(n.mode)) { n.cams = []; n.camGuide = null; MV.setCams([]); return; }   // 단속 카메라는 차량만
   n.cams = route.cams || (CamDB.ready ? camsForRoute(route, { signal: store.settings.camSignal }) : []);
   n.camGuide = new CamGuide(n.cams, { speak: (txt, o) => navSay(txt, o), settings: () => store.settings });
   n.camK = -1;
@@ -278,6 +286,7 @@ function makeGuide(route, rerouted) {
     rrMiss: S.nav ? S.nav.rrMiss || 0 : 0,
     hd0: rerouted && S.nav ? S.nav.hd0 : null,
     mode: route.mode || (S.nav && S.nav.mode) || 'car',
+    ...(S.nav && S.nav.legs ? legSays(S.nav, rerouted) : {}),      // 대여소 자전거(v6.3): 구간마다 시작·도착하는 말
   });
 }
 
@@ -308,6 +317,7 @@ function navFix(fix) {
   recordFix(n, st, fix);
   n.lastFixT = Date.now();
   showNav(n, st, fix);
+  if (n.legs) legWatch(n, fix);
 }
 
 // 안내 화면 그리기(위치가 들어올 때, 그리고 터널에서 추정할 때 1초마다)
@@ -339,6 +349,7 @@ function showNav(n, st, fix) {
   let z = kmh < 20 ? 17.3 : kmh < 50 ? 17.3 - (kmh - 20) / 30 * 0.7 : kmh < 90 ? 16.6 - (kmh - 50) / 40 * 0.9 : 15.5;
   if (st.nextDist < 250 && st.next.kind !== 'arrive') z = Math.max(z, 17.2);
   if (n.mode === 'walk') z = st.nextDist < 60 ? 18.4 : 18;   // 걸을 때는 골목까지 크게
+  else if (n.mode === 'bike') z = st.nextDist < 90 ? 17.8 : 17.2;
   MV.zoomTarget = z;
   renderGuide(st);
 }
@@ -352,8 +363,9 @@ function renderGuide(st) {
   const key = s.kind + s.at + (s.exit || '');
   if ($('#mpIcon').dataset.k !== key) { $('#mpIcon').innerHTML = iconFor(s, 64); $('#mpIcon').dataset.k = key; }
   $('#mpDist').textContent = d.n; $('#mpUnit').textContent = d.u;
-  $('#mpTitle').textContent = s.kind === 'arrive' ? (n.dest.label || n.dest.name) : show.title;
-  let sub = s.kind === 'arrive' ? (show.sub || n.dest.addr || '') : (show.sub || (st.cur && st.cur.name ? st.cur.name + ' 따라' : ''));
+  const goal = n.legs ? legGoal(n) : { name: n.dest.label || n.dest.name, sub: n.dest.addr };
+  $('#mpTitle').textContent = s.kind === 'arrive' ? goal.name : show.title;
+  let sub = s.kind === 'arrive' ? (show.sub || goal.sub || '') : (show.sub || (st.cur && st.cur.name ? st.cur.name + ' 따라' : ''));
   // 터널 뒤 첫 안내(v5.5): 터널을 지나기 전에는 터널 출구에서의 거리도(터널 안의 남은 거리는 어림이다)
   if (s.tun && n.mode !== 'walk' && (st.d < s.tun.e || st.est)) {
     const g = fmtDist(s.tun.gap);
@@ -382,17 +394,18 @@ function renderGuide(st) {
   const nh = $('#nexthint');
   if (st.after && st.afterGap != null && st.afterGap < 600 && s.kind !== 'arrive') {
     const t2 = showStep(st.after);
-    nh.replaceChildren(h('span', { text: '그 다음' }), h('span', { svg: iconFor(st.after, 24) }), h('span', { text: st.after.kind === 'arrive' ? '목적지' : t2.title }), h('span', { class: 'num', style: 'opacity:.75;font-weight:600', text: fmtDistStr(st.afterGap) }));
+    nh.replaceChildren(h('span', { text: '그 다음' }), h('span', { svg: iconFor(st.after, 24) }), h('span', { text: st.after.kind === 'arrive' ? st.after.what || '목적지' : t2.title }), h('span', { class: 'num', style: 'opacity:.75;font-weight:600', text: fmtDistStr(st.afterGap) }));
     nh.hidden = false;
   } else nh.hidden = true;
-  const tt = fmtDur(st.remDur);
+  const R = n.legs ? legTotals(n, st) : st;      // 대여소 자전거: 남은 구간까지 모두(v6.3)
+  const tt = fmtDur(R.remDur);
   if ($('#gTime').textContent !== tt) { $('#gTime').textContent = tt; fitTime(); }
-  $('#gEta').textContent = fmtClock(st.eta);
-  $('#gDist').textContent = fmtDistStr(st.rem);
+  $('#gEta').textContent = fmtClock(R.eta);
+  $('#gDist').textContent = fmtDistStr(R.rem);
   $('#spd').textContent = st.est && st.frozen ? '–' : String(Math.round(st.speed * 3.6));   // 회전 앞에서 기다리는 중에는 속도를 모른다
   if (st.rerouting) banner('경로를 다시 찾는 중…');
-  else if (st.near && st.join && st.off != null && n.mode === 'walk') banner(`점선을 따라 경로로 가세요 · ${fmtDistStr(st.off)}`);   // 도보: 경로가 떨어져 시작할 때
-  else if (st.near && st.link && n.mode !== 'walk') banner(nh.hidden ? `기록한 길까지 ${fmtDistStr(st.off)}` : null);   // 차량: 기록한 길로 이은 곳 곁(v6.2) — ‘그 다음’ 칸을 가리지 않게
+  else if (st.near && st.join && st.off != null && (n.mode === 'walk' || n.mode === 'bike')) banner(`점선을 따라 경로로 가세요 · ${fmtDistStr(st.off)}`);   // 도보: 경로가 떨어져 시작할 때
+  else if (st.near && st.link && RT.carMode(n.mode)) banner(nh.hidden ? `기록한 길까지 ${fmtDistStr(st.off)}` : null);   // 차량: 기록한 길로 이은 곳 곁(v6.2) — ‘그 다음’ 칸을 가리지 않게
   else if (st.est) banner(st.frozen ? 'GPS 신호를 기다리는 중…' : 'GPS 신호가 약해 예상 위치로 안내합니다');
   else if (!n.sim && st.gpsWeak) banner('GPS 신호가 약합니다');
   else banner(null);
@@ -415,10 +428,11 @@ function navEvent(name, data) {
   if (name === 'offroute') reroute(data);
   else if (name === 'backon') { if (n.rerouteCtl) n.rerouteCtl.abort(); banner(null); }
   else if (name === 'waypoint') { n.visited = Math.min(n.stops.length, n.visited + 1); MV.setTripMarks(null, n.stops.slice(n.visited), n.dest); }
+  else if (name === 'arrive' && n.legs && n.li < n.legs.length - 1) n.legT = setTimeout(() => nextLeg(n), 600);   // 대여소에 닿음 → 다음 구간(v6.3)
   else if (name === 'arrive') setTimeout(() => finishNav(true), 3500);
   else if (name === 'segment' && !n.sim) {
     if (n.rec && data.name && data.name !== SPLICE.name && n.rec.roads[n.rec.roads.length - 1] !== data.name) n.rec.roads.push(data.name);
-    if (n.mode !== 'walk' && data.learn !== false) learnRoad(data.name, timeBand(data.t), data.act / data.pred, data.t);
+    if (RT.carMode(n.mode) && data.learn !== false) learnRoad(data.name, timeBand(data.t), data.act / data.pred, data.t);
   }
 }
 
@@ -431,7 +445,7 @@ function keepOf(route, t) {
   if (route.follow && t.follow) return { ...base, kind: 'track', track: t.follow.track, name: t.follow.name, favId: t.follow.favId || null, fav: !!(t.follow.fav || t.follow.favId), keep: t.follow.keep || null };
   if (route.fav && route.fav.track) return { ...base, kind: 'track', track: route.fav.track, name: route.fav.name, favId: route.fav.id, fav: true, keep: route.fav.keep || keepOn(route.coords, route.via && route.via.pts, route.cum) };
   // 도보(v5.2): 걷는 사람이 길을 벗어나는 것은 대개 지름길·다른 길로 간 것 — 고른 경로로 되돌리지 않고 지금 자리에서 새로 찾는다
-  if (t.mode === 'walk') return null;
+  if (t.mode === 'walk' || t.mode === 'bike') return null;      // 자전거(v6.3)도
   if (t.stops.length || !route.coords || route.coords.length < 2) return null;
   return { ...base, kind: 'route', track: route.coords, name: '', route, keep: route.via ? keepOn(route.coords, route.via.pts, route.cum) : null };
 }
@@ -448,7 +462,7 @@ async function reroute(at) {
   if (!n || n.sim) { if (n) n.guide.rerouteFailed(); return; }
   if (n.rerouteCtl) n.rerouteCtl.abort();
   const ctl = n.rerouteCtl = new AbortController();
-  const pts = [{ lat: at.lat, lon: at.lon }, ...n.stops.slice(n.visited), n.dest];
+  const pts = [{ lat: at.lat, lon: at.lon }, ...n.stops.slice(n.visited), n.legs ? n.legs[n.li].to : n.dest];
   const heading = at.speed > 2 ? at.heading : null;
   // 가지 않은 길(v5.4): 안내한 쪽으로 가지 않고 다른 길로 갔으면(공사·막힘·차로를 놓침) 그 길은 빼고 찾는다. 이번 안내 동안
   // 다섯 곳까지 기억해 다음에 다시 찾을 때도 뺀다(30분까지). 지금 그 곁(40m)에 와 있으면(그 길로 들어섰다) 빼지 않는다
@@ -456,7 +470,8 @@ async function reroute(at) {
   if (skip) n.avoid = (n.avoid || []).concat([{ lon: skip.lon, lat: skip.lat, t: now }]).slice(-5);
   const avoid = (n.avoid || []).filter(a => now - a.t < 30 * 60000 && hav([a.lon, a.lat], [at.lon, at.lat]) > 40);
   const exclude = avoid.length ? avoid : null;
-  const fresh = () => findRoutes(pts, { pref: n.trip.pref, mode: n.mode, heading, engine: store.settings.engine, signal: ctl.signal, exclude });
+  const fresh = () => findRoutes(pts, { pref: n.legs && n.mode === 'walk' ? 'fast' : n.trip.pref, mode: n.mode, heading, engine: store.settings.engine, signal: ctl.signal, exclude,
+    costing: n.mode === 'bike' ? bikeCosting(n.trip.bk ? n.trip.bk.kind : 'own') : null });
   try {
     let r = null, backMsg = '';
     let note = skip ? '가지 않은 길은 빼고 새 경로로 안내합니다' : '';   // 다시 찾은 뒤 알림(가지 않은 길을 뺐을 때)
@@ -517,8 +532,8 @@ async function reroute(at) {
     // 다음 다시 찾기는 더 오래 기다리고, 새 경로가 앞 경로와 같은 곳(20m 안)에서 시작하면 ‘새 경로로 안내합니다’도 하지 않는다
     const prev = n.route, og = n.guide;
     let say = backMsg || true;
-    if (n.mode === 'walk') {
-      n.rrMiss = og && !og.matched ? (n.rrMiss || 0) + 1 : 0;
+    if (n.mode === 'walk' || n.mode === 'bike') {
+      n.rrMiss = og && !og.matched && !at.jump ? (n.rrMiss || 0) + 1 : 0;      // jump(v6.3): 다른 대여소에서 빌리거나 반납해 지금 자리에서 다시 찾는 것(13f runLeg) — 놓친 것이 아니다
       n.hd0 = og && og.speed > 0.5 ? og.heading : null;
       if (n.rrMiss && prev && sameWalk(prev, r.routes[0])) {
         // 똑같은 길이 다시 나옴: 바꾸지 않고(이미 한 안내를 되풀이하지 않게) 다음 다시 찾기만 더 늦춘다
@@ -526,9 +541,10 @@ async function reroute(at) {
         banner(null);
         return;
       }
-      if (n.rrMiss && prev && hav(prev.coords[0], r.routes[0].coords[0]) < 20) say = 'quiet';
+      if (at.jump || (n.rrMiss && prev && hav(prev.coords[0], r.routes[0].coords[0]) < 20)) say = 'quiet';      // jump: 구간을 넘길 때 이미 말했다
     }
     n.route = r.routes[0];
+    if (n.legs) { const L = n.legs[n.li]; Object.assign(L, { route: n.route, dur: n.route.duration, dist: n.route.distance }); dressLeg(L); }
     n.route.p = personalize(n.route);
     n.rr++;
     if (RT.carMode(n.mode)) { RT.navD = 0; RT.show(n.route, 0); }
@@ -554,6 +570,7 @@ function finishNav(arrived) {
   if (n.rerouteCtl) n.rerouteCtl.abort();
   clearInterval(n.watch);
   clearTimeout(n.arriveT);
+  if (n.legs) endLegs(n);
   if (!S.rec) Wake.off();           // 기록만 하며 달리는 중(모의 주행·대중교통 안내 뒤)이면 화면을 계속 켜 둔다
   if (!arrived) Voice.stop();
   const act = (Date.now() - n.startTs) / 1000;
@@ -565,7 +582,7 @@ function finishNav(arrived) {
     const id = rec.id || uid();
     const roads = [...new Set(rec.roads)].slice(0, 8);
     // 기본 저장 자료(최근 300) + 보관함(모두, 지나간 길과 함께 — v6.0)
-    const tr = addTrip({ id, ts: n.startTs, end: Date.now(), pred: n.pred, act, dist: n.dist0, rr: n.rr, arrived: !!arrived, mode: n.mode,
+    const tr = addTrip({ id, ts: n.startTs, end: Date.now(), pred: n.pred, act, dist: n.dist0, rr: n.rr, arrived: !!arrived, mode: n.kind || n.mode,
       dest: { name: n.dest.label || n.dest.name, lat: n.dest.lat, lon: n.dest.lon }, ...(rec.from ? { from: rec.from } : {}), ...(roads.length ? { roads } : {}), len },
       rec.pts.length >= 2 && len >= 200 ? simplifyLine(rec.pts, 4) : null);
     if (rec.naming && rec.from && !rec.from.name) rec.naming.then(() => { if (rec.from.name) archPatch(tr.id, { from: rec.from }); });
@@ -592,11 +609,11 @@ function setSimBar() {
   if (!n || !n.sim) { box.hidden = true; box.replaceChildren(); return; }
   box.hidden = false;
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': '모의 주행 속도' },
-    ...(n.mode === 'walk' ? [1, 4, 8] : n.mode === 'transit' ? [1, 4, 10, 20] : [1, 2, 4, 10, 20]).map(f => h('button', { type: 'button', 'aria-pressed': (n.simObj ? n.simObj.factor : (window.__simFactor || 1)) === f ? 'true' : 'false', text: '×' + f,
+    ...(n.kind === 'bike' ? [1, 4, 10, 20] : n.mode === 'walk' ? [1, 4, 8] : n.mode === 'transit' ? [1, 4, 10, 20] : [1, 2, 4, 10, 20]).map(f => h('button', { type: 'button', 'aria-pressed': (n.simObj ? n.simObj.factor : (window.__simFactor || 1)) === f ? 'true' : 'false', text: '×' + f,
       onclick: e => { n.simObj && n.simObj.setFactor(f); $$('button', seg).forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false')); } })));
   const pause = h('button', { class: 'gbtn', type: 'button', 'aria-label': '일시 정지', svg: ic('pause', 22),
     onclick: e => { const p = n.simObj && n.simObj.togglePause(); e.currentTarget.innerHTML = ic(p ? 'play' : 'pause', 22, p); } });
-  box.replaceChildren(h('span', { class: 'tag', text: n.mode === 'walk' ? '모의 걷기' : n.mode === 'transit' ? '모의 이동' : '모의 주행' }), seg, pause);
+  box.replaceChildren(h('span', { class: 'tag', text: n.mode === 'walk' && n.kind !== 'bike' ? '모의 걷기' : n.mode === 'transit' || n.kind === 'bike' ? '모의 이동' : '모의 주행' }), seg, pause);
 }
 
 // ── 전체 화면 패널 ──
@@ -614,7 +631,7 @@ function closeOverlay() {
   $('#overlay').replaceChildren();
   if (S.screen === 'home') { renderChips(); renderSheet(); }
   // 대중교통 키를 바꿨으면 지금 경로 화면을 새 키로 다시 찾는다
-  if (S.screen === 'preview') { if (S.trip && S.trip.mode === 'transit' && S.trip.tr && S.trip.tr.stale) computeRoutes(); else renderSheet(); }
+  if (S.screen === 'preview') { if (S.trip && S.trip.mode === 'transit' && S.trip.tr && S.trip.tr.stale) computeRoutes(); else if (S.trip && S.trip.mode === 'bike' && S.trip.bk && S.trip.bk.stale) computeRoutes(); else renderSheet(); }
   if (S.screen === 'place') renderSheet(true);      // 역 카드: 키를 넣었으면 열차 시간을 받는다
 }
 
@@ -644,13 +661,14 @@ function openSettings() {
     onchange: e => { const v = clamp(+e.target.value || st[k], min, max); e.target.value = String(v); setS(k, v); } });
   openOverlay('설정', [
     h('section', { class: 'group' }, h('h2', { text: '경로' }),
-      row('기본 이동 방법', '목적지를 고르면 이 방법으로 먼저 찾습니다. 경로 화면에서 바로 바꿀 수 있습니다', seg([['car', '차량'], ['walk', '도보'], ['transit', '대중교통'], ['taxi', '택시']], st.mode, k => setS('mode', k), '기본 이동 방법')),
+      row('기본 이동 방법', '목적지를 고르면 이 방법으로 먼저 찾습니다. 경로 화면에서 바로 바꿀 수 있습니다', seg([['car', '차량'], ['walk', '도보'], ['bike', '자전거'], ['transit', '대중교통'], ['taxi', '택시']], st.mode, k => setS('mode', k), '기본 이동 방법')),
       row('기본 경로 옵션(차량)', '목적지를 고르면 이 옵션으로 먼저 찾습니다', seg(Object.entries(PREF_KO), st.pref, k => setS('pref', k), '기본 경로 옵션')),
       row('운전하기 쉬운 길 우선', '‘추천’에서 빠른 길이 기준 시간 이상 빠르지 않으면 회전이 적고 큰길 위주인 길을 추천합니다. 빠른 길보다 25%(짧은 길은 1.5km) 넘게 멀거나 없던 유료도로·페리가 생기는 길은 추천하지 않습니다', sw(st.easyPrefer, v => setS('easyPrefer', v), '운전하기 쉬운 길 우선')),
       row('기준 시간', '빠른 길이 이만큼 이상 빨라야 빠른 길을 추천합니다. 짧은 길(25분 미만)에서는 빠른 길 소요 시간의 40%(최소 3분)까지만 늦어도 됩니다', seg([[5, '5분'], [10, '10분'], [15, '15분'], [20, '20분']], st.easyMin, k => setS('easyMin', k), '기준 시간')),
       row('경로 엔진', '자동: Valhalla로 찾고 응답이 없으면 OSRM', seg([['auto', '자동'], ['valhalla', 'Valhalla'], ['osrm', 'OSRM']], st.engine, k => setS('engine', k), '경로 엔진'))),
     vworldGroup(st),
     transitGroup(st),
+    bikeGroup(st),
     h('section', { class: 'group' }, h('h2', { text: '음성 안내' }),
       row('음성 안내', null, sw(st.voice, v => setS('voice', v), '음성 안내')),
       row('목소리', Voice.ok ? (Voice.voices.length ? '이 기기에 있는 한국어 음성' : '한국어 음성을 찾는 중이거나 없습니다') : '이 브라우저는 음성 합성을 지원하지 않습니다', voiceSel),
@@ -704,6 +722,7 @@ function openSettings() {
       h('p', null, '검색: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' · Nominatim — ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim 이용 정책' }), '(자동완성 금지, 초당 1회 이하, 결과 저장 후 재사용)을 지키도록 검색 버튼을 눌렀을 때만 요청하고 결과를 이 기기에 7일간 보관합니다.'),
       h('p', null, '주소·건물 검색(인증키를 넣은 경우): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '브이월드(국토교통부 공간정보 오픈플랫폼)' }), ' 검색·지오코더 API'),
       h('p', null, '대중교통: 키를 넣은 경우 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' 대중교통 길찾기 API, 없으면 카카오맵·네이버 지도로 출발·도착만 넘깁니다(실시간 도착 정보는 그 앱에서).'),
+      h('p', null, '자전거 대여소: 키를 넣은 경우 행정안전부 한국지역정보개발원 「전국 공영자전거 실시간 정보」(', h('a', { href: 'https://www.data.go.kr/data/15126639/openapi.do', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), '), 없으면 ', h('a', { href: 'https://citybik.es', target: '_blank', rel: 'noopener', text: 'CityBikes' }), ' 공개 자료. 스윙·지쿠 같은 전기자전거의 위치는 공개된 자료가 없습니다.'),
       h('p', null, '실시간 교통: ', h('a', { href: 'https://www.its.go.kr/opendata/', target: '_blank', rel: 'noopener', text: '국가교통정보센터(ITS)' }), ' 교통소통정보 지도 타일·WFS(도로 구간 색, 고속국도·일반국도 통과 속도 — 5분 단위, 인증키 없이 공개)'),
       h('p', null, '단속 카메라: 경찰청·지방자치단체 「전국무인교통단속카메라표준데이터」(', h('a', { href: 'https://www.data.go.kr/data/15028200/standard.do', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ')'),
       h('p', null, '노면 색깔 유도선·휴게소·졸음쉼터·나들목 위치: 한국도로공사 「노면색깔유도선 현황」·「전국휴게소정보표준데이터」·「전국졸음쉼터표준데이터」(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ') · 「고속도로 출입시설 위치정보」(', h('a', { href: 'https://data.ex.co.kr', target: '_blank', rel: 'noopener', text: '고속도로 공공데이터 포털' }), ')'),

@@ -57,7 +57,7 @@ function tripHay(t) {
     return [p.name, p.addr, my && my.name, my && my.addr].filter(Boolean).join('|');
   };
   const f = favOfTrip(t);
-  return squash([place(t.from), place(t.dest), ...(t.roads || []), f && f.name, f && f.memo, t.mode === 'walk' ? '도보' : '',
+  return squash([place(t.from), place(t.dest), ...(t.roads || []), f && f.name, f && f.memo, t.mode === 'walk' || t.mode === 'bike' ? MODE_KO[t.mode] : '',
     t.free ? '안내 없이 기록만' : '', t.arrived ? '' : t.cut ? '앱이 닫혀 끝남' : '중간에 끝냄'].filter(Boolean).join('|'));
 }
 function findTrips(all, q, now = new Date()) {

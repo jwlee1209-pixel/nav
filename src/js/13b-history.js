@@ -110,7 +110,7 @@ function tripItems(trips, open = openTripView) {
     if (dl !== day) { day = dl; out.push(h('li', { class: 'dayhead', role: 'presentation', text: dl })); }
     const fav = favOfTrip(t);
     out.push(h('li', { class: 'item item--trip', tabindex: '0', role: 'button', dataset: { id: t.id || '' }, onclick: () => open(t), onkeydown: e => { if (e.key === 'Enter') open(t); } },
-      h('span', { class: 'item__ic item__ic--trip', svg: ic(t.mode === 'walk' ? 'walk' : 'route', 20) }),
+      h('span', { class: 'item__ic item__ic--trip', svg: ic(t.mode === 'walk' || t.mode === 'bike' ? t.mode : 'route', 20) }),
       h('span', { class: 'item__txt' },
         h('div', { class: 'item__name', text: tripTitle(t) }),
         h('div', { class: 'item__addr num', text: tripLine(t) })),
@@ -177,13 +177,15 @@ function tripSheet() {
   const out = [
     h('div', { class: 'trip__when num', text: `${dayLabel(t.ts)}${dayLabel(t.ts).includes('월') ? '' : ` ${d.getMonth() + 1}월 ${d.getDate()}일`} ${clock(t.ts)} ${t.free ? '시작' : '출발'} · ${clock(t.end || t.ts + t.act * 1000)} ${t.cut ? '까지(앱이 닫혀 끝남)' : t.free ? '끝' : t.arrived ? '도착' : '끝냄'}` }),
     h('div', { class: 'place__name', text: tripTitle(t) }),
-    h('div', { class: 'place__meta num', text: [fmtDistStr(tripLen(t)), `${fmtDur(t.act)} 걸림`, t.mode === 'walk' ? '도보' : '', t.free ? '안내 없이 기록' : '', t.rr ? `경로 다시 찾음 ${t.rr}번` : ''].filter(Boolean).join(' · ') }),
+    h('div', { class: 'place__meta num', text: [fmtDistStr(tripLen(t)), `${fmtDur(t.act)} 걸림`, t.mode === 'walk' || t.mode === 'bike' ? MODE_KO[t.mode] : '', t.free ? '안내 없이 기록' : '', t.rr ? `경로 다시 찾음 ${t.rr}번` : ''].filter(Boolean).join(' · ') }),
     t.roads && t.roads.length ? h('div', { class: 'trip__roads', text: t.roads.join(' → ') + ' 지남' }) : null,
   ];
   const cut = trk ? cutText(t) : '';
   if (cut) out.push(h('p', { class: 'warnline', id: 'tripCut', text: cut }));
   const acts = h('div', { class: 'place__acts' });
-  if (trk) {
+  if (t.mode === 'bike') {      // 자전거(v6.3): 걷고 탄 길이 섞여 있어 그대로 따라가지 않고 도착지로 다시 찾는다
+    acts.append(h('button', { class: 'btn btn--primary', type: 'button', id: 'btnBikeAgain', onclick: () => startTrip({ ...t.dest }, { mode: 'bike' }) }, h('span', { svg: ic('bike', 20) }), '도착지로 자전거 길'));
+  } else if (trk) {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', id: 'btnFollowTrip', onclick: () => followTrip(t) }, h('span', { svg: ic('nav', 20, true) }), '이 경로로 안내'));
     acts.append(h('button', { class: 'btn', type: 'button', id: 'btnFavTrip', 'aria-pressed': fav ? 'true' : 'false', onclick: () => (fav ? editFav(fav) : saveFavRoute(t)) },
       h('span', { svg: ic('star', 20, !!fav) }), fav ? '즐겨찾는 경로' : '즐겨찾는 경로로 등록'));
@@ -380,7 +382,7 @@ function favShown(t) {
 // rerank: 우선 경로로 새로 저장했을 때(카드의 표시는 이미 맞춰 두었으니) 목록을 다시 정리하게
 function favChanged(id, rerank = false) {
   const t = S.trip;
-  if (!t || !t.routes || t.mode === 'transit' || t.mode === 'taxi') return;
+  if (!t || !t.routes || t.mode === 'transit' || t.mode === 'taxi' || t.mode === 'bike') return;
   const fr = store.froutes.find(x => x.id === id) || null;
   let gone = false, re = rerank;
   for (const u of new Set([...(t.pool || []), ...t.routes])) {
@@ -485,7 +487,7 @@ function liveNav(n) {
   const rec = n && n.rec;
   if (!rec || n.ended || n.sim || n.tg) return;
   rec.liveT = Date.now();
-  liveSave({ v: 1, id: rec.id, ts: n.startTs, last: n.lastFixT || Date.now(), mode: n.mode, pred: n.pred, dist0: n.dist0, rr: n.rr,
+  liveSave({ v: 1, id: rec.id, ts: n.startTs, last: n.lastFixT || Date.now(), mode: n.kind || n.mode, pred: n.pred, dist0: n.dist0, rr: n.rr,
     dest: { name: n.dest.label || n.dest.name, lat: n.dest.lat, lon: n.dest.lon }, from: rec.from, roads: rec.roads.slice(-8),
     line: rec.pts.length >= 2 ? encodePolyline(simplifyLine(rec.pts, 4), 5) : '' });
 }

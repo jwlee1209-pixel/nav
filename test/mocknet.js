@@ -121,7 +121,9 @@ function photonHits(q, lang) {
 //  · 그 밖에는 조건(유료도로·고속도로 빼기)에 맞는 길을 시간(최단거리면 거리) 순으로, 대안(alternates)만큼 더
 let TRIPS = null;
 function valhallaAnswer(req, log, opt = {}) {
-  if (req.costing === 'pedestrian') return F.walkResponse();
+  // 자전거(v6.3)는 두 곳을 ㄱ자로 잇는 길. opt.bike 면 도보도 그렇게(대여소까지·대여소에서 걷는 길이 요청한 두 곳을 잇게)
+  if (req.costing === 'bicycle') return F.cornerResponse(req, ((req.costing_options || {}).bicycle || {}).cycling_speed || 16);
+  if (req.costing === 'pedestrian') return opt.bike ? F.cornerResponse(req, 4.5) : F.walkResponse();
   const auto = (req.costing_options && req.costing_options.auto) || {};
   if (auto.maneuver_penalty) return F.easyResponse();
   TRIPS = TRIPS || F.manyTrips();
@@ -378,8 +380,30 @@ async function install(context, opt = {}) {
     if (k < shp.length - 1) out.push({ begin_shape_index: k, end_shape_index: shp.length - 1, tunnel: !!inside, names: [] });
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ units: 'kilometers', shape: G.encodePolyline(shp, 6), edges: out }) });
   });
-  await context.route(/routing\.openstreetmap\.de\/routed-(car|foot)/, r => {
-    log.push('osrm ' + (/routed-foot/.test(r.request().url()) ? 'foot ' : '') + r.request().url().split('?')[1]);
+  // 자전거 대여소(v6.3). log.docks 를 바꾸면 남은 자전거 수가 바뀐다
+  //  · 공공데이터포털: 맞는 키(opt.bikeKey, 기본 'TEST/bike+key==')면 쪽을 나눠, 한 쪽에 많아야 opt.bikeCap(기본 1000)줄. 아니면 실제 서버처럼 403 과 까닭
+  //  · CityBikes: 도시마다. 시각은 opt.cbAge(기본 7일 — 실제 서울처럼 오래됨) 전. 실제 서버처럼 시각 끝에 +00:00Z
+  log.docks = F.DOCKS.map(x => ({ ...x }));
+  const now = () => opt.now || Date.now();
+  await context.route(/apis\.data\.go\.kr\/B551982\/pbdo_v3\/inf_101_00010002_v3/, r => {
+    const u = new URL(r.request().url()), q = k => u.searchParams.get(k), H = { 'access-control-allow-origin': '*' };
+    log.push(`bike-open ${q('lcgvmnInstCd')} page=${q('pageNo')} rows=${q('numOfRows')} type=${q('type')} raw=${u.search.match(/serviceKey=([^&]*)/)[1]}`);
+    if (opt.bikeDown || log.bikeDown) return r.abort();
+    if (q('serviceKey') !== (opt.bikeKey || 'TEST/bike+key==')) return r.fulfill({ status: 403, contentType: 'application/json', headers: H, body: JSON.stringify({ OpenAPI_ServiceResponse: { cmmMsgHeader: { errMsg: 'SERVICE_KEY_IS_NOT_REGISTERED_ERROR', returnAuthMsg: '등록되지 않은 서비스키', returnReasonCode: '30' } } }) });
+    const all = q('lcgvmnInstCd') === '1100000000' ? log.docks : [], rows = Math.min(+q('numOfRows') || 10, opt.bikeCap || 1000), p = +q('pageNo') || 1;
+    const item = all.slice((p - 1) * rows, p * rows).map(x => ({ lcgvmnInstCd: '1100000000', lcgvmnInstNm: '서울특별시', rntstnId: x.id, rntstnNm: x.name, lat: String(x.lat), lot: String(x.lon), bcyclTpkctNocs: String(x.n) }));
+    r.fulfill({ contentType: 'application/json', headers: H, body: JSON.stringify({ header: { resultCode: 'K0', resultMsg: 'NORMAL SERVICE.' }, body: { item, numOfRows: String(rows), pageNo: String(p), totalCount: String(all.length) } }) });
+  });
+  await context.route(/api\.citybik\.es\/v2\/networks\/([\w-]+)/, r => {
+    const id = r.request().url().match(/networks\/([\w-]+)/)[1];
+    log.push('citybikes ' + id);
+    if (opt.cbDown) return r.abort();
+    const timestamp = new Date(now() - (opt.cbAge == null ? 7 * 86400e3 : opt.cbAge)).toISOString().replace('Z', '000+00:00Z');
+    const stations = (id === 'seoul-bike' ? log.docks : []).map(x => ({ id: 'h' + x.id, name: x.name, latitude: x.lat, longitude: x.lon, timestamp, free_bikes: x.n, empty_slots: null, extra: { uid: x.id } }));
+    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ network: { id, stations } }) });
+  });
+  await context.route(/routing\.openstreetmap\.de\/routed-(car|foot|bike)/, r => {
+    log.push('osrm ' + (/routed-foot/.test(r.request().url()) ? 'foot ' : /routed-bike/.test(r.request().url()) ? 'bike ' : '') + r.request().url().split('?')[1]);
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(F.osrmResponse()) });
   });
   return log;

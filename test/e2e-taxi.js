@@ -2,7 +2,7 @@
 //  · 지도를 길게 누른 곳의 장소 카드 → ‘택시’ → 경로 화면(이동 방법 택시): 걸리는 시간·도착 시각·거리·어림 요금(서울 중형, 낮·심야 할증)
 //  · 경로 옵션·경유지 줄·안내 시작 없음, 차량 길 하나(Valhalla 차량, 출발·도착만)를 지도에
 //  · 카카오 T: 컴퓨터는 누를 수 없음(휴대폰), 안드로이드 intent(taxi/set 출발·도착 좌표, 앱이 없으면 플레이 스토어). 우버 공식 딥링크(지금 위치면 my_location)
-//  · 부르면 최근 목적지에, 차량 ↔ 택시 바꾸기, 경유지가 있으면 빼고 부른다는 알림, 기본 이동 방법 ‘택시’, 320px 에서 이동 방법 넷이 한 줄
+//  · 부르면 최근 목적지에, 차량 ↔ 택시 바꾸기, 경유지가 있으면 빼고 부른다는 알림, 기본 이동 방법 ‘택시’, 320px 에서 이동 방법 다섯(v6.3 자전거까지)이 한 줄
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const assert = require('assert');
@@ -143,7 +143,7 @@ const lastValhalla = log => log.filter(x => x.startsWith('valhalla')).slice(-2);
   t('안드로이드 오류 없음', () => assert.deepStrictEqual(a.errors, []));
   await a.context.close();
 
-  // 6. 320px: 이동 방법 넷이 한 줄(넘치지 않음), 택시 칸도
+  // 6. 320px: 이동 방법 다섯이 한 줄(넘치지 않음), 택시 칸도
   const n = await newPage(browser, { width: 320 });
   await pressAt(n.page, F.P.G);
   await n.page.click('#btnTaxi');
@@ -153,7 +153,7 @@ const lastValhalla = log => log.filter(x => x.startsWith('valhalla')).slice(-2);
     return [document.documentElement.scrollWidth - innerWidth, row.scrollWidth <= row.clientWidth + 1, m.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1, c.scrollWidth <= c.clientWidth + 1,
       [...m.querySelectorAll('button')].map(b => b.textContent).join(',')];
   });
-  t('320px: 이동 방법 넷이 한 줄, 넘치지 않음', () => assert.deepStrictEqual(ov, [0, true, true, true, '차량,도보,대중교통,택시']));
+  t('320px: 이동 방법 다섯이 한 줄, 넘치지 않음', () => assert.deepStrictEqual(ov, [0, true, true, true, '차량,도보,자전거,대중교통,택시']));
   await n.page.screenshot({ path: path.join(OUT, 'taxi-2-320.png') });
   t('320px 오류 없음', () => assert.deepStrictEqual(n.errors, []));
   await n.context.close();

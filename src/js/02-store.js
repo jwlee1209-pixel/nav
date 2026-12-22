@@ -28,12 +28,15 @@ const DEFAULT_SETTINGS = {
   fullscreen: true,      // 안내 중 전체 화면
   guideText: 'l',       // 안내 화면 글자 크기: m 보통(v3.5까지 크기) · l 크게 · xl 아주 크게
   vworldKey: '',         // 브이월드(국토교통부) 인증키 — 아파트·건물 이름, 도로명 주소 검색
-  mode: 'car',           // 기본 이동 방법: car 차량 · walk 도보 · transit 대중교통 · taxi 택시
+  mode: 'car',           // 기본 이동 방법: car 차량 · walk 도보 · bike 자전거 · transit 대중교통 · taxi 택시
   odsayKey: '',          // ODsay 대중교통 API 키 — 있으면 대중교통 길을 이 앱 안에서 찾는다(없으면 카카오맵·네이버 지도로 넘김)
   planFold: false,       // 경로 화면 위쪽 ‘경로 설정’ 칸을 접어 둠(지도를 넓게) — 마지막으로 둔 대로
   traffic: true,         // 실시간 교통 색깔(국가교통정보센터 타일 v4.8 · 경로 위 색 v4.9) — 지도 오른쪽 ‘교통’ 단추
   trafficEta: true,      // 도착 시간·가장 빠른 길에 실시간 교통 반영(v5.0, 차량 경로 — 앞 60km, 안내 중 30km씩)
   autoBackup: 'off',     // 백업 파일 자동 저장(v6.2): off 끄기 · week 매주 · month 매달
+  bikeKind: 'dock',      // 자전거(v6.3): dock 대여소 자전거(따릉이 등) · ebike 전기자전거 · own 내 자전거 — 마지막으로 고른 대로
+  bikeKey: '',           // 공공데이터포털 인증키 — 있으면 대여소마다 남은 자전거 수를 받는다
+  bikeApp: '',           // 대여소 자전거를 빌리는 앱(seoulbike·tmoneygo) — 마지막으로 연 것
 };
 
 const store = {
@@ -310,7 +313,7 @@ function recoverLive(force = false) {
   if (!dest) return null;
   const roads = Array.isArray(L.roads) ? [...new Set(L.roads.map(String))].slice(0, 8) : [];
   const t = { id: String(L.id).slice(0, 40), ts: +L.ts, end: +L.last, pred: +L.pred || act, act, dist: +L.dist0 || len, rr: +L.rr || 0, arrived: false, cut: true,
-    mode: L.mode === 'walk' ? 'walk' : 'car', dest, ...(L.from ? { from: L.from } : {}), ...(roads.length ? { roads } : {}), len, ...(L.free ? { free: true } : {}) };
+    mode: L.mode === 'walk' || L.mode === 'bike' ? L.mode : 'car', dest, ...(L.from ? { from: L.from } : {}), ...(roads.length ? { roads } : {}), len, ...(L.free ? { free: true } : {}) };
   return addTrip(t, len >= 200 ? pts : null);
 }
 
@@ -394,7 +397,7 @@ function roadFactor(name, band) {
 }
 // 경로 소요 시간을 내 기록으로 다시 계산: 배운 도로는 그 도로의 비율, 나머지는 전체 보정 계수
 function personalize(route, ts = Date.now()) {
-  if (route.mode === 'walk') return { dur: route.duration, factors: null, learnedShare: 0 };   // 차량 기록은 도보에 쓰지 않는다
+  if (route.mode === 'walk' || route.mode === 'bike') return { dur: route.duration, factors: null, learnedShare: 0 };   // 차량 기록은 도보·자전거에 쓰지 않는다
   const band = timeBand(ts);
   const g = etaFactor(ts).k;
   const scale = route.stepDur > 0 ? route.duration / route.stepDur : 1;

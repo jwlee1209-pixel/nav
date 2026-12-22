@@ -59,7 +59,7 @@ function bindUI() {
     toast(v ? '음성 안내를 켰습니다' : '음성 안내를 껐습니다');
   };
   $('#gEnd').onclick = async () => { if (await ask('길 안내를 끝낼까요?', { ok: '안내 종료', danger: true })) finishNav(false); };
-  $('#gNext').onclick = transitSkip;     // 대중교통 안내: 도착했어요·탔어요·내렸어요
+  $('#gNext').onclick = () => (S.nav && S.nav.legs ? legSkip() : transitSkip());     // 대중교통 안내: 도착했어요·탔어요·내렸어요, 대여소 자전거(v6.3): 빌렸어요·반납했어요
 
   // 지도 길게 누르기 / 오른쪽 클릭 → 그 위치 장소 카드
   MV.onLongPress = async ll => {
@@ -86,6 +86,7 @@ function bindUI() {
   MV.onRouteClick = idx => { if (S.screen === 'preview' && S.trip) selectRoute(+idx); };
   // 지도의 지나는 곳 번호를 누르면 그곳을 뺀다(v5.1 — 알림의 ‘되돌리기’로 되돌림). 안내 중에는 그대로
   MV.onPassClick = p => { const t = S.trip; if (S.screen === 'preview' && t && t.pass && t.pass.includes(p)) removePass(t, p); };
+  MV.onDockClick = i => { const t = S.trip; if (S.screen === 'preview' && isDock(t)) pickDockAt(t, i); };      // 자전거 대여소(v6.3)
   MV.onSubClick = i => { if (S.subway && (S.screen === 'subway' || S.screen === 'place')) openStation(i); };
   MV.onSubTap = ll => { if (S.subway && S.screen === 'subway') setSubPin(ll); };      // 노선도에서 지도의 빈 곳 → 그곳에 핀
   MV.onLines = pickLines;       // 지나간 길 겹쳐 보기(v6.2)
@@ -134,7 +135,7 @@ function boot() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* 없어도 동작 */ });
   CamDB.load().then(() => {
     if (!CamDB.ready) return;
-    if (S.trip && S.trip.routes.length) { attachCams(S.trip.routes); MV.setCams(S.trip.routes[S.trip.sel].cams); if (S.screen === 'preview') renderSheet(); }
+    if (S.trip && S.trip.routes.length && S.trip.mode !== 'bike') { attachCams(S.trip.routes); MV.setCams(S.trip.routes[S.trip.sel].cams); if (S.screen === 'preview') renderSheet(); }
     if (S.nav && !S.nav.cams.length) setNavCams(S.nav.route);
   });
   // 주행 기록 보관함(v6.0): 읽고(예전 기록·지나간 길 옮기기) 끝내지 못한 지난 주행을 기록한다. 다른 창에서 아직 달리는 중일 수 있어
@@ -160,6 +161,7 @@ function boot() {
     }).catch(() => { /* 다음에 다시 */ });
   }, 4000);
   window.__navi = { S, store, MV, Traffic, RT, ttRemain, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV,
+    legSkip, nextLeg, pickDock, bikeLegsOf, _docks,
     TF, findTrips, monthSums, openTripLines, pickLines, exportFile, backupDue,
     ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }
