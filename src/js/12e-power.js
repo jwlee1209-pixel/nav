@@ -80,7 +80,7 @@ function drawPower() {
   else if (PW.stores.length) st.push(list(PW.stores));
   else st.push(h('p', { class: 'empty', text: PW.storeErr ? '편의점을 찾는 서버에 연결하지 못했습니다. 잠시 뒤 다시 열어 보세요.' : '지도 자료에 1km 남짓 안의 편의점이 없습니다. 실제로는 있을 수 있습니다.' }));
   out.push(group('powerStores', '가까운 편의점', h('p', { class: 'power__p', text: '충전선과 보조배터리를 팝니다. 폰을 충전해 주는지는 가게마다 다릅니다.' }), ...st));
-  out.push(h('p', { class: 'credits', id: 'powerSrc', text: ['편의점: ' + (vwKey() ? '브이월드 · ' : '') + 'OpenStreetMap(Photon).', chgHas() ? `충전하는 곳: 공공데이터포털 ‘${CHG_SRC.rail}’·‘${CHG_SRC.pub}’(${dayLabel(chgAt())} 받음). 고장 나거나 없어졌을 수 있습니다.` : ''].filter(Boolean).join(' ') }));
+  out.push(h('p', { class: 'credits', id: 'powerSrc', text: ['편의점: ' + (vwKey() ? '브이월드 · ' : '') + 'OpenStreetMap(Photon·Nominatim).', chgHas() ? `충전하는 곳: 공공데이터포털 ‘${CHG_SRC.rail}’·‘${CHG_SRC.pub}’(${dayLabel(chgAt())} 받음). 고장 나거나 없어졌을 수 있습니다.` : ''].filter(Boolean).join(' ') }));
   box.replaceChildren(...out);
 }
 

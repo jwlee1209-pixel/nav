@@ -7,7 +7,7 @@
 //    QR 을 찍고 폰으로 값을 치르므로 꺼진 폰으로는 빌릴 수 없다 → 켜져 있을 때 미리 알리는 것이 이 기능의 핵심이다
 //  · 휴대폰을 충전하는 곳(공공데이터포털 인증키가 있으면 — 자전거와 같은 키, 자료마다 활용신청):
 //    국토교통부 ‘철도역 충전설비’(15151819), 지자체 ‘전국전동휠체어급속충전기표준데이터’(15034533) 가운데 휴대전화도 되는 곳
-//  · 가까운 편의점: 브이월드(키가 있으면)와 Photon
+//  · 가까운 편의점: 브이월드(키가 있으면)와 Photon, 되지 않으면 Nominatim
 
 // ── 얼마나 남을까 ──
 const DRAIN = { map: 18, dim: 9 };          // 1시간에 줄어드는 양(%)의 첫 짐작: 지도를 켠 안내, 절전 화면
@@ -213,7 +213,7 @@ function loadCharge({ fresh = false } = {}) {
 const CHG_SRC = { rail: '국토교통부_철도역 충전설비', pub: '전국전동휠체어급속충전기표준데이터' };
 function chgErrText(k, e) {
   const c = e && e.kind === 'api' ? +e.code : 0;
-  if (c === 20 || c === 30) return `이 키로는 ‘${CHG_SRC[k]}’을 받을 수 없습니다. 그 자료 화면에서 ‘활용신청’을 눌렀는지, 키가 맞는지 확인하세요. 방금 신청했다면 한두 시간 뒤에 될 수 있습니다.`;
+  if (c === 20 || c === 30) return `이 키로는 ‘${CHG_SRC[k]}’${josa(CHG_SRC[k], '을/를').slice(CHG_SRC[k].length)} 받을 수 없습니다. 그 자료 화면에서 ‘활용신청’을 눌렀는지, 키가 맞는지 확인하세요. 방금 신청했다면 한두 시간 뒤에 될 수 있습니다.`;
   return bikeErrText(e);
 }
 // 가까운 곳: 닫힌 곳은 뒤로
@@ -227,28 +227,35 @@ function nearCharge(p, { within = 3000, n = 6, now = new Date(), kind = '' } = {
   return out.sort((a, b) => (a.o.open === false ? 1 : 0) - (b.o.open === false ? 1 : 0) || a.d - b.d).slice(0, n);
 }
 
-// ── 가까운 편의점(보조배터리·충전선을 파는 곳) ── 100m 안의 같은 자리에서는 10분 동안 다시 묻지 않는다
+// ── 가까운 편의점(보조배터리·충전선을 파는 곳) ── 100m 안의 같은 자리에서는 10분 동안 다시 묻지 않는다.
+// 브이월드(키가 있으면) → Photon, 둘 다 비었거나 되지 않으면 Nominatim(좁은 네모 안에서 종류로 찾기 — [shop=convenience] + bounded)
 const STORE_NAME = /편의점|^CU|GS\s?25|세븐\s?일레븐|이마트\s?24|미니스톱|스토리웨이|7-eleven/i;
 let _stores = [];
 async function fetchStores(p, { signal, within = 1200, n = 5 } = {}) {
   const P = [+p.lon, +p.lat], near = L => L.map(x => ({ ...x, k: 'store', d: hav([x.lon, x.lat], P) })).filter(x => x.d <= within).sort((a, b) => a.d - b.d).slice(0, n);
   const had = _stores.find(v => Date.now() - v.at < 600e3 && hav(v.P, P) < 100);
   if (had) return near(had.got);
-  let got = [], err = null, ok = false;
-  const add = L => { ok = true; for (const x of L) if (x && STORE_NAME.test(`${x.name} ${x.cat || ''}`) && !got.some(y => hav([x.lon, x.lat], [y.lon, y.lat]) < 25)) got.push(x); };
-  if (vwKey()) {
-    try {
-      const r = await vwCall('search', { service: 'search', request: 'search', version: '2.0', crs: 'EPSG:4326', size: 30, page: 1, query: '편의점', type: 'place',
-        bbox: [P[0] - 0.012, P[1] - 0.01, P[0] + 0.012, P[1] + 0.01].map(v => v.toFixed(4)).join(',') }, signal);
-      add(((r && r.items) || []).map(it => vwItem(it, 'place')));
-    } catch (e) { if (signal && signal.aborted) throw e; err = e; }
-  }
-  try {
+  const got = [], box = (dx, dy) => [P[0] - dx, P[1] - dy, P[0] + dx, P[1] + dy].map(v => v.toFixed(4)).join(',');
+  let err = null, ok = false;
+  // 이름이 없는 가게는 길 이름이 이름으로 나온다 → ‘편의점’으로 적고 길 이름은 주소로
+  const put = (x, name) => {
+    if (!x) return;
+    if (!name) { if (/\d/.test(x.name) && !String(x.addr || '').includes(x.name)) x.addr = [x.addr, x.name].filter(Boolean).join(' '); x.name = '편의점'; }
+    if (STORE_NAME.test(`${x.name} ${x.cat || ''}`) && !got.some(y => hav([x.lon, x.lat], [y.lon, y.lat]) < 25)) got.push(x);
+  };
+  const ask = async fn => { try { await fn(); ok = true; } catch (e) { if (signal && signal.aborted) throw e; err = e; } };
+  if (vwKey()) await ask(async () => {
+    const r = await vwCall('search', { service: 'search', request: 'search', version: '2.0', crs: 'EPSG:4326', size: 30, page: 1, query: '편의점', type: 'place', bbox: box(0.012, 0.01) }, signal);
+    for (const it of (r && r.items) || []) { const x = vwItem(it, 'place'); put(x, x && x.name); }
+  });
+  await ask(async () => {
     const u = `${PHOTON}/reverse?lat=${P[1].toFixed(5)}&lon=${P[0].toFixed(5)}&radius=${(within / 1000).toFixed(1)}&limit=15&lang=default&osm_tag=shop:convenience`;
-    const d = await photonPace(() => fetchJSON(u, { timeout: 9000, signal }));
-    // 이름이 없는 가게는 길 이름이 이름으로 나온다 → ‘편의점’으로 적고 길 이름은 주소로
-    add((d.features || []).map(f => { const x = photonToPlace(f); if (x && !(f.properties || {}).name) { if (/\d/.test(x.name)) x.addr = [x.addr, x.name].filter(Boolean).join(' '); x.name = '편의점'; } return x; }));
-  } catch (e) { if (signal && signal.aborted) throw e; err = e; }
+    for (const f of (await photonPace(() => fetchJSON(u, { timeout: 9000, signal }))).features || []) put(photonToPlace(f), (f.properties || {}).name);
+  });
+  if (!got.length) await ask(async () => {
+    const u = `${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=15&accept-language=ko&countrycodes=kr&bounded=1&viewbox=${box(0.0135, 0.0108)}&q=${encodeURIComponent('[shop=convenience]')}`;
+    for (const r of await nominatimPace(() => fetchJSON(u, { timeout: 9000, signal }))) put(nominatimToPlace(r), r.name);
+  });
   if (!ok) throw err || new Error('stores');
   _stores = [{ at: Date.now(), P, got }, ..._stores].slice(0, 6);
   return near(got);

@@ -94,6 +94,7 @@ const serve = (o = {}) => u => (/infuser/.test(u) ? o.docs || DOCS : /odcloud/.t
   await t('까닭을 우리말로: 그 자료의 이름과 활용신청', () => {
     assert.match(X.chgErrText('rail', thrown(() => X.openRows('{"code":-4,"msg":"x"}'))), /국토교통부_철도역 충전설비.*활용신청/);
     assert.match(X.chgErrText('pub', { kind: 'timeout' }), /늦어/);
+    assert.match(X.chgErrText('rail', { kind: 'api', code: '30' }), /^이 키로는 ‘국토교통부_철도역 충전설비’를 받을/); assert.match(X.chgErrText('pub', { kind: 'api', code: '20' }), /^이 키로는 ‘전국전동휠체어급속충전기표준데이터’를 받을/);
   });
   await t('쪽 나눠 받기: 1,000줄씩 모두, 서버가 40줄씩만 주면 40줄씩', async () => {
     const all = Array.from({ length: 2300 }, (_, i) => ({ fcltyNm: 'x' + i }));
@@ -203,7 +204,15 @@ const serve = (o = {}) => u => (/infuser/.test(u) ? o.docs || DOCS : /odcloud/.t
     assert(/\/reverse\?lat=37\.56650&lon=126\.97800&radius=1\.2&limit=15&lang=default&osm_tag=shop:convenience$/.test(calls[0]), calls[0]);
     await Y.fetchStores({ lat: 37.56652, lon: 126.97801 }); assert.strictEqual(calls.length, 1);
   });
-  await t('편의점 서버에 닿지 않으면 오류로 알린다(빈 목록과 다르게)', async () => { const { Y } = make(() => new Error('down')); assert((await err(Y.fetchStores(HOME))).kind === 'network'); });
+  await t('Photon 이 되지 않거나 비면 Nominatim 에서 종류로(좁은 네모 안), 이름이 없으면 ‘편의점’', async () => {
+    const N = JSON.stringify([{ lat: '37.5661', lon: '126.9791', name: 'CU 가온점', category: 'shop', type: 'convenience', address: { road: '가온로', house_number: '7', city: '서울' } }, { lat: '37.5669', lon: '126.9771', name: '', category: 'shop', type: 'convenience', display_name: '9, 나래길', address: { road: '나래길', house_number: '9', city: '서울' } }]);
+    for (const first of [new Error('down'), ph([])]) {
+      const { Y, calls } = make(u => (/photon/.test(u) ? first : N)), L = J(await Y.fetchStores(HOME));
+      assert.deepStrictEqual(L.map(x => x.name), ['편의점', 'CU 가온점']); assert.match(L[0].addr, /나래길 9/);
+      assert(/nominatim.*bounded=1&viewbox=126\.9645,37\.5557,126\.9915,37\.5773&q=%5Bshop%3Dconvenience%5D$/.test(calls[1]), calls[1]);
+    }
+  });
+  await t('어디에도 닿지 않으면 오류로 알린다(빈 목록과 다르게)', async () => { const { Y, calls } = make(() => new Error('down')); assert((await err(Y.fetchStores(HOME))).kind === 'network'); assert.strictEqual(calls.length, 2); });
 
   console.log('앱·검색 말');
   await t('충전돼지·완충이: 플레이 스토어의 그 앱, 아이폰은 앱 스토어', () => {

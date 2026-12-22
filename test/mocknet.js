@@ -264,13 +264,18 @@ async function install(context, opt = {}) {
   await context.route(/photon\.komoot\.io\/reverse/, r => {
     const u = new URL(r.request().url()), q = k => u.searchParams.get(k), store = q('osm_tag') === 'shop:convenience';
     if (store) log.push(`stores ${q('lat')},${q('lon')} r=${q('radius')} n=${q('limit')}`);
-    if (store && (opt.storesDown || log.storesDown)) return r.abort();
+    if (store && (log.storesDown || log.photonDown)) return r.abort();
     const at = [+q('lon'), +q('lat')], L = !store ? [] : F.STORES.map(x => ({ ...x, d: G.hav(at, [x.lon, x.lat]) })).filter(x => x.d <= +q('radius') * 1000).sort((a, b) => a.d - b.d).slice(0, +q('limit'));
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: L.map(x => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [x.lon, x.lat] }, properties: { name: x.name, osm_key: 'shop', osm_value: 'convenience', type: 'house', city: '서울', district: '가상구', street: '가온로', housenumber: '7' } })) }) });
   });
   await context.route(/nominatim\.openstreetmap\.org\/search/, r => {
     log.push('nominatim ' + decodeURIComponent(r.request().url()));
     const q = new URL(r.request().url()).searchParams.get('q') || '';
+    if (q === '[shop=convenience]') {      // 종류로 찾기(v6.4 편의점 — Photon 이 되지 않을 때): 네모 안의 지어낸 가게
+      if (log.storesDown) return r.abort();
+      const [x0, y0, x1, y1] = new URL(r.request().url()).searchParams.get('viewbox').split(',').map(Number);
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(F.STORES.filter(x => x.lon > x0 && x.lon < x1 && x.lat > y0 && x.lat < y1).map(x => ({ lat: String(x.lat), lon: String(x.lon), name: x.name, category: 'shop', type: 'convenience', addresstype: 'shop', address: { city: '서울', borough: '가상구', road: '가온로', house_number: '7' } }))) });
+    }
     // OSM 에 건물 번호는 없고 길만 있는 경우
     const street = /가온로3가길$/.test(q) ? [{ lat: '37.56050', lon: '126.98950', name: '가온로3가길', display_name: '가온로3가길, 가온동, 가상구, 서울, 대한민국', category: 'highway', type: 'residential', addresstype: 'road', address: { road: '가온로3가길', quarter: '가온동', borough: '가상구', city: '서울', country: '대한민국' } }] : [];
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(street) });

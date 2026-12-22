@@ -112,6 +112,8 @@ const btn = (p, name) => p.click(`#dialog button:has-text("${name}")`);
   await p.evaluate(() => { document.querySelector('.ov__head button').click(); window.__navi.openSettings(); });
   await p.click('#powerGet'); await p.waitForFunction(() => !/받는 중/.test(document.querySelector('#powerMsg').textContent)); v = await txt(p, '#powerMsg');
   t('새로 받지 못해도 전에 받은 것은 그대로, 까닭을 알린다', () => assert.match(v, /역 3곳, 주민센터 등 3곳.*연결하지 못했습니다/));
+  await p.click('.ov__head button'); log.storesDown = false; log.photonDown = true; await p.click('#btnPower'); await idle(p); L = await items(p, '#powerStores');
+  t('편의점: 한 서버(Photon)가 안 되면 다른 서버(Nominatim)에서', () => { assert.deepStrictEqual(L.map(a => a[0]), ['다솜슈퍼', 'CU 가온점', 'GS25 나래점']); assert(log.some(l => /^nominatim .*bounded=1/.test(l))); });
   await done(x, '키 있음');
 
   x = await open(browser, { st: { bikeKey: KEY }, net: { powerNo: ['rail'] } }); ({ p } = x);

@@ -4649,7 +4649,7 @@ const bikeCosting = kind => ({ cycling_speed: BIKE_KMH[kind] || BIKE_KMH.own, us
 //    QR \uc744 \ucc0d\uace0 \ud3f0\uc73c\ub85c \uac12\uc744 \uce58\ub974\ubbc0\ub85c \uaebc\uc9c4 \ud3f0\uc73c\ub85c\ub294 \ube4c\ub9b4 \uc218 \uc5c6\ub2e4 \u2192 \ucf1c\uc838 \uc788\uc744 \ub54c \ubbf8\ub9ac \uc54c\ub9ac\ub294 \uac83\uc774 \uc774 \uae30\ub2a5\uc758 \ud575\uc2ec\uc774\ub2e4
 //  \u00b7 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3(\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \uc778\uc99d\ud0a4\uac00 \uc788\uc73c\uba74 \u2014 \uc790\uc804\uac70\uc640 \uac19\uc740 \ud0a4, \uc790\ub8cc\ub9c8\ub2e4 \ud65c\uc6a9\uc2e0\uccad):
 //    \uad6d\ud1a0\uad50\ud1b5\ubd80 \u2018\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44\u2019(15151819), \uc9c0\uc790\uccb4 \u2018\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u2019(15034533) \uac00\uc6b4\ub370 \ud734\ub300\uc804\ud654\ub3c4 \ub418\ub294 \uacf3
-//  \u00b7 \uac00\uae4c\uc6b4 \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc(\ud0a4\uac00 \uc788\uc73c\uba74)\uc640 Photon
+//  \u00b7 \uac00\uae4c\uc6b4 \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc(\ud0a4\uac00 \uc788\uc73c\uba74)\uc640 Photon, \ub418\uc9c0 \uc54a\uc73c\uba74 Nominatim
 
 // \u2500\u2500 \uc5bc\ub9c8\ub098 \ub0a8\uc744\uae4c \u2500\u2500
 const DRAIN = { map: 18, dim: 9 };          // 1\uc2dc\uac04\uc5d0 \uc904\uc5b4\ub4dc\ub294 \uc591(%)\uc758 \uccab \uc9d0\uc791: \uc9c0\ub3c4\ub97c \ucf20 \uc548\ub0b4, \uc808\uc804 \ud654\uba74
@@ -4855,7 +4855,7 @@ function loadCharge({ fresh = false } = {}) {
 const CHG_SRC = { rail: '\uad6d\ud1a0\uad50\ud1b5\ubd80_\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44', pub: '\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130' };
 function chgErrText(k, e) {
   const c = e && e.kind === 'api' ? +e.code : 0;
-  if (c === 20 || c === 30) return `\uc774 \ud0a4\ub85c\ub294 \u2018${CHG_SRC[k]}\u2019\uc744 \ubc1b\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \uadf8 \uc790\ub8cc \ud654\uba74\uc5d0\uc11c \u2018\ud65c\uc6a9\uc2e0\uccad\u2019\uc744 \ub20c\ub800\ub294\uc9c0, \ud0a4\uac00 \ub9de\ub294\uc9c0 \ud655\uc778\ud558\uc138\uc694. \ubc29\uae08 \uc2e0\uccad\ud588\ub2e4\uba74 \ud55c\ub450 \uc2dc\uac04 \ub4a4\uc5d0 \ub420 \uc218 \uc788\uc2b5\ub2c8\ub2e4.`;
+  if (c === 20 || c === 30) return `\uc774 \ud0a4\ub85c\ub294 \u2018${CHG_SRC[k]}\u2019${josa(CHG_SRC[k], '\uc744/\ub97c').slice(CHG_SRC[k].length)} \ubc1b\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \uadf8 \uc790\ub8cc \ud654\uba74\uc5d0\uc11c \u2018\ud65c\uc6a9\uc2e0\uccad\u2019\uc744 \ub20c\ub800\ub294\uc9c0, \ud0a4\uac00 \ub9de\ub294\uc9c0 \ud655\uc778\ud558\uc138\uc694. \ubc29\uae08 \uc2e0\uccad\ud588\ub2e4\uba74 \ud55c\ub450 \uc2dc\uac04 \ub4a4\uc5d0 \ub420 \uc218 \uc788\uc2b5\ub2c8\ub2e4.`;
   return bikeErrText(e);
 }
 // \uac00\uae4c\uc6b4 \uacf3: \ub2eb\ud78c \uacf3\uc740 \ub4a4\ub85c
@@ -4869,28 +4869,35 @@ function nearCharge(p, { within = 3000, n = 6, now = new Date(), kind = '' } = {
   return out.sort((a, b) => (a.o.open === false ? 1 : 0) - (b.o.open === false ? 1 : 0) || a.d - b.d).slice(0, n);
 }
 
-// \u2500\u2500 \uac00\uae4c\uc6b4 \ud3b8\uc758\uc810(\ubcf4\uc870\ubc30\ud130\ub9ac\u00b7\ucda9\uc804\uc120\uc744 \ud30c\ub294 \uacf3) \u2500\u2500 100m \uc548\uc758 \uac19\uc740 \uc790\ub9ac\uc5d0\uc11c\ub294 10\ubd84 \ub3d9\uc548 \ub2e4\uc2dc \ubb3b\uc9c0 \uc54a\ub294\ub2e4
+// \u2500\u2500 \uac00\uae4c\uc6b4 \ud3b8\uc758\uc810(\ubcf4\uc870\ubc30\ud130\ub9ac\u00b7\ucda9\uc804\uc120\uc744 \ud30c\ub294 \uacf3) \u2500\u2500 100m \uc548\uc758 \uac19\uc740 \uc790\ub9ac\uc5d0\uc11c\ub294 10\ubd84 \ub3d9\uc548 \ub2e4\uc2dc \ubb3b\uc9c0 \uc54a\ub294\ub2e4.
+// \ube0c\uc774\uc6d4\ub4dc(\ud0a4\uac00 \uc788\uc73c\uba74) \u2192 Photon, \ub458 \ub2e4 \ube44\uc5c8\uac70\ub098 \ub418\uc9c0 \uc54a\uc73c\uba74 Nominatim(\uc881\uc740 \ub124\ubaa8 \uc548\uc5d0\uc11c \uc885\ub958\ub85c \ucc3e\uae30 \u2014 [shop=convenience] + bounded)
 const STORE_NAME = /\ud3b8\uc758\uc810|^CU|GS\s?25|\uc138\ube10\s?\uc77c\ub808\ube10|\uc774\ub9c8\ud2b8\s?24|\ubbf8\ub2c8\uc2a4\ud1b1|\uc2a4\ud1a0\ub9ac\uc6e8\uc774|7-eleven/i;
 let _stores = [];
 async function fetchStores(p, { signal, within = 1200, n = 5 } = {}) {
   const P = [+p.lon, +p.lat], near = L => L.map(x => ({ ...x, k: 'store', d: hav([x.lon, x.lat], P) })).filter(x => x.d <= within).sort((a, b) => a.d - b.d).slice(0, n);
   const had = _stores.find(v => Date.now() - v.at < 600e3 && hav(v.P, P) < 100);
   if (had) return near(had.got);
-  let got = [], err = null, ok = false;
-  const add = L => { ok = true; for (const x of L) if (x && STORE_NAME.test(`${x.name} ${x.cat || ''}`) && !got.some(y => hav([x.lon, x.lat], [y.lon, y.lat]) < 25)) got.push(x); };
-  if (vwKey()) {
-    try {
-      const r = await vwCall('search', { service: 'search', request: 'search', version: '2.0', crs: 'EPSG:4326', size: 30, page: 1, query: '\ud3b8\uc758\uc810', type: 'place',
-        bbox: [P[0] - 0.012, P[1] - 0.01, P[0] + 0.012, P[1] + 0.01].map(v => v.toFixed(4)).join(',') }, signal);
-      add(((r && r.items) || []).map(it => vwItem(it, 'place')));
-    } catch (e) { if (signal && signal.aborted) throw e; err = e; }
-  }
-  try {
+  const got = [], box = (dx, dy) => [P[0] - dx, P[1] - dy, P[0] + dx, P[1] + dy].map(v => v.toFixed(4)).join(',');
+  let err = null, ok = false;
+  // \uc774\ub984\uc774 \uc5c6\ub294 \uac00\uac8c\ub294 \uae38 \uc774\ub984\uc774 \uc774\ub984\uc73c\ub85c \ub098\uc628\ub2e4 \u2192 \u2018\ud3b8\uc758\uc810\u2019\uc73c\ub85c \uc801\uace0 \uae38 \uc774\ub984\uc740 \uc8fc\uc18c\ub85c
+  const put = (x, name) => {
+    if (!x) return;
+    if (!name) { if (/\d/.test(x.name) && !String(x.addr || '').includes(x.name)) x.addr = [x.addr, x.name].filter(Boolean).join(' '); x.name = '\ud3b8\uc758\uc810'; }
+    if (STORE_NAME.test(`${x.name} ${x.cat || ''}`) && !got.some(y => hav([x.lon, x.lat], [y.lon, y.lat]) < 25)) got.push(x);
+  };
+  const ask = async fn => { try { await fn(); ok = true; } catch (e) { if (signal && signal.aborted) throw e; err = e; } };
+  if (vwKey()) await ask(async () => {
+    const r = await vwCall('search', { service: 'search', request: 'search', version: '2.0', crs: 'EPSG:4326', size: 30, page: 1, query: '\ud3b8\uc758\uc810', type: 'place', bbox: box(0.012, 0.01) }, signal);
+    for (const it of (r && r.items) || []) { const x = vwItem(it, 'place'); put(x, x && x.name); }
+  });
+  await ask(async () => {
     const u = `${PHOTON}/reverse?lat=${P[1].toFixed(5)}&lon=${P[0].toFixed(5)}&radius=${(within / 1000).toFixed(1)}&limit=15&lang=default&osm_tag=shop:convenience`;
-    const d = await photonPace(() => fetchJSON(u, { timeout: 9000, signal }));
-    // \uc774\ub984\uc774 \uc5c6\ub294 \uac00\uac8c\ub294 \uae38 \uc774\ub984\uc774 \uc774\ub984\uc73c\ub85c \ub098\uc628\ub2e4 \u2192 \u2018\ud3b8\uc758\uc810\u2019\uc73c\ub85c \uc801\uace0 \uae38 \uc774\ub984\uc740 \uc8fc\uc18c\ub85c
-    add((d.features || []).map(f => { const x = photonToPlace(f); if (x && !(f.properties || {}).name) { if (/\d/.test(x.name)) x.addr = [x.addr, x.name].filter(Boolean).join(' '); x.name = '\ud3b8\uc758\uc810'; } return x; }));
-  } catch (e) { if (signal && signal.aborted) throw e; err = e; }
+    for (const f of (await photonPace(() => fetchJSON(u, { timeout: 9000, signal }))).features || []) put(photonToPlace(f), (f.properties || {}).name);
+  });
+  if (!got.length) await ask(async () => {
+    const u = `${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=15&accept-language=ko&countrycodes=kr&bounded=1&viewbox=${box(0.0135, 0.0108)}&q=${encodeURIComponent('[shop=convenience]')}`;
+    for (const r of await nominatimPace(() => fetchJSON(u, { timeout: 9000, signal }))) put(nominatimToPlace(r), r.name);
+  });
   if (!ok) throw err || new Error('stores');
   _stores = [{ at: Date.now(), P, got }, ..._stores].slice(0, 6);
   return near(got);
@@ -10059,7 +10066,7 @@ function drawPower() {
   else if (PW.stores.length) st.push(list(PW.stores));
   else st.push(h('p', { class: 'empty', text: PW.storeErr ? '\ud3b8\uc758\uc810\uc744 \ucc3e\ub294 \uc11c\ubc84\uc5d0 \uc5f0\uacb0\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc7a0\uc2dc \ub4a4 \ub2e4\uc2dc \uc5f4\uc5b4 \ubcf4\uc138\uc694.' : '\uc9c0\ub3c4 \uc790\ub8cc\uc5d0 1km \ub0a8\uc9d3 \uc548\uc758 \ud3b8\uc758\uc810\uc774 \uc5c6\uc2b5\ub2c8\ub2e4. \uc2e4\uc81c\ub85c\ub294 \uc788\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.' }));
   out.push(group('powerStores', '\uac00\uae4c\uc6b4 \ud3b8\uc758\uc810', h('p', { class: 'power__p', text: '\ucda9\uc804\uc120\uacfc \ubcf4\uc870\ubc30\ud130\ub9ac\ub97c \ud31d\ub2c8\ub2e4. \ud3f0\uc744 \ucda9\uc804\ud574 \uc8fc\ub294\uc9c0\ub294 \uac00\uac8c\ub9c8\ub2e4 \ub2e4\ub985\ub2c8\ub2e4.' }), ...st));
-  out.push(h('p', { class: 'credits', id: 'powerSrc', text: ['\ud3b8\uc758\uc810: ' + (vwKey() ? '\ube0c\uc774\uc6d4\ub4dc \u00b7 ' : '') + 'OpenStreetMap(Photon).', chgHas() ? `\ucda9\uc804\ud558\ub294 \uacf3: \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \u2018${CHG_SRC.rail}\u2019\u00b7\u2018${CHG_SRC.pub}\u2019(${dayLabel(chgAt())} \ubc1b\uc74c). \uace0\uc7a5 \ub098\uac70\ub098 \uc5c6\uc5b4\uc84c\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.` : ''].filter(Boolean).join(' ') }));
+  out.push(h('p', { class: 'credits', id: 'powerSrc', text: ['\ud3b8\uc758\uc810: ' + (vwKey() ? '\ube0c\uc774\uc6d4\ub4dc \u00b7 ' : '') + 'OpenStreetMap(Photon\u00b7Nominatim).', chgHas() ? `\ucda9\uc804\ud558\ub294 \uacf3: \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \u2018${CHG_SRC.rail}\u2019\u00b7\u2018${CHG_SRC.pub}\u2019(${dayLabel(chgAt())} \ubc1b\uc74c). \uace0\uc7a5 \ub098\uac70\ub098 \uc5c6\uc5b4\uc84c\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.` : ''].filter(Boolean).join(' ') }));
   box.replaceChildren(...out);
 }
 
@@ -10875,7 +10882,7 @@ function openSettings() {
       h('p', null, '\uac80\uc0c9: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' \u00b7 Nominatim \u2014 ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim \uc774\uc6a9 \uc815\ucc45' }), '(\uc790\ub3d9\uc644\uc131 \uae08\uc9c0, \ucd08\ub2f9 1\ud68c \uc774\ud558, \uacb0\uacfc \uc800\uc7a5 \ud6c4 \uc7ac\uc0ac\uc6a9)\uc744 \uc9c0\ud0a4\ub3c4\ub85d \uac80\uc0c9 \ubc84\ud2bc\uc744 \ub20c\ub800\uc744 \ub54c\ub9cc \uc694\uccad\ud558\uace0 \uacb0\uacfc\ub97c \uc774 \uae30\uae30\uc5d0 7\uc77c\uac04 \ubcf4\uad00\ud569\ub2c8\ub2e4.'),
       h('p', null, '\uc8fc\uc18c\u00b7\uac74\ubb3c \uac80\uc0c9(\uc778\uc99d\ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '\ube0c\uc774\uc6d4\ub4dc(\uad6d\ud1a0\uad50\ud1b5\ubd80 \uacf5\uac04\uc815\ubcf4 \uc624\ud508\ud50c\ub7ab\ud3fc)' }), ' \uac80\uc0c9\u00b7\uc9c0\uc624\ucf54\ub354 API'),
       h('p', null, '\ub300\uc911\uad50\ud1b5: \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' \ub300\uc911\uad50\ud1b5 \uae38\ucc3e\uae30 API, \uc5c6\uc73c\uba74 \uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\ub85c \ucd9c\ubc1c\u00b7\ub3c4\ucc29\ub9cc \ub118\uae41\ub2c8\ub2e4(\uc2e4\uc2dc\uac04 \ub3c4\ucc29 \uc815\ubcf4\ub294 \uadf8 \uc571\uc5d0\uc11c).'),
-      h('p', null, '\ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3(\ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0): \uad6d\ud1a0\uad50\ud1b5\ubd80 \u300c\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44\u300d\u00b7\uc9c0\ubc29\uc790\uce58\ub2e8\uccb4 \u300c\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u300d(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '). \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc\u00b7OpenStreetMap(Photon). \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uae30\uacc4\uc758 \uc704\uce58\ub294 \uac01 \ud68c\uc0ac\uc758 \uc571\uc5d0\uc11c \ubd05\ub2c8\ub2e4.'),
+      h('p', null, '\ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3(\ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0): \uad6d\ud1a0\uad50\ud1b5\ubd80 \u300c\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44\u300d\u00b7\uc9c0\ubc29\uc790\uce58\ub2e8\uccb4 \u300c\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u300d(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '). \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc\u00b7OpenStreetMap(Photon\u00b7Nominatim). \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uae30\uacc4\uc758 \uc704\uce58\ub294 \uac01 \ud68c\uc0ac\uc758 \uc571\uc5d0\uc11c \ubd05\ub2c8\ub2e4.'),
       h('p', null, '\uc790\uc804\uac70 \ub300\uc5ec\uc18c: \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0 \ud589\uc815\uc548\uc804\ubd80 \ud55c\uad6d\uc9c0\uc5ed\uc815\ubcf4\uac1c\ubc1c\uc6d0 \u300c\uc804\uad6d \uacf5\uc601\uc790\uc804\uac70 \uc2e4\uc2dc\uac04 \uc815\ubcf4\u300d(', h('a', { href: 'https://www.data.go.kr/data/15126639/openapi.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '), \uc5c6\uc73c\uba74 ', h('a', { href: 'https://citybik.es', target: '_blank', rel: 'noopener', text: 'CityBikes' }), ' \uacf5\uac1c \uc790\ub8cc. \uc2a4\uc719\u00b7\uc9c0\ucfe0 \uac19\uc740 \uc804\uae30\uc790\uc804\uac70\uc758 \uc704\uce58\ub294 \uacf5\uac1c\ub41c \uc790\ub8cc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.'),
       h('p', null, '\uc2e4\uc2dc\uac04 \uad50\ud1b5: ', h('a', { href: 'https://www.its.go.kr/opendata/', target: '_blank', rel: 'noopener', text: '\uad6d\uac00\uad50\ud1b5\uc815\ubcf4\uc13c\ud130(ITS)' }), ' \uad50\ud1b5\uc18c\ud1b5\uc815\ubcf4 \uc9c0\ub3c4 \ud0c0\uc77c\u00b7WFS(\ub3c4\ub85c \uad6c\uac04 \uc0c9, \uace0\uc18d\uad6d\ub3c4\u00b7\uc77c\ubc18\uad6d\ub3c4 \ud1b5\uacfc \uc18d\ub3c4 \u2014 5\ubd84 \ub2e8\uc704, \uc778\uc99d\ud0a4 \uc5c6\uc774 \uacf5\uac1c)'),
       h('p', null, '\ub2e8\uc18d \uce74\uba54\ub77c: \uacbd\ucc30\uccad\u00b7\uc9c0\ubc29\uc790\uce58\ub2e8\uccb4 \u300c\uc804\uad6d\ubb34\uc778\uad50\ud1b5\ub2e8\uc18d\uce74\uba54\ub77c\ud45c\uc900\ub370\uc774\ud130\u300d(', h('a', { href: 'https://www.data.go.kr/data/15028200/standard.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), ')'),
