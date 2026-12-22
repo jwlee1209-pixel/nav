@@ -242,27 +242,30 @@ t('즐겨찾는 경로는 30개까지(백업을 읽을 때도)', () => {
     const a = ds[0], b = ds[ds.length - 1];
     const skip = new Set(bumps.filter(([s, e]) => !ds.some(d => d > s + 10 && d < e - 10)).flatMap(([, , i]) => [i + 1, i + 2]));
     // opt.joinAt: 출발에서 기록으로 들어갈 때 그 거리(m)의 곳으로 곧장(그 앞에 지나는 점이 없으면) — 실제 서버가 다른 길로 들어오는 것처럼
-    const ja = opt.joinAt && !ds.slice(1, -1).some(d => d > a && d < opt.joinAt) ? opt.joinAt : a;
+    const ja = opt.joinAt > a && !ds.slice(1, -1).some(d => d > a && d < opt.joinAt) ? opt.joinAt : a;
     const pts = [G.pointAt(trk, cum, ja).p];
     trk.forEach((p, i) => { if (cum[i] > ja && cum[i] < b && !skip.has(i)) pts.push(p); });
     pts.push(G.pointAt(trk, cum, b).p);
+    // opt.side: 그 거리만큼 서쪽의 다른 길로 올라와서 들어간다
+    if (ja > a && opt.side) pts.unshift([x0 - opt.side * kx, G.pointAt(trk, cum, a).p[1]], [x0 - opt.side * kx, pts[0][1]]);
     if (q.locations[0] && G.nearestOnLine(trk, [q.locations[0].lon, q.locations[0].lat]).d > 5) pts.unshift([q.locations[0].lon, q.locations[0].lat]);
     const trip = F.vtrip({ pts, names: [], kmh: 60 });
     return { ok: true, status: 200, json: async () => ({ trip }), text: async () => JSON.stringify({ trip }) };
   };
   const Y = load(['00-util', '01-geo', '02-store', '05-route'], { fetch: fakeFetch, AbortController });
   const S0 = { lat: trk[0][1], lon: trk[0][0] }, D0 = { lat: trk[trk.length - 1][1], lon: trk[trk.length - 1][0] };
-  await at('긴 길도 한 요청에 지점 10곳을 넘지 않고, 건너뛴 옆길은 고쳐 찾아 기록을 더 따른다', async () => {
+  await at('긴 길도 한 요청에 지점 10곳을 넘지 않고, 건너뛴 옆길은 고쳐 찾아(남은 곳은 그 구간만 따로 물어) 기록을 모두 따른다', async () => {
     reqs.length = 0;
     const r = (await Y.findRoutesAlong(trk, { start: S0, dest: D0 })).routes[0];
-    assert(reqs.length >= 2 && reqs.length <= 3, '요청 ' + reqs.length + '번(처음 + 고쳐 찾기 2번까지)');
+    assert(reqs.length >= 2 && reqs.length <= 5, '요청 ' + reqs.length + '번(처음 + 고쳐 찾기 2번 + 구간만 2번까지)');
     assert(reqs.every(q => q.locations.length <= 10), reqs.map(q => q.locations.length).join());
     assert(reqs.every(q => q.locations.slice(1, -1).every(l => l.type === 'through' && l.heading_tolerance === 60)));
     const inside = q => bumps.filter(([s0, e0]) => q.locations.some(l => { const d = Y.nearestOnLine(trk, [l.lon, l.lat]).along; return d > s0 + 10 && d < e0 - 10; })).length;
     const n0 = inside(reqs[0]), n1 = Math.max(...reqs.map(inside));
     assert(n1 > n0 && n1 >= 7, `옆길 9곳 가운데 처음 ${n0}곳 → ${n1}곳을 지남`);
-    assert(r.follow.share > 0.9 && r.follow.vias <= 8, JSON.stringify(r.follow));
-    assert(!r.follow.cut && !r.spliced, '기록이 더 돌아간 옆길(서버 길이 더 짧음)은 기록한 길로 잇지 않음');
+    assert(r.follow.share > 0.99, JSON.stringify(r.follow));
+    assert(!r.follow.cut && !r.spliced, '모두 서버 길(이름 안내)로 — 기록한 길로 이을 곳이 남지 않음: ' + JSON.stringify(r.follow));
+    assert(r.srv && r.srv.length === 3 && Math.abs(r.distance - cum[cum.length - 1]) < 30, '갈아 끼운 경로: 조각 ' + (r.srv || []).length + ', ' + Math.round(r.distance));
   });
   await at('꼭 지날 곳(keep)은 첫 요청부터 지나는 점으로(그 곁 2 m 안)', async () => {
     reqs.length = 0;
@@ -272,9 +275,9 @@ t('즐겨찾는 경로는 30개까지(백업을 읽을 때도)', () => {
     const th = reqs[0].locations.slice(1, -1);
     assert(th.length <= 8 && th.some(l => Y.hav([l.lon, l.lat], K) < 2), JSON.stringify(th.map(l => [l.lon, l.lat])));
   });
-  await at('안내 중 다시 찾을 때(rounds 1)는 고쳐 찾기를 한 번만', async () => {
+  await at('안내 중 다시 찾을 때(plan: false, rounds 1)는 고쳐 찾기를 한 번만', async () => {
     reqs.length = 0;
-    await Y.findRoutesAlong(trk, { start: S0, dest: D0, rounds: 1 });
+    await Y.findRoutesAlong(trk, { start: S0, dest: D0, rounds: 1, plan: false });
     assert(reqs.length <= 2, reqs.length);
   });
   await at('지금 위치에서 기록으로 들어가는 첫머리(떨어진 거리의 세 배, 적어도 300 m)는 고치지 않는다(되짚어 가지 않게)', async () => {
@@ -287,8 +290,8 @@ t('즐겨찾는 경로는 30개까지(백업을 읽을 때도)', () => {
     assert(ds.every(d => d < join || d > 2000), JSON.stringify({ join: Math.round(join), ds: ds.map(Math.round) }));
   });
   await at('기록 곁(50 m)에서 출발했는데 첫 2 km 를 다르게 가면 300 m 뒤부터는 고친다', async () => {
-    reqs.length = 0; opt.joinAt = 2000;
-    const near = { lat: S0.lat + 0.001, lon: S0.lon - 0.00056 };   // 기록 서쪽 50 m
+    reqs.length = 0; opt.joinAt = 2000; opt.side = 300;
+    const near = { lat: S0.lat + 0.001, lon: S0.lon - 0.00056 };   // 기록 서쪽 50 m(실제 길은 300 m 서쪽으로 가서 올라온다)
     const r = (await Y.findRoutesAlong(trk, { start: near, dest: D0 })).routes[0];
     const first = reqs[0].locations.slice(1, -1).map(l => Y.nearestOnLine(trk, [l.lon, l.lat]).along);
     const later = reqs.slice(1).flatMap(q => q.locations.slice(1, -1).map(l => Y.nearestOnLine(trk, [l.lon, l.lat]).along));
@@ -296,7 +299,9 @@ t('즐겨찾는 경로는 30개까지(백업을 읽을 때도)', () => {
     // 고친 뒤 경로는 첫 2 km 도 기록대로(300 m 뒤부터)
     const head = Y.sliceLine(trk, cum, 500, 1900);
     assert(Y.coverage(head, r.coords).share > 0.95 && r.follow.share > 0.95, JSON.stringify({ head: Y.coverage(head, r.coords).share, all: r.follow.share }));
-    opt.joinAt = 0;
+    // 첫머리는 서버도 갈 수 있는 보통 길(그 위에서 떠나면 그대로 간다)이라 기록한 길로 잇지 않는다
+    assert(!r.follow.cut, JSON.stringify(r.follow));
+    opt.joinAt = 0; opt.side = 0;
   });
 
   // ── 지도에 막힌 길(v6.1): 기록한 길 이어 붙이기 ──
@@ -345,7 +350,7 @@ t('즐겨찾는 경로는 30개까지(백업을 읽을 때도)', () => {
     assert(Z.sayStep(turns[1], 200) === '200미터 앞에서 동쪽길로 좌회전입니다', Z.sayStep(turns[1], 200));
     assert(Z.coverage(tr, r.coords).share > 0.97, Z.coverage(tr, r.coords).share);
   });
-  await at('서버 길이 기록과 비슷한 길이로 나란히 간 곳·기록보다 짧게 간 곳은 잇지 않음', async () => {
+  await at('나란한 옆길(50 m)로 간 곳은 그대로, 기록이 돌아간 곳을 서버가 질러가면 기록한 길로(v6.2 기록이 먼저)', async () => {
     // 600 m 동안 동쪽 50 m 나란한 길
     routeFor = () => ({ pts: [at3(0), at3(1000), ea(at3(1000), 50), ea(at3(1600), 50), at3(1600), at3(3000)] });
     let r = (await Z.findRoutesAlong(line3, { start: s3, dest: d3 })).routes[0];
@@ -354,7 +359,9 @@ t('즐겨찾는 경로는 30개까지(백업을 읽을 때도)', () => {
     const bump = [at3(0), at3(1000), ea(at3(1000), 400), ea(at3(1600), 400), at3(1600), at3(3000)];
     routeFor = () => ({ pts: line3 });
     r = (await Z.findRoutesAlong(bump, { start: s3, dest: d3, rounds: 0 })).routes[0];
-    assert(!r.spliced && !r.follow.cut, JSON.stringify(r.follow));
+    assert(r.spliced && r.follow.cut === 1 && r.follow.share > 0.98 && Math.abs(r.distance - 3800) < 40, JSON.stringify(r.follow));
+    // 서버가 더 짧은 보통 길로 간 곳이라 시간은 시속 20 km 가 아니라 바꾼 서버 길의 빠르기(시속 40 km)로
+    assert(Math.abs(r.duration - 3800 / (40 / 3.6)) < 20, '시간 ' + Math.round(r.duration));
   });
   await at('출발: 기록 위에서 출발했는데 나가는 길이 막혀 돌아가면 처음부터 기록한 길로(출발 단계 ‘기록한 길’)', async () => {
     // 막힌 곳 0~300 m: 서버는 서쪽 300 m → 북쪽 600 m → 동쪽 300 m(600 m 에서 기록과 만남)
@@ -365,10 +372,17 @@ t('즐겨찾는 경로는 30개까지(백업을 읽을 때도)', () => {
     assert(Z.hav(r.coords[0], at3(0)) < 1 && Math.abs(r.distance - 3000) < 40, Math.round(r.distance));
     assert(r.coords.filter(c => Z.hav(c, at3(0)) < 1).length === 1, '처음 점 하나');
     // 기록에서 떨어진 곳(150 m 서쪽)에서 출발하면 기록으로 들어가는 길은 서버 길 그대로
+    // — 기록의 첫머리는 서버도 갈 수 있는 보통 길이다(그 위에서 떠나는 길을 물으면 그대로 답한다)
     const off = { lat: y0, lon: x0 - 150 * kx };
-    routeFor = () => ({ pts: [[off.lon, off.lat], ea(at3(600), -150), at3(600), at3(3000)] });
+    const onLine = q => Math.abs(q.locations[0].lon - x0) < 1e-5;
+    routeFor = q => (onLine(q) ? { pts: [at3(0), at3(600)] } : { pts: [[off.lon, off.lat], ea(at3(600), -150), at3(600), at3(3000)] });
     const r2 = (await Z.findRoutesAlong(line3, { start: off, dest: d3 })).routes[0];
     assert(!r2.spliced, JSON.stringify(r2.follow));
+    // 그 첫머리가 막혀 있으면(그 위에서 떠나도 돌아가면) 같은 단지 안으로 보고 기록한 길로(v6.2)
+    routeFor = q => (onLine(q) ? { pts: [at3(0), ea(at3(0), 300), ea(at3(600), 300), at3(600)] } : { pts: [[off.lon, off.lat], ea(at3(600), -150), at3(600), at3(3000)] });
+    const r3 = (await Z.findRoutesAlong(line3, { start: off, dest: d3 })).routes[0];
+    assert(r3.spliced && r3.follow.cut === 1 && Z.hav(r3.coords[0], [off.lon, off.lat]) < 1, JSON.stringify(r3.follow));
+    assert(Z.coverage(line3, r3.coords).share > 0.98 && Math.abs(r3.distance - 3150) < 40, Math.round(r3.distance));
   });
   await at('도착: 도착지가 막힌 곳 안이면 기록 끝까지 기록한 길로(서버가 붙인 바깥 길 대신)', async () => {
     // 막힌 곳 2700~3000 m: 서버는 2690 m 에서 동쪽 300 m → 북쪽 310 m → 서쪽 240 m(기록 끝 60 m 동쪽에서 끝)
@@ -389,11 +403,11 @@ t('즐겨찾는 경로는 30개까지(백업을 읽을 때도)', () => {
     routeFor = () => ({ pts: [ea(at3(0), 60), ea(at3(250), 60), at3(250), at3(3000)] });
     r = (await Z.findRoutesAlong(line3, { start: s3, dest: d3 })).routes[0];
     assert(r.spliced && r.follow.cut === 1 && Z.hav(r.coords[0], at3(0)) < 1 && r.steps[0].name === '기록한 길', JSON.stringify(r.follow) + ' ' + JSON.stringify(r.coords[0]));
-    // 기록 끝이 주차장을 맴돈 것처럼 구불구불하면(곧은 거리의 1.5배 넘게) 끝은 서버 길대로
+    // 기록 끝이 주차장을 맴돈 것처럼 구불구불하면(곧은 거리의 1.5배 넘게) 맴돈 것은 펴고 기록 끝까지(v6.2 — v6.1 은 80 m 떨어진 서버 길 끝에서 끝났다)
     const loop = [at3(0), at3(2850), ea(at3(2850), 60), ea(at3(2950), 60), ea(at3(2950), -60), ea(at3(2850), -60), at3(2900)];
     routeFor = () => ({ pts: [at3(0), at3(2850), ea(at3(2850), 80), ea(at3(2900), 80)] });
     r = (await Z.findRoutesAlong(loop, { start: s3, dest: { lat: y0 + 2900 * M, lon: x0 } })).routes[0];
-    assert(!r.spliced, JSON.stringify(r.follow));
+    assert(Z.hav(r.coords[r.coords.length - 1], at3(2900)) < 1 && r.distance < 3080 && Z.lineLen(loop) > 3300, `${Math.round(r.distance)} m(기록 ${Math.round(Z.lineLen(loop))} m) ` + JSON.stringify(r.follow));
   });
   await at('고쳐 찾을 때 막힌 곳 너머의 점까지 멀리 돌아 들어갔다 나오는 길(150 m 넘게 더 긴 길)은 고르지 않음', async () => {
     // 지나는 점이 막힌 곳(1000~1300 m) 안에 있으면 서버는 북쪽 끝까지 돌아가 남쪽으로 내려와 그 점에서 유턴해 나온다

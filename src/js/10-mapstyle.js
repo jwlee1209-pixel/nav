@@ -120,6 +120,9 @@ function mapLayers(P) {
     // 차량 경로를 그리는 동안은 옅게(경로 자체를 교통 색으로 칠하므로)
     { id: 'traffic', type: 'raster', source: 'traffic', minzoom: 6, maxzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
     { id: 'traffic-hi', type: 'raster', source: 'traffic-hi', minzoom: 15, layout: { visibility: 'none' }, paint: { 'raster-opacity': P.trafficOp, 'raster-fade-duration': 200 } },
+    // 지나간 길 겹쳐 보기(v6.2): 옅은 선이 겹칠수록 진해진다. 누른 길을 지난 기록이 있으면 나머지는 회색으로
+    { id: 'tlines', type: 'line', source: 'tlines', layout: { 'line-join': 'round', 'line-cap': 'round', 'line-sort-key': ['get', 'on'] },
+      paint: { 'line-color': ['match', ['get', 'on'], 1, P.route, P.altCase], 'line-opacity': ['get', 'a'], 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3, 14, 5, 18, 11] } },
     // 도보 안내(v5.2): 경로 밖에 있을 때 내 위치에서 경로까지 점선
     { id: 'link-line', type: 'line', source: 'link', layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': P.route, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'line-dasharray': [0.1, 2] } },
@@ -240,6 +243,7 @@ function buildStyle(theme) {
       facr: { type: 'geojson', data: empty },
       transit: { type: 'geojson', data: empty },
       link: { type: 'geojson', data: empty },
+      tlines: { type: 'geojson', data: empty },
       subway: { type: 'geojson', data: empty },
       subnear: { type: 'geojson', data: empty },
       traffic: { type: 'raster', tiles: trafficTiles(trafficB = trafficBucket()), tileSize: 256, minzoom: 7, maxzoom: 15, attribution: TRAFFIC_ATTR },

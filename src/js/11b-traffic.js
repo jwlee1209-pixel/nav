@@ -7,7 +7,7 @@
 //  · 받지 못하면(인터넷·센터 점검) 지도 타일 오류 알림과 따로, 한 번만 알린다.
 const Traffic = {
   timer: 0, errShown: false, inited: false, rtB: -1,
-  wanted() { return !!store.settings.traffic && !MV.subOn; },
+  wanted() { return !!store.settings.traffic && !MV.subOn && !MV.linesOn; },
   init() {
     if (this.inited) return;
     this.inited = true;

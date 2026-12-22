@@ -14,6 +14,10 @@ function distTrend(h) {
 // 가지 않은 길을 볼 안내(v5.4): 길을 고르는 곳 — 회전·진출로·출구·갈림길(유턴·회전교차로·합류는 빼고)
 const SKIP_KINDS = new Set(['turn', 'ramp', 'exit', 'fork']);
 
+// 기록한 길로 이은 곳(v6.2, route.zones — 단지 안쪽 길·지도에 없는 길): 경로에서 이만큼(m) 떨어질 때까지는 다시 찾지 않는다. 지도가 모르는 곳이라
+// 다시 찾아도 바깥으로 도는 길만 나오고, 그 안의 길은 운전하는 사람이 안다
+const ZONE_TOL = 120;
+
 class Guide {
   constructor(route, o) {
     this.r = route;
@@ -81,7 +85,7 @@ class Guide {
       if (this.matched && !c) {
         const along = cum[i] + pr.t * L;
         if (along < this.d - 40) cost += 30;              // 뒤로 크게 튀는 매칭 억제
-      }
+      } else if (!this.matched && !this.W) cost += Math.min(40, (cum[i] + pr.t * L) * 0.05);   // 처음에는 비슷하게 가까우면 경로 앞쪽(단지를 나와 그 곁을 도는 경로, v6.2)
       if (!best || cost < best.cost) best = { i, along: cum[i] + pr.t * L, dist: pr.d, cost };
     }
     return best;
@@ -223,6 +227,12 @@ class Guide {
         }
         link = [p, pointAt(this.r.coords, this.r.cum, near ? this.d : m.along).p];
       }
+    } else if (!W && m && !this.arrived && this.inZone(m.along) && m.dist <= ZONE_TOL + Math.min(acc, 60) / 2) {
+      // 기록한 길로 이은 곳 곁(v6.2): 이탈로 보지 않고 가장 가까운 곳을 진행 위치로 안내를 이어 간다. 떨어진 만큼은 점선(link)
+      near = true;
+      this.offN = 0; this.offT = 0;
+      if (!this.matched || (m.along >= this.d - 30 && m.along <= this.d + 300)) this.d = m.along;
+      if (m.dist > 40) link = [p, pointAt(this.r.coords, this.r.cum, this.d).p];
     } else if ((acc <= (W ? 40 : 60) || (!W && acc <= 100 && m && m.dist > acc + 30)) && !this.arrived) {
       this.countOff(now, fix, m, hd, v);   // 정확도 60~100m 위성 위치는 그 정확도에 30m 를 더해도 경로 밖일 때만(v5.4)
     }
@@ -249,9 +259,12 @@ class Guide {
       this.say('경로를 벗어나 다시 탐색합니다', { urgent: true });
       // 흐린 위치로 정해졌으면 새 경로는 10초 안의 마지막 정확한 위치에서(흐린 위치는 옆 길에 붙을 수 있다)
       const o = weak && this.lastFix && now - this.lastFix.t < 10000 ? this.lastFix : fix;
-      this.ev('offroute', { lon: o.lon, lat: o.lat, heading: hd, speed: v, skip: W ? null : this.skipped(hd, v) });
+      this.ev('offroute', { lon: o.lon, lat: o.lat, heading: hd, speed: v, skip: W || this.inZone(this.d) ? null : this.skipped(hd, v) });
     }
   }
+
+  // 경로 위 거리 x 가 기록한 길로 이은 곳(앞뒤 40 m)인가
+  inZone(x) { return (this.r.zones || []).some(([a, b]) => x >= a - 40 && x <= b + 40); }
 
   // 경로를 벗어나는 중에 온 조금 흐린 위치(정확도 50~100m): 그 정확도에 30m 를 더해도 경로 밖이면 이탈 쪽으로 센다(v5.4).
   // 그만큼 멀지 않으면 null(그 자리에서 기다림). 속도·방향은 정확한 위치로만 잰다
@@ -389,7 +402,8 @@ class Guide {
 
     // 도착(도보로 경로 곁을 걸어 왔으면 목적지 20m 안에서 — 경로 끝 옆을 지난 것만으로는 아니다)
     const endD = on || near ? hav(p, this.r.coords[this.r.coords.length - 1]) : Infinity;
-    const reached = W ? ((rem < 12 && !near) || endD < (near ? 20 : 15)) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
+    // 차량으로 기록한 길로 이은 곳 곁(v6.2)이면 끝에서 40m 안, 또는 끝 곁(100m)에 멈췄을 때 — 옆 줄에 세워도 도착으로
+    const reached = W ? ((rem < 12 && !near) || endD < (near ? 20 : 15)) : near ? endD < 40 || (endD < 100 && rem < 120 && this.speed < 1) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
     if (!this.arrived && (this.matched || near) && reached && !est) {   // 추정 위치로는 도착하지 않는다
       this.arrived = true;
       const last = steps[steps.length - 1];

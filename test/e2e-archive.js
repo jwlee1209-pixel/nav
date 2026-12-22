@@ -12,7 +12,7 @@ const F = require('./fixtures');
 const G = require('./load')(['01-geo', '00-util']);
 const OUT = path.join(__dirname, 'out');
 fs.mkdirSync(OUT, { recursive: true });
-const FILE = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
+const FILE = mock.SITE;
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓', m); };
 const P = F.P;
@@ -35,8 +35,9 @@ for (let i = 0; i < 300; i++) {
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
   const newCtx = async () => {
-    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, geolocation: { latitude: P.A[1], longitude: P.A[0], accuracy: 8 }, permissions: ['geolocation'], locale: 'ko-KR', timezoneId: 'Asia/Seoul', acceptDownloads: true });
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, geolocation: { latitude: P.A[1], longitude: P.A[0], accuracy: 8 }, permissions: ['geolocation'], locale: 'ko-KR', timezoneId: 'Asia/Seoul', serviceWorkers: 'block', acceptDownloads: true });
     await mock.install(c);
+    await mock.site(c);
     await c.addInitScript(() => {
       window.idb = () => new Promise(res => { const r = indexedDB.open('gilnavi', 1); r.onsuccess = () => { const q = r.result.transaction('trips').objectStore('trips').getAllKeys(); q.onsuccess = () => { res(q.result); r.result.close(); }; q.onerror = () => res([]); }; r.onerror = () => res([]); });
       if (window.speechSynthesis) { speechSynthesis.speak = () => {}; speechSynthesis.cancel = () => {}; }

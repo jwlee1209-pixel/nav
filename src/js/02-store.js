@@ -33,6 +33,7 @@ const DEFAULT_SETTINGS = {
   planFold: false,       // 경로 화면 위쪽 ‘경로 설정’ 칸을 접어 둠(지도를 넓게) — 마지막으로 둔 대로
   traffic: true,         // 실시간 교통 색깔(국가교통정보센터 타일 v4.8 · 경로 위 색 v4.9) — 지도 오른쪽 ‘교통’ 단추
   trafficEta: true,      // 도착 시간·가장 빠른 길에 실시간 교통 반영(v5.0, 차량 경로 — 앞 60km, 안내 중 30km씩)
+  autoBackup: 'off',     // 백업 파일 자동 저장(v6.2): off 끄기 · week 매주 · month 매달
 };
 
 const store = {
@@ -47,7 +48,7 @@ const store = {
   roads: {},             // 도로별·시간대별 실제 통행 속도 학습 {'도로명|시간대': {r, n, t}}
   view: null,            // 마지막 지도 위치 {c:[lon,lat], z}
   scache: [],            // 검색 결과 캐시 [[key, ts, results]]
-  meta: {},              // 한 번만 하는 정리 작업 표시 {ko: 1 = 저장된 장소 한글화 완료}
+  meta: {},              // 한 번만 하는 정리 작업 표시 {ko: 1 = 저장된 장소 한글화 완료}, 백업(v6.2) {bk: 마지막 저장 {t, n, mark}, bkNo: 1 = 자동 저장 권하기를 봄}
 };
 
 function placeKey(p) { return p ? `${(+p.lat).toFixed(4)},${(+p.lon).toFixed(4)}` : ''; }

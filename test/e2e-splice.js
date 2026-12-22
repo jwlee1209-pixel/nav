@@ -76,11 +76,11 @@ const INNER = [GT.X, GT.Y];                       // 막힌 안쪽 길
   ok(Math.abs(I.dist - TLEN) < 60, `거리 = 기록 ${Math.round(TLEN)} m ≈ ${I.dist} m (헤매는 길은 ${Math.round(G.lineLen(G.decodePolyline(F.gateTrips().inside.legs[0].shape, 6)))} m)`);
   ok(innerCov(coords) > 0.97 && G.coverage(TRACK, coords).share > 0.97, `막힌 안쪽 길·기록 전체를 그대로 지남(${G.coverage(TRACK, coords).share.toFixed(2)})`);
   ok(I.steps.join(' ') === 'turn/right:종로 turn/left:정문길 turn/right:율곡로 turn/right:대학로 arrive:', '안내: ' + I.steps.join(' '));
-  ok(I.trk.join() === 'continue:기록한 길,turn:정문길', '이은 곳: 첫머리 ‘기록한 길’(말하지 않는 단계)·안쪽 길로 도는 곳은 서버 길의 이름으로: ' + I.trk.join());
+  ok(I.trk.join() === 'continue:기록한 길', '이은 곳: 첫머리 ‘기록한 길’(말하지 않는 단계), 안쪽 길로 도는 곳은 서버 길의 안내 그대로: ' + I.trk.join());
   const card = (await page.textContent('.rcard >> nth=0')).replace(/\s+/g, ' ');
-  ok(/즐겨찾는 경로 그대로 · 지도에 막힌 1곳은 기록한 길로/.test(card), '카드: ' + card.slice(card.indexOf('즐겨찾는')));
+  ok(/즐겨찾는 경로 그대로 · 1곳은 기록한 길로 이음/.test(card), '카드: ' + card.slice(card.indexOf('즐겨찾는')));
   const note = await page.textContent('#plan .note, .sheet .note').catch(() => '');
-  ok(/지도에서 막혀 있거나 없는 길 1곳\(\d+m\)은 경로 서버가 지나가지 못해 기록한 길을 그대로 이어 안내합니다/.test(note), '풀이 글: ' + note.slice(0, 70));
+  ok(/경로 서버가 기록대로 가지 못하는 1곳\(\d+m\)은 기록한 길을 그대로 이어 안내합니다/.test(note), '풀이 글: ' + note.slice(0, 70));
   await shot('fav');
   await home();
 
@@ -91,7 +91,7 @@ const INNER = [GT.X, GT.Y];                       // 막힌 안쪽 길
   I = await info();
   ok(vreq[k0] && vreq[k0].locations.some(l => l.type === 'through'), '첫 요청은 우선 경로를 따라가는 요청');
   ok(I.fav === '안쪽 길로' && /pri/.test(I.tags) && I.spliced && I.follow.cut === 1 && I.uturn === 0, `맨 위·고름: ★${I.fav} [${I.tags}] 이은 곳 ${I.follow.cut}`);
-  ok(/지도에 막힌 1곳은 기록한 길로/.test(await page.textContent('.rcard >> nth=0')), '카드에도 표시');
+  ok(/1곳은 기록한 길로 이음/.test(await page.textContent('.rcard >> nth=0')), '카드에도 표시');
   await shot('pri');
 
   console.log('③ 그 길로 실제 안내 → 기록대로 달리면 다시 찾지 않고 도착');

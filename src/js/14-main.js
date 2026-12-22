@@ -88,6 +88,7 @@ function bindUI() {
   MV.onPassClick = p => { const t = S.trip; if (S.screen === 'preview' && t && t.pass && t.pass.includes(p)) removePass(t, p); };
   MV.onSubClick = i => { if (S.subway && (S.screen === 'subway' || S.screen === 'place')) openStation(i); };
   MV.onSubTap = ll => { if (S.subway && S.screen === 'subway') setSubPin(ll); };      // 노선도에서 지도의 빈 곳 → 그곳에 핀
+  MV.onLines = pickLines;       // 지나간 길 겹쳐 보기(v6.2)
   MV.onHitClick = i => { if (S.results && S.results.items[i]) openPlace(S.results.items[i]); };
   MV.onPtClick = pr => { if (S.screen === 'guide') return; openPlace({ name: pr.pname, label: pr.kind === 'home' ? '집' : pr.kind === 'work' ? '회사' : '', addr: pr.addr, lat: +pr.lat, lon: +pr.lon }); };
   let mapErrShown = false;
@@ -120,6 +121,7 @@ function boot() {
   }
   bindUI();
   Traffic.init();
+  initAutoBackup();
   MV.whenLoaded(refreshPts);
   go('home');
   initA2hs();
@@ -158,6 +160,7 @@ function boot() {
     }).catch(() => { /* 다음에 다시 */ });
   }, 4000);
   window.__navi = { S, store, MV, Traffic, RT, ttRemain, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV,
+    TF, findTrips, monthSums, openTripLines, pickLines, exportFile, backupDue,
     ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }
 

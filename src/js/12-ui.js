@@ -36,6 +36,8 @@ const IC = {
   bus: '<rect x="5" y="3.5" width="14" height="14.5" rx="3"/><path d="M5 11.5h14M8.5 21v-3M15.5 21v-3M9 6.5h6"/><circle cx="8.6" cy="14.8" r=".9"/><circle cx="15.4" cy="14.8" r=".9"/>',
   subway: '<rect x="6" y="3" width="12" height="14" rx="3.5"/><path d="M6 10.5h12M9.2 21l1.6-4M14.8 21l-1.6-4"/><circle cx="9.5" cy="13.7" r=".9"/><circle cx="14.5" cy="13.7" r=".9"/>',
   next: '<path d="M6 5.5 13 12l-7 6.5M13 5.5l7 6.5-7 6.5"/>',
+  bars: '<path d="M4 6.5h13M4 12h8M4 17.5h16"/>',
+  layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m4 12.6 8 4.2 8-4.2M4 16.4l8 4.2 8-4.2"/>',
 };
 const ic = (n, size = 22, fill = false) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -43,6 +45,7 @@ const S = {
   screen: 'home', me: null, gps: 'idle', night: false,
   place: null, pick: null, results: null, searching: false, lastQuery: '',
   homeTab: 'recent', trip: null, nav: null, tripView: null,
+  tl: null,              // 주행 기록을 한 지도에 겹쳐 보는 중(v6.2, 13e-triplog)
   searchCtl: null, routeCtl: null, followHome: false,
   tripShow: 0,           // 주행 기록 탭에 보이는 기록 수(더 보기, v6.0)
   rec: null,             // 기록만 하며 달리기 중인 주행(v6.0, 13b-history)
@@ -93,7 +96,7 @@ function go(screen) {
   if (screen !== 'place') S.placeBack = null;
   if (screen === 'subway') renderSubbar();
   if (screen !== 'place' && screen !== 'search') { MV.setPlaceMark(null); MV.setHits(null); }
-  if (prev === 'trip' && screen !== 'trip') { S.tripView = null; if (screen !== 'preview') { MV.clearRoutes(); MV.setTripMarks(null, [], null); } }
+  if (prev === 'trip' && screen !== 'trip') { S.tripView = null; S.tl = null; MV.setLines(null); if (screen !== 'preview') { MV.clearRoutes(); MV.setTripMarks(null, [], null); } }
   if (screen === 'home') { S.pick = null; $('#q').value = ''; $('#q').placeholder = '어디로 갈까요?'; $('#q').blur(); }
   $('#qClear').hidden = !(screen === 'search' || screen === 'place');
   renderSheet();
@@ -114,7 +117,10 @@ function back() {
   if (S.screen === 'subway') { closeSubway(); return; }
   if (S.screen === 'search') { if (S.pick && S.trip && S.pick !== 'home' && S.pick !== 'work') { S.pick = null; go('preview'); } else go('home'); return; }
   if (S.screen === 'preview') { cancelTrip(); return; }
-  if (S.screen === 'trip') { S.homeTab = 'trips'; go('home'); return; }
+  if (S.screen === 'trip') {
+    if (S.tl && S.tripView) { S.tripView = null; renderSheet(); drawTripLines(); return; }      // 겹쳐 보기에서 연 기록 → 겹쳐 보기로
+    S.homeTab = 'trips'; go('home'); return;
+  }
 }
 window.addEventListener('popstate', () => {
   S.pushed = false;
@@ -235,6 +241,8 @@ function renderSheet(keep = false) {
   const scr = S.screen;
   const top = body.scrollTop;
   const put = kids => body.replaceChildren(...kids.filter(Boolean));
+  // 주행 기록을 찾는 말을 치는 중(v6.2): 찾는 칸을 새로 만들면 글자판이 닫히므로 그 아래만
+  if (scr === 'home' && S.homeTab === 'trips' && $('#tripQ') && document.activeElement === $('#tripQ')) { tripsRefresh(); return; }
   // 화면이 바뀔 때만 기본 크기로. 같은 화면을 다시 그릴 때는 손으로 맞춘 크기를 그대로 둔다
   if (SHEET_DEFAULT[scr] && S.sheetScr !== scr) { S.sheetScr = scr; setSheetSize(SHEET_DEFAULT[scr]); }
   if (scr === 'home') put(homeSheet());
@@ -284,7 +292,7 @@ function renderChips() {
 
 function homeSheet() {
   const tabs = h('div', { class: 'seg', role: 'tablist' },
-    ...[['recent', '최근 목적지'], ['fav', '즐겨찾기'], ['trips', '주행 기록']].map(([k, label]) => h('button', { type: 'button', role: 'tab', id: 'tab-' + k, 'aria-pressed': S.homeTab === k ? 'true' : 'false', text: label, onclick: () => { S.homeTab = k; renderSheet(); } })));
+    ...[['recent', '최근 목적지'], ['fav', '즐겨찾기'], ['trips', '주행 기록']].map(([k, label]) => h('button', { type: 'button', role: 'tab', id: 'tab-' + k, 'aria-pressed': S.homeTab === k ? 'true' : 'false', text: label, onclick: () => { if (document.activeElement) document.activeElement.blur(); S.homeTab = k; renderSheet(); } })));
   if (S.homeTab === 'trips') return [gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...tripsTab()];
   const list = h('ul', { class: 'list' });
   const items = S.homeTab === 'recent' ? store.recents : store.favs;
@@ -747,9 +755,9 @@ async function computeRoutes() {
       } catch (err) { if (ctl.signal.aborted) return; }
       if (S.trip !== t) return;
     }
-    // 먼저 찾은 우선 경로를 함께 — 보통 길과 사실상 같은 길이면 그 길에 ★·우선 표시만(추천 계산은 그대로)
+    // 먼저 찾은 우선 경로를 함께 — 보통 길과 정말 같은 길이면(sameFav) 그 길에 ★·우선 표시만(추천 계산은 그대로)
     if (pri) {
-      const same = all.find(u => sameWay(u, pri));
+      const same = all.find(u => sameFav(u, pri));
       if (same) same.fav = pri.fav; else all = [pri, ...all];
     }
     // 후보(t.pool)는 남겨 둔다 — 지도를 길게 눌러 넣은 곳들을 지나는 길을 더해 다시 정리한다(passRoute)
@@ -797,7 +805,7 @@ async function favRoutes(t, pts, heading, ctl) {
     t.favWait.shift();
     if (r) {
       const fav = favRef(it);
-      const same = t.pool.find(u => sameWay(u, r));
+      const same = t.pool.find(u => sameFav(u, r));
       if (same) { if (!same.fav) same.fav = fav; }
       else { Object.assign(r, { favReq: true, fav }); t.pool.push(r); }
       applyRank(t);
@@ -1046,7 +1054,7 @@ function routeTag(r, k, t = null) {
 function followText(r, t = null) {
   const what = r.fav ? '즐겨찾는 경로' : trackWord(t && t.follow);
   const main = r.follow.share >= 0.97 ? `${what} 그대로` : `${what}의 ${Math.round(r.follow.share * 100)}%를 그대로 지남`;
-  return r.follow.cut ? `${main} · 지도에 막힌 ${r.follow.cut}곳은 기록한 길로` : main;
+  return r.follow.cut ? `${main} · ${r.follow.cut}곳은 기록한 길로 이음` : main;
 }
 
 // 아래 단추 줄의 ‘저장’(v5.7): 고른 경로를 즐겨찾는 경로로. 이미 저장한 길이면 ‘저장됨’(누르면 이름·메모 고치기·지우기)
@@ -1118,9 +1126,9 @@ function previewSheet() {
     const fr = t.follow && t.routes.find(x => x.follow);
     const fw = trackWord(t.follow);
     if (fr) notes.push(`${fw} 위 ${fr.follow.vias}곳을 지나도록 찾았습니다${fr.follow.join > 300 ? `(지금 위치에서 ${fw}까지 ${fmtDistStr(fr.follow.join)})` : ''}. 공사·통제로 길이 바뀐 곳은 다르게 나올 수 있고, 안내 중 벗어나면 ${fw}로 되돌아가게 다시 찾습니다.`);
-    // 지도에 막혀 있거나 없는 길(v6.1): 경로 서버가 지나가지 못해 그 구간은 기록한 길을 그대로 이었다
+    // 기록한 길로 이은 곳(v6.1 지도에 막혀 있거나 없는 길, v6.2 경로 서버가 다르게 가는 곳도)
     const cutR = t.routes.find(x => x.follow && x.follow.cut);
-    if (cutR) notes.unshift(`지도에서 막혀 있거나 없는 길 ${cutR.follow.cut}곳(${fmtDistStr(cutR.follow.cutLen)})은 경로 서버가 지나가지 못해 기록한 길을 그대로 이어 안내합니다. 그 구간은 길 이름 없이 꺾이는 곳만 알려 줍니다.`);
+    if (cutR) notes.unshift(`지도에 막혀 있거나 없는 길처럼 경로 서버가 기록대로 가지 못하는 ${cutR.follow.cut}곳(${fmtDistStr(cutR.follow.cutLen)})은 기록한 길을 그대로 이어 안내합니다. 그 구간은 길 이름 없이 꺾이는 곳만 알려 줍니다.`);
     if (fr && fr.follow.share < 0.8) out.push(h('p', { class: 'warnline', text: `${josa(fw, '과/와')} 다른 곳이 있습니다. 지도에 회색으로 보이는 것이 ${fw}입니다.` }));
     if (canPass(t)) notes.push('지도에서 길을 길게 누르면(PC는 오른쪽 클릭) 그곳을 지나는 곳으로 넣습니다. 여러 곳을 누르면 누른 차례대로 모두 지나는 길을 지금 경로 옵션으로(추천이면 최적 길) 찾아 목록에 넣습니다. 넣은 곳은 지도의 번호를 누르면 빠지고(알림의 ‘되돌리기’로 되돌림), ‘초기화’로 모두 지웁니다. 고속도로·큰길 곁을 누르면 그 길을 탑니다. 바꾼 길은 ‘저장’을 누르면 즐겨찾는 경로로 남아 다음에 첫 화면에서 바로 고를 수 있습니다.');
     if (walk && !t.follow) notes.push('걷는 중에는 경로 곁의 다른 길(나란한 산책로·하천길 등)로 가도 경로에서 멀어지지 않으면 그대로 안내하고, 경로까지 점선으로 보여 줍니다. 경로에서 멀어지거나 거꾸로 걸으면 지금 자리에서 새로 찾습니다.');

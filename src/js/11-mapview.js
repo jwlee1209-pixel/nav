@@ -5,7 +5,7 @@ const MV = {
   veh: null, vehEl: null, vehPos: null, vehHdg: 0,
   follow: false, guideCam: false, headingUp: true, tilt: true,
   anim: null, zoomNow: 16.5, pad: { top: 0, bottom: 0, left: 0, right: 0 },
-  onLongPress: null, onUserMove: null, onRouteClick: null, onPtClick: null, onPassClick: null,
+  onLongPress: null, onUserMove: null, onRouteClick: null, onPtClick: null, onPassClick: null, onLines: null,
 
   init(el, theme, view) {
     this.theme = theme;
@@ -33,6 +33,12 @@ const MV = {
     ['dragstart', 'rotatestart', 'pitchstart', 'zoomstart'].forEach(t => map.on(t, moved));
     map.on('moveend', () => { const c = map.getCenter(); store.view = { c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2) }; saveStore(); });
     map.on('click', e => {
+      // 지나간 길 겹쳐 보기(v6.2): 손가락 둘레(12px)를 지나는 길들
+      if (this.linesOn && this.onLines) {
+        const b = [[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]];
+        this.onLines([...new Set(map.queryRenderedFeatures(b, { layers: ['tlines'] }).map(f => +f.properties.i))]);
+        return;
+      }
       const subL = this.subOn ? ['sub-st', 'sub-name', 'subnear-ring', 'subnear-name', 'subnear-label'] : [];
       const f = map.queryRenderedFeatures(e.point, { layers: ['hits-dot', 'alt', 'alt-case', 'pts-dot', 'pts-label', ...subL].filter(l => map.getLayer(l)) });
       if (!f.length) {
@@ -161,6 +167,17 @@ const MV = {
     this._linkKey = key;
     this.setData('link', { type: 'FeatureCollection', features: on ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: seg } }] : [] });
   },
+
+  // 지나간 길 겹쳐 보기(v6.2): feats [{ properties { i, on 고른 길 1·0, a 진하기 }, geometry }], null 이면 끈다. 켠 동안 실시간 교통은 숨긴다
+  setLines(feats) {
+    const on = !!feats;
+    if (!on && !this.linesOn) return;
+    this.linesOn = on;
+    document.getElementById('app').toggleAttribute('data-lines', on);
+    this.setData('tlines', { type: 'FeatureCollection', features: feats || [] });
+    Traffic.apply();
+  },
+  camera() { const c = this.map.getCenter(); return { center: [c.lng, c.lat], zoom: this.map.getZoom(), bearing: 0, pitch: 0 }; },
 
   // 지하철 노선도(v4.0): 켜면 노선·역 층을 보이고(자료는 처음 켤 때 한 번 만든다), 끄면 숨긴다
   setSubway(on) {

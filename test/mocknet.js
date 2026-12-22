@@ -385,4 +385,17 @@ async function install(context, opt = {}) {
   return log;
 }
 
-module.exports = { install, tile, PLACES, valhallaAnswer, trafficPng };
+// 앱을 가짜 https 주소로 연다(v6.2): dist/web/navi 를 그 주소에서 내준다. file:// 로 열면 시험용 크롬이 새로고침·다시 열기 때 저장 자료
+// (localStorage)를 가끔 통째로 잃어, 다시 여는 시험이 앱과 상관없이 실패한다. 서비스 워커는 newContext 의 serviceWorkers: 'block' 으로 막는다
+const SITE = 'https://navi.test/';
+async function site(context) {
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'dist', 'web', 'navi');
+  const TYPE = { html: 'text/html; charset=utf-8', json: 'application/json', js: 'text/javascript', png: 'image/png' };
+  await context.route(SITE + '**', r => {
+    const f = path.join(dir, decodeURIComponent(new URL(r.request().url()).pathname.slice(1)) || 'index.html');
+    if (!f.startsWith(dir) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
+    return r.fulfill({ contentType: TYPE[f.split('.').pop()] || 'application/octet-stream', path: f });
+  });
+}
+
+module.exports = { install, site, SITE, tile, PLACES, valhallaAnswer, trafficPng };

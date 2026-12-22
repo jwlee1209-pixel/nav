@@ -548,6 +548,41 @@ input[type="range"] { width: 180px; accent-color: var(--accent); }
 .btn--rec { background: rgba(204, 52, 52, .1); color: var(--danger); gap: 7px; }
 .btn--rec b { font-weight: 800; padding-left: 7px; border-left: 1px solid rgba(204, 52, 52, .35); }
 .trips-more { display: flex; width: 100%; margin-top: 8px; }
+/* 찾기·월별 거리·겹쳐 보기(v6.2) */
+.ttools { display: flex; gap: 6px; margin: 0 0 8px; }
+.ttools .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; gap: 6px; }
+.ttools .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.tfind { display: flex; align-items: center; height: 46px; padding: 0 2px 0 12px; margin: 0 0 8px; border-radius: 12px; background: var(--surface-2); }
+.tfind:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
+.tfind__ic { color: var(--text-3); flex: none; margin-right: 8px; }
+.tfind input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 16px; font-weight: 500; }
+.tfind input::placeholder { color: var(--text-3); }
+.tfind input::-webkit-search-cancel-button { display: none; }
+.tres { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; padding: 6px 6px 6px 12px; border-radius: 12px; background: var(--accent-soft); }
+.tres__txt { min-width: 0; font-size: 13.5px; color: var(--text); overflow-wrap: anywhere; }
+.tres .btn { flex: none; min-height: 34px; }
+.mon { margin: 0 0 12px; }
+.mon__yr { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 4px 5px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+.mon__yr:first-child { padding-top: 2px; }
+.mon__yr b { font-size: 14px; color: var(--text); }
+.mrow { display: grid; grid-template-columns: 38px minmax(0, 1fr) 62px 40px; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 4px; border-radius: 9px; text-align: left; font-size: 13.5px; color: var(--text); }
+button.mrow:hover { background: var(--surface-2); }
+.mrow__m { font-weight: 700; white-space: nowrap; }
+.mrow__bar { height: 12px; display: block; border-left: 1px solid var(--line); }
+.mrow__bar i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.mrow__v { font-weight: 700; text-align: right; white-space: nowrap; }
+.mrow__n { color: var(--text-3); text-align: right; white-space: nowrap; font-size: 12.5px; }
+.mrow--none { color: var(--text-3); }
+.mrow--none .mrow__m, .mrow--none .mrow__v { font-weight: 500; }
+.mon--sel .mrow[aria-pressed="false"] .mrow__bar i { background: var(--text-3); opacity: .45; }
+.mrow[aria-pressed="true"] { background: var(--accent-soft); }
+.bkcard { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.bkcard p { margin: 0 0 8px; font-size: 13.5px; color: var(--text); word-break: keep-all; }
+.bkcard__btns { display: flex; justify-content: flex-end; gap: 6px; }
+.bkcard .btn--sm:not(.btn--primary) { background: var(--surface-3); }
+#app[data-lines] #btnTraffic { display: none; }
+.pform__more { margin: 0 0 10px; padding: 9px 11px; border-radius: 10px; background: rgba(184, 106, 14, .12); color: var(--text); font-size: 13.5px; font-weight: 500; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+#tlMeta, #tlNote { word-break: keep-all; overflow-wrap: anywhere; }
 .rec-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 0 rgba(204, 52, 52, .55); animation: recpulse 1.6s ease-out infinite; }
 @keyframes recpulse { 0% { box-shadow: 0 0 0 0 rgba(204, 52, 52, .55); } 70% { box-shadow: 0 0 0 7px rgba(204, 52, 52, 0); } 100% { box-shadow: 0 0 0 0 rgba(204, 52, 52, 0); } }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }

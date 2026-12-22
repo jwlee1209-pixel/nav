@@ -27,22 +27,43 @@ async function nameOrigin(from) {
   } catch (e) { /* 이름 없이(‘출발지’) */ }
 }
 
-// 안내 중 위치마다: 지나간 길(경로 위면 경로에 맞춘 점, 벗어났으면 정확한 GPS 점만)과 기록한 길의 진행 위치
+// 안내 중 위치마다: 지나간 길과 기록한 길의 진행 위치
+// 경로 위가 확실하면 경로에 맞춘 점, 벗어났으면 정확한 GPS 점(정확도 40 m 안). 그 사이 — 경로 곁이지만 떨어진 거리가 GPS 오차인지 나란한
+// 다른 길(단지 안쪽 길 등)인지 애매한 곳 — 는 모아 두었다가(pend) 이어서 경로 위로 돌아오면 경로에 맞춘 점으로, 벗어나면 GPS 점으로 적는다(v6.2.
+// 예전에는 경로에서 30~70 m 안이면 모두 경로에 맞춰, 안쪽 길로 달렸는데도 곁의 바깥 길로 남는 곳이 있었다). 터널처럼 GPS 가 끊겨 추정한 곳은
+// 400 m 넘으면 그대로, 짧으면 그 뒤 경로 위로 돌아왔을 때만
 function recordFix(n, st, fix) {
   const rec = n.rec;
-  if (rec && (st.on || (fix.acc || 99) <= 40)) {
-    const p = st.on ? st.p : [fix.lon, fix.lat];
-    const last = rec.pts[rec.pts.length - 1];
-    if (!last || hav(last, p) >= 10) {
-      rec.pts.push([+p[0].toFixed(6), +p[1].toFixed(6)]);
-      if (rec.pts.length > 6000) rec.pts = simplifyLine(rec.pts, 4);   // 아주 긴 주행: 중간에 한 번 줄인다
-    }
-    if (!rec.liveT || (fix.t || Date.now()) - rec.liveT > 20000) liveNav(n);
+  if (rec) {
+    const acc = fix.acc || 99, raw = [fix.lon, fix.lat], off = st.off == null ? 0 : st.off, okRaw = acc <= 40;
+    if (st.est) rec.pend.push({ p: st.p, est: true });
+    else if (st.on && off <= clamp(acc, 12, 20)) { recFlush(rec); recPush(rec, st.p); }
+    else if (okRaw && (!st.on || off > acc * 2 + 12)) { recFlush(rec, true); recPush(rec, raw); }
+    else if (st.on) rec.pend.push({ p: st.p, raw: okRaw ? raw : null });
+    if (rec.pend.length > 300) recFlush(rec);
+    if ((rec.pts.length || rec.pend.length) && (!rec.liveT || (fix.t || Date.now()) - rec.liveT > 20000)) liveNav(n);
   }
   const fl = n.follow;
   if (fl && ++fl.n % 5 === 0) {
-    const r = nearestOnLine(fl.track, [fix.lon, fix.lat], fl.idx, Math.min(fl.track.length - 1, fl.idx + 200));
-    if (r.d < 60) fl.idx = r.i;
+    // 앞으로만, 멀리 건너뛴 곳보다 가까운 앞을 먼저(단지를 나와 그 곁을 도는 길에서 안쪽 길을 지난 것으로 치지 않게, v6.2)
+    const r = aheadOn(fl.track, fl.cum || (fl.cum = cumDist(fl.track)), [fix.lon, fix.lat], fl.idx, 60, fl.idx + 200);
+    if (r) fl.idx = r.i;
+  }
+}
+function recPush(rec, p) {
+  const last = rec.pts[rec.pts.length - 1];
+  if (last && hav(last, p) < 10) return;
+  rec.pts.push([+p[0].toFixed(6), +p[1].toFixed(6)]);
+  if (rec.pts.length > 6000) rec.pts = simplifyLine(rec.pts, 4);   // 아주 긴 주행: 중간에 한 번 줄인다
+}
+// 모아 둔 애매한 점들을 적는다. off: 그 뒤 경로를 벗어났다(GPS 점으로)
+function recFlush(rec, off = false) {
+  const L = rec.pend;
+  if (!L.length) return;
+  rec.pend = [];
+  const est = lineLen(L.filter(x => x.est).map(x => x.p));
+  for (const x of L) {
+    if (x.est) { if (!off || est >= 400) recPush(rec, x.p); } else recPush(rec, off && x.raw ? x.raw : x.p);
   }
 }
 
@@ -69,39 +90,39 @@ const favOfTrip = t => store.froutes.find(r => r.tripId && r.tripId === t.id);
 // ── 첫 화면 ‘주행 기록’ 탭 ──
 const TRIP_PAGE = 100;
 function tripsTab() {
-  const list = h('ul', { class: 'list', id: 'tripList' });
-  const all = tripsAll().filter(t => !t.sim);
-  const show = Math.max(TRIP_PAGE, S.tripShow || 0);
-  const trips = all.slice(-show).reverse();
-  const head = tripsHead(all);
-  if (!trips.length) {
-    list.append(h('li', { class: 'empty', text: '실제 길 안내를 받거나 ‘기록만 하며 달리기’로 달리면 주행 기록이 여기에 쌓입니다. 기록을 누르면 그 길로 다시 안내받거나 즐겨찾는 경로로 저장할 수 있습니다.' }));
-    return [head, list];
+  const all = tripsAll().filter(t => !t.sim), head = tripsHead(all);
+  if (!all.length) {
+    return [head, h('ul', { class: 'list', id: 'tripList' },
+      h('li', { class: 'empty', text: '실제 길 안내를 받거나 ‘기록만 하며 달리기’로 달리면 주행 기록이 여기에 쌓입니다. 기록을 누르면 그 길로 다시 안내받거나 즐겨찾는 경로로 저장할 수 있습니다.' }))];
   }
+  // 찾기·월별 거리·겹쳐 보기(v6.2, 13e-triplog.js) — 목록은 tripsBody 가 그린다
+  return [head, backupCard(all), ...tripsTools(), h('div', { id: 'tripBody' }, ...tripsBody()),
+    h('p', { class: 'note', text: ARCH.ok || !ARCH.ready
+      ? `실제 안내와 ‘기록만’ 주행이 지나간 길과 함께 모두 남습니다(모의 주행 제외). 지우지 않으면 계속 보관합니다. ${store.settings.autoBackup === 'off' ? '이 브라우저에만 있으니 설정 → 데이터에서 백업 파일로 저장하거나 자동 저장을 켜 두세요.' : `백업 파일 자동 저장: ${store.settings.autoBackup === 'week' ? '매주' : '매달'} · ${bkLast()}`}`
+      : `이 브라우저에서는 보관함을 쓸 수 없어 지나간 길은 최근 ${TRACK_MAX}번까지만 저장합니다.` })];
+}
+// 기록 줄들(날짜 머리와 함께). open: 눌렀을 때 — 보통은 그 기록 보기
+function tripItems(trips, open = openTripView) {
+  const out = [];
   let day = '';
   for (const t of trips) {
     const dl = dayLabel(t.ts);
-    if (dl !== day) { day = dl; list.append(h('li', { class: 'dayhead', role: 'presentation', text: dl })); }
+    if (dl !== day) { day = dl; out.push(h('li', { class: 'dayhead', role: 'presentation', text: dl })); }
     const fav = favOfTrip(t);
-    list.append(h('li', { class: 'item item--trip', tabindex: '0', role: 'button', dataset: { id: t.id || '' }, onclick: () => openTripView(t), onkeydown: e => { if (e.key === 'Enter') openTripView(t); } },
+    out.push(h('li', { class: 'item item--trip', tabindex: '0', role: 'button', dataset: { id: t.id || '' }, onclick: () => open(t), onkeydown: e => { if (e.key === 'Enter') open(t); } },
       h('span', { class: 'item__ic item__ic--trip', svg: ic(t.mode === 'walk' ? 'walk' : 'route', 20) }),
       h('span', { class: 'item__txt' },
         h('div', { class: 'item__name', text: tripTitle(t) }),
         h('div', { class: 'item__addr num', text: tripLine(t) })),
       fav ? h('span', { class: 'item__star', title: '즐겨찾는 경로', svg: ic('star', 17, true) }) : null));
   }
-  const more = all.length - trips.length;
-  return [head, list,
-    more > 0 ? h('button', { class: 'btn btn--sm btn--ghost trips-more', type: 'button', id: 'btnTripMore', onclick: () => { S.tripShow = show + 200; renderSheet(); } }, `더 보기 · 남은 기록 ${more.toLocaleString('ko-KR')}건`) : null,
-    h('p', { class: 'note', text: ARCH.ok || !ARCH.ready
-      ? '실제 안내와 ‘기록만’ 주행이 지나간 길과 함께 모두 남습니다(모의 주행 제외). 지우지 않으면 계속 보관합니다. 이 브라우저에만 있으니 가끔 설정 → 데이터 → 백업 파일로 저장해 두세요.'
-      : `이 브라우저에서는 보관함을 쓸 수 없어 지나간 길은 최근 ${TRACK_MAX}번까지만 저장합니다.` })].filter(Boolean);
+  return out;
 }
 // 탭 맨 위: 모두 몇 번·몇 km, 기록만 하며 달리기(기록 중이면 끝내기)
 function tripsHead(all) {
   const km = all.reduce((a, t) => a + tripLen(t), 0);
   const first = all.length ? new Date(all[0].ts) : null;
-  const sum = all.length ? `주행 ${all.length.toLocaleString('ko-KR')}번 · ${fmtDistStr(km)}${first ? ` · ${first.getFullYear()}년 ${first.getMonth() + 1}월부터` : ''}` : '';
+  const sum = all.length ? `주행 ${all.length.toLocaleString('ko-KR')}번 · ${kmStr(km)}${first ? ` · ${first.getFullYear()}년 ${first.getMonth() + 1}월부터` : ''}` : '';
   return h('div', { class: 'trips-head' },
     sum ? h('div', { class: 'trips-sum num', id: 'tripSum', text: sum }) : null,
     S.rec
@@ -135,6 +156,7 @@ function drawTripView() {
   if (!t) return;
   const trk = tripTrack(t);
   MV.setPlaceMark(null);
+  MV.setLines(null);        // 겹쳐 보기(v6.2)에서 연 기록이면 그 길만
   MV.follow = false;
   if (trk) {
     MV.setRoutes([{ coords: trk }], 0);
@@ -148,7 +170,7 @@ function drawTripView() {
 }
 function tripSheet() {
   const t = S.tripView;
-  if (!t) return [];
+  if (!t) return linesSheet();      // 겹쳐 보기(v6.2)
   const trk = hasTrack(t);
   const fav = favOfTrip(t);
   const d = new Date(t.ts);
@@ -158,6 +180,8 @@ function tripSheet() {
     h('div', { class: 'place__meta num', text: [fmtDistStr(tripLen(t)), `${fmtDur(t.act)} 걸림`, t.mode === 'walk' ? '도보' : '', t.free ? '안내 없이 기록' : '', t.rr ? `경로 다시 찾음 ${t.rr}번` : ''].filter(Boolean).join(' · ') }),
     t.roads && t.roads.length ? h('div', { class: 'trip__roads', text: t.roads.join(' → ') + ' 지남' }) : null,
   ];
+  const cut = trk ? cutText(t) : '';
+  if (cut) out.push(h('p', { class: 'warnline', id: 'tripCut', text: cut }));
   const acts = h('div', { class: 'place__acts' });
   if (trk) {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', id: 'btnFollowTrip', onclick: () => followTrip(t) }, h('span', { svg: ic('nav', 20, true) }), '이 경로로 안내'));
@@ -182,6 +206,23 @@ async function deleteTrip(t) {
   MV.clearRoutes(); MV.setTripMarks(null, [], null);
   go('home');
   toast('주행 기록을 지웠습니다');
+}
+
+// ── 중간까지만 있는 길(v6.2) ──
+// 앱이 닫히거나 중간에 끝내 지나간 길이 도착지까지 이어지지 않는 기록 — 얼마나 모자라는지와, 그 길로 안내하면 어떻게 되는지.
+// 도착한 기록과 300 m 안에서 끝난 것은 빈 글. 안내 없이 기록한 주행은 도착지를 모르므로 앱이 닫혀 끝난 것만 알린다
+const CUT_M = 300;
+function cutText(t, trk = tripTrack(t)) {
+  if (!t || t.arrived || !trk || trk.length < 2) return '';
+  const d = t.dest, gap = d && isFinite(+d.lat) ? hav(trk[trk.length - 1], [+d.lon, +d.lat]) : 0;
+  if (gap > CUT_M) return `길이 중간까지만 있습니다 — 도착지${d.name ? ` ‘${d.name}’` : ''}까지 ${fmtDistStr(gap)} 모자랍니다. 이 길로 안내하면 끊긴 곳부터는 보통 길로 갑니다.`;
+  return t.cut && t.free ? '앱이 닫혀 끝난 기록이라 길이 중간까지만 있을 수 있습니다.' : '';
+}
+// 즐겨찾는 경로가 그런 기록에서 만든 것인가(기록을 지웠으면 길 끝과 도착지 사이로 본다)
+function favCutText(r) {
+  if (!r.tripId) return '';
+  const t = tripById(r.tripId);
+  return cutText({ dest: r.dest, arrived: !!(t && t.arrived), cut: !!(t && t.cut), free: !!(t && t.free) }, routeTrack(r));
 }
 
 // ── 즐겨찾는 경로 ──
@@ -231,7 +272,7 @@ function saveFavRoute(t, after = null) {
       if (S.screen === 'trip') renderSheet();
       if (S.screen === 'home') { renderChips(); renderSheet(); }
     },
-  }).info(`${tripTitle(t)} · ${fmtDistStr(tripLen(t))}${t.roads && t.roads.length ? ' · ' + t.roads.slice(0, 3).join('·') : ''}`);
+  }).info(`${tripTitle(t)} · ${fmtDistStr(tripLen(t))}${t.roads && t.roads.length ? ' · ' + t.roads.slice(0, 3).join('·') : ''}`, false, cutText(t, trk));
 }
 function editFav(r) {
   placeForm({
@@ -256,7 +297,7 @@ function editFav(r) {
       if (S.screen === 'trip') renderSheet();
       favChanged(r.id);
     },
-  }).info(`${r.from.name || '출발지'} → ${r.dest.name || '도착지'} · ${fmtDistStr(r.len)}`);
+  }).info(`${r.from.name || '출발지'} → ${r.dest.name || '도착지'} · ${fmtDistStr(r.len)}`, false, favCutText(r));
 }
 
 // ── 경로 화면에서 고른 경로를 즐겨찾는 경로로(v5.7) ──
