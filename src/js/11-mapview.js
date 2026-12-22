@@ -75,7 +75,7 @@ const MV = {
     can.addEventListener('touchmove', ev => { if (lp && Math.hypot(ev.touches[0].clientX - lp.x, ev.touches[0].clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } }, { passive: true });
     can.addEventListener('touchend', () => { if (lp) { clearTimeout(lp.t); lp = null; } }, { passive: true });
     this.loop = this.loop.bind(this);
-    requestAnimationFrame(this.loop);
+    this.raf = requestAnimationFrame(this.loop);
   },
 
   // 출처 표시는 (i) 단추로 접어 둔다(누르면 펼쳐짐)
@@ -146,7 +146,7 @@ const MV = {
   },
 
   src(id) { return this.map && this.map.getSource(id); },
-  setData(id, data) { const s = this.src(id); if (s) s.setData(data); else this.whenLoaded(() => { const s2 = this.src(id); if (s2) s2.setData(data); }); },
+  setData(id, data) { if (this.asleep) { this.held.set(id, data); return; } const s = this.src(id); if (s) s.setData(data); else this.whenLoaded(() => { const s2 = this.src(id); if (s2) s2.setData(data); }); },
 
   // 지금 축척에서 화면 1px 이 그 위도에서 몇 m 인가
   mPerPx(lat) {
@@ -346,8 +346,22 @@ const MV = {
   },
   hideVeh() { if (this.veh) { this.veh.remove(); this.veh = null; this.vehPos = null; } },
 
+  // 절전 화면(v6.4, 13g): 지도를 그리지 않는다 — 차 표시·카메라를 멈추고, 지도에 넣을 자료는 모아 두었다가 깰 때 마지막 것만 넣는다
+  asleep: false, held: null, raf: 0,
+  sleep(on) {
+    if (this.asleep === !!on) return;
+    this.asleep = !!on;
+    if (on) { this.held = new Map(); return; }
+    const held = this.held;
+    this.held = null;
+    for (const [id, data] of held) this.setData(id, data);
+    this.padDirty = true;
+    if (!this.raf) this.raf = requestAnimationFrame(this.loop);
+  },
   loop(t) {
-    requestAnimationFrame(this.loop);
+    this.raf = 0;
+    if (this.asleep) return;
+    this.raf = requestAnimationFrame(this.loop);
     const a = this.anim;
     if (!a || !this.veh) return;
     if (!a.done) {

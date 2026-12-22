@@ -73,6 +73,11 @@
   </div>
   <button type="button" id="facbox" class="facbox" hidden></button>
   <button type="button" id="btnRecenter" class="fab fab--wide recenter" hidden></button>
+  <button type="button" id="batpill" class="batpill" hidden></button>
+  <div id="dim" class="dim" hidden>
+    <button type="button" id="dimTap" class="dim__tap" aria-label="절전 화면 — 누르면 지도를 30초 보여 줍니다"></button>
+    <button type="button" id="dimOff" class="btn btn--sm dim__off">절전 끄기</button>
+  </div>
 
   <footer id="gbar" class="gbar">
     <div class="gbar__stats">
@@ -81,6 +86,7 @@
       <span class="gbar__dist num"><small>남은</small><span id="gDist">-</span></span>
     </div>
     <div class="legbar" id="legbar" role="status" hidden></div>
+    <div class="batbar" id="batbar" role="status" hidden></div>
     <div class="simbar" id="simbar" hidden></div>
     <div class="gbar__btns">
       <button type="button" class="gbtn" id="gOverview" aria-label="전체 경로 보기"></button>

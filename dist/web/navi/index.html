@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v6.3">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v6.4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -851,6 +851,114 @@ button.mrow:hover { background: var(--surface-2); }
 :root[data-win="small"] .legbar { padding-bottom: 6px; gap: 6px; }
 :root[data-win="small"] .legbar__ic { display: none; }
 :root[data-win="mini"] .legbar { display: none; }
+
+/* \2500 \2500  \bc30 \d130 \b9ac  \bc29 \c804  \b300 \be44 (v6.4) \2500 \2500  */
+/* \c548 \b0b4  \c911  \c9c0 \b3c4  \c624 \b978 \cabd  \c704 \c758  \bc30 \d130 \b9ac  \b2e8 \cd94 (\b204 \b974 \ba74  \bc30 \d130 \b9ac  \cc3d ). \bcf4 \c774 \b294  \b3d9 \c548  \2018 \adf8  \b2e4 \c74c \2019  \c904 \c740  \adf8 \b9cc \d07c  \c9e7 \ac8c  */
+.batpill { position: absolute; z-index: 6; right: var(--sr); top: calc(var(--mp-h, 120px) + 8px); display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 12px; background: var(--surface); color: var(--text-2); box-shadow: var(--shadow); font-size: 15px; font-weight: 800; white-space: nowrap; }
+.batpill[data-st="low"] { background: var(--warn); color: #fff; }
+.batpill[data-st="bad"] { background: var(--danger); color: #fff; }
+:root[data-mode="night"] .batpill[data-st="low"] { color: #1B1206; }
+#app:not([data-screen="guide"]) .batpill, #app:not([data-screen="guide"]) .dim { display: none; }
+#app.baton .nexthint { max-width: calc(100% - var(--sl) - var(--sr) - 92px); }
+@media (max-width: 420px) { :root[data-gtext="xl"] #app.baton .nexthint > span:first-child, #app.baton[data-mode="transit"] .nexthint > span:first-child { display: none; } }      /* \c544 \c8fc  \d070  \ae00 \c790  + \c881 \c740  \d654 \ba74 : \2018 \adf8  \b2e4 \c74c \2019  \ae00 \c528 \b97c  \be7c  \c774 \b984 \c774  \bcf4 \c774 \ac8c  */
+@media (max-width: 340px) { :root[data-gtext="l"] #app.baton .nexthint > span:first-child { display: none; } }
+#app.baton[data-screen="guide"] .banner { right: calc(var(--sr) + 92px); }      /* \c54c \b9bc  \b760 \ac00  \bc30 \d130 \b9ac  \b2e8 \cd94 \b97c  \b36e \c9c0  \c54a \ac8c  */
+/* \c54c \b9b4  \b54c  \c544 \b798  \b9c9 \b300 \c758  \d55c  \ce78  */
+.batbar { order: -3; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.batbar[hidden] { display: none; }
+.batbar__txt { flex: 1 1 150px; min-width: 0; display: grid; line-height: 1.3; }
+.batbar__txt b { font-size: calc(15px * var(--gs)); font-weight: 800; }
+.batbar__txt small { font-size: calc(12.5px * var(--gs)); color: var(--text-2); word-break: keep-all; }
+.batbar.is-bad small { color: var(--warn); font-weight: 700; }
+.batbar__btns { flex: 1 1 auto; display: flex; gap: 6px; justify-content: flex-end; }
+.batbar__btns .btn { flex: 1 1 auto; min-height: 42px; }
+.batbar__btns .icon-btn { flex: none; width: 40px; height: 42px; }
+/* \bc30 \d130 \b9ac  \cc3d  */
+.batmenu h3 { margin: 0 0 4px; font-size: 19px; }
+.dialog__box .batmenu__lead { margin: 0 0 12px; font-size: 14.5px; font-weight: 500; color: var(--text-2); word-break: keep-all; }
+.batmenu__it { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 0; text-align: left; border-top: 1px solid var(--line); }
+.batmenu__txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.batmenu__txt b { font-size: 15.5px; }
+.batmenu__txt small { font-size: 13px; color: var(--text-2); line-height: 1.35; word-break: keep-all; }
+.dialog__box .batmenu__tip { margin: 10px 0 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 500; color: var(--text-3); word-break: keep-all; }
+.aheadlist__n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 13px; font-weight: 800; color: var(--text-2); }
+
+/* \c808 \c804  \d654 \ba74 : \c9c0 \b3c4 \b97c  \c228 \ae30 \ace0  \c0c9 \c744  \baa8 \b450  \ac80 \c740  \bc14 \d0d5 \c73c \b85c (\d654 \ba74 \c758  \ac80 \c740  \c810 \c740  \c804 \ae30 \b97c  \ac70 \c758  \c4f0 \c9c0  \c54a \b294 \b2e4  \2014  OLED). \b0ae \b7 \bc24  \c0c9 \acfc  \c0c1 \ad00 \c5c6 \c774  \ac19 \b2e4  */
+#app[data-dim] { --sign-road: #000; --sign-xway: #000; --sign-ink: #E3E6E9; --surface: #000; --surface-2: #1A1C1F; --surface-3: #24272B; --line: #2A2D31; --text: #E3E6E9; --text-2: #A9AFB6; --text-3: #8B9198;
+  --accent: #8FB1FF; --accent-ink: #000; --accent-soft: #1A1C1F; --ok: #7FD1A8; --warn: #E0A14A; --danger: #F06464; --shadow: none; background: #000; color: var(--text); color-scheme: dark; }
+#app[data-dim] #map { visibility: hidden; }
+#app[data-dim] .mpanel { box-shadow: none; }
+#app[data-dim] .mpanel__icon { border-color: #6B7178; }
+#app[data-dim] .nexthint { background: #1A1C1F; color: #E3E6E9; }
+#app[data-dim] .caption { background: #1A1C1F; }
+#app[data-dim] .speed, #app[data-dim] .batpill { border: 1.5px solid #3A3E43; }
+#app[data-dim] .batpill[data-st="low"], #app[data-dim] .batpill[data-st="bad"] { background: #000; color: var(--warn); border-color: currentColor; }
+#app[data-dim] .batpill[data-st="bad"] { color: var(--danger); }
+#app[data-dim] .speed.over { background: #7A1C1C; }
+#app[data-dim] .banner { background: #33260F; color: #F0B96B; }
+#app[data-dim] .gbtn--end { background: #3B1517; color: #FF9F9F; }
+#app[data-dim] .overlay { background: #000; }
+#app[data-dim] .group { border: 1px solid var(--line); }
+#app[data-dim] #gOverview, #app[data-dim] .recenter { display: none; }
+.dim { position: absolute; inset: 0; z-index: 3; display: grid; justify-items: center; align-content: center; gap: 18px; padding: calc(var(--mp-h, 120px) + var(--nh) + 16px) 24px calc(var(--gbar-h, 90px) + 16px); background: #000; text-align: center; }
+.dim[hidden] { display: none; }
+.dim__tap { position: absolute; inset: 0; }
+.dim::before { content: '\b204 \b974 \ba74  \c9c0 \b3c4 \b97c  30\cd08  \bcf4 \c5ec  \c90d \b2c8 \b2e4 '; color: #A9AFB6; font-size: calc(15px * var(--gs)); font-weight: 600; word-break: keep-all; pointer-events: none; }
+.dim__off { position: relative; }
+
+/* \cda9 \c804 \d560  \acf3  */
+.power { display: grid; gap: 12px; }
+.power__now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 4px; font-size: 15px; color: var(--text-2); }
+.power__now b { color: var(--text); }
+.power__p { margin: 6px 0 10px; font-size: 13.5px; color: var(--text-2); word-break: keep-all; overflow-wrap: anywhere; }
+.power__apps { margin: 0; }
+.power .note { margin: 10px 0 8px; word-break: keep-all; }
+.power .keyline { margin: 6px 0 12px; }
+.power .empty, .power .loading { margin: 0; padding: 10px 0 14px; text-align: left; }
+.power__it.is-shut { opacity: .62; }
+.power__it .item__addr { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.powernote { margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; background: rgba(184, 106, 14, .12); }
+.powernote__ic { color: var(--warn); }
+.powerhint { width: 100%; margin: 2px 0 10px; background: var(--accent-soft); border-radius: 14px; }
+.chip--batt { color: var(--danger); }
+.chip--batt svg { color: var(--danger); }
+/* \c774 \c5b4 \c11c  \c548 \b0b4 (\ccab  \d654 \ba74 ) */
+.resume { display: flex; align-items: center; gap: 2px; margin: 2px 0 10px; padding: 4px 2px 4px 4px; border-radius: 16px; background: var(--accent-soft); }
+.resume__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 8px; text-align: left; }
+.resume__main .item__ic { background: var(--accent); color: var(--accent-ink); }
+.resume__txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.resume__txt b { font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resume__txt small { font-size: 13px; color: var(--text-2); line-height: 1.35; word-break: keep-all; }
+.resume__go { flex: none; padding: 8px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; }
+
+@media (min-width: 760px) {
+  .batpill { top: 16px; right: 16px; }
+  #app.baton .nexthint { max-width: var(--gcol); }
+  #app.baton[data-screen="guide"] .banner { right: auto; }
+  .dim { padding: 24px 24px 24px calc(var(--gcol) + 40px); }
+}
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 520px) {
+  .batpill { top: calc(var(--st) + 8px); right: var(--sr); height: 36px; }
+  #app.baton .nexthint { max-width: var(--lcol); }
+  #app.baton[data-screen="guide"] .banner { right: var(--sr); }
+  #app.baton .caption { max-width: calc(100% - var(--lcol) - 210px); }
+  .batbar { padding-bottom: 6px; gap: 5px 8px; }
+  .batbar__txt b { font-size: calc(13.5px * var(--gsl)); }
+  .batbar__txt small { font-size: calc(12px * var(--gsl)); }
+  .batbar__btns .btn { min-height: 36px; padding: 0 8px; }
+  .batbar__btns .icon-btn { width: 34px; height: 36px; }
+  .dim { padding: 20px 20px 20px calc(var(--sl) + var(--lcol) + 24px); }
+  .dim::before { font-size: calc(14px * var(--gsl)); }
+}
+/* \c791 \c740  \cc3d : \bc30 \d130 \b9ac \ac00  \c801 \c744  \b54c \b9cc  \c791 \c740  \b2e8 \cd94 . \c544 \c8fc  \c791 \c740  \cc3d \c5d0 \c11c \b294  \b2e4 \c74c  \c548 \b0b4 \b9cc  */
+:root[data-win="small"] .batpill { height: 30px; padding: 0 8px 0 6px; font-size: 13px; border-radius: 9px; top: calc(var(--mp-h, 80px) + 6px); }
+:root[data-win="small"] .batpill[data-st=""] { display: none; }
+:root[data-win="small"] .batbar { padding-bottom: 5px; gap: 4px 8px; }
+:root[data-win="small"] .batbar__btns .btn { min-height: 32px; padding: 0 8px; font-size: 13px; }
+:root[data-win="small"] .batbar__btns .icon-btn { width: 30px; height: 32px; }
+:root[data-win="small"] .dim { padding: calc(var(--mp-h, 80px) + 8px) 12px calc(var(--gbar-h, 60px) + 8px); gap: 8px; }
+:root[data-win="small"] .dim__off { min-height: 32px; }
+:root[data-win="mini"] .batpill, :root[data-win="mini"] .batbar, :root[data-win="mini"] .dim::before, :root[data-win="mini"] .dim__off { display: none; }
 </style>
 </head>
 <body>
@@ -898,6 +1006,11 @@ button.mrow:hover { background: var(--surface-2); }
   </div>
   <button type="button" id="facbox" class="facbox" hidden></button>
   <button type="button" id="btnRecenter" class="fab fab--wide recenter" hidden></button>
+  <button type="button" id="batpill" class="batpill" hidden></button>
+  <div id="dim" class="dim" hidden>
+    <button type="button" id="dimTap" class="dim__tap" aria-label="&#xc808;&#xc804; &#xd654;&#xba74; &#x2014; &#xb204;&#xb974;&#xba74; &#xc9c0;&#xb3c4;&#xb97c; 30&#xcd08; &#xbcf4;&#xc5ec; &#xc90d;&#xb2c8;&#xb2e4;"></button>
+    <button type="button" id="dimOff" class="btn btn--sm dim__off">&#xc808;&#xc804; &#xb044;&#xae30;</button>
+  </div>
 
   <footer id="gbar" class="gbar">
     <div class="gbar__stats">
@@ -906,6 +1019,7 @@ button.mrow:hover { background: var(--surface-2); }
       <span class="gbar__dist num"><small>&#xb0a8;&#xc740;</small><span id="gDist">-</span></span>
     </div>
     <div class="legbar" id="legbar" role="status" hidden></div>
+    <div class="batbar" id="batbar" role="status" hidden></div>
     <div class="simbar" id="simbar" hidden></div>
     <div class="gbar__btns">
       <button type="button" class="gbtn" id="gOverview" aria-label="&#xc804;&#xccb4; &#xacbd;&#xb85c; &#xbcf4;&#xae30;"></button>
@@ -987,7 +1101,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '6.3';
+const APP_VERSION = '6.4';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -1423,6 +1537,8 @@ const DEFAULT_SETTINGS = {
   bikeKind: 'dock',      // \uc790\uc804\uac70(v6.3): dock \ub300\uc5ec\uc18c \uc790\uc804\uac70(\ub530\ub989\uc774 \ub4f1) \u00b7 ebike \uc804\uae30\uc790\uc804\uac70 \u00b7 own \ub0b4 \uc790\uc804\uac70 \u2014 \ub9c8\uc9c0\ub9c9\uc73c\ub85c \uace0\ub978 \ub300\ub85c
   bikeKey: '',           // \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \uc778\uc99d\ud0a4 \u2014 \uc788\uc73c\uba74 \ub300\uc5ec\uc18c\ub9c8\ub2e4 \ub0a8\uc740 \uc790\uc804\uac70 \uc218\ub97c \ubc1b\ub294\ub2e4
   bikeApp: '',           // \ub300\uc5ec\uc18c \uc790\uc804\uac70\ub97c \ube4c\ub9ac\ub294 \uc571(seoulbike\u00b7tmoneygo) \u2014 \ub9c8\uc9c0\ub9c9\uc73c\ub85c \uc5f0 \uac83
+  batWarn: true,         // \ubc30\ud130\ub9ac(v6.4): \ub3c4\ucc29\ud558\uae30 \uc804\uc5d0 \uaebc\uc9c8 \uac83 \uac19\uac70\ub098 20\u00b710\u00b75% \uac00 \ub418\uba74 \uc54c\ub9bc
+  batDim: 15,            // \uc548\ub0b4 \uc911 \ubc30\ud130\ub9ac\uac00 \uc774\ub9cc\ud07c(%) \ub0a8\uc73c\uba74 \uc808\uc804 \ud654\uba74\uc744 \uc800\uc808\ub85c(0 \ub044\uae30)
 };
 
 const store = {
@@ -4343,8 +4459,8 @@ const BIKE_APPS = {
   kakaot: { name: '\uce74\uce74\uc624 T', aos: 'com.kakao.taxi', ios: '981110422', c: '#FFC43D', scheme: 'kakaot://bike' },
 };
 const EBIKE_APPS = ['swing', 'gcoo', 'kakaot'];
-function bikeAppLinks(id) {
-  const a = BIKE_APPS[id];
+// a: { name, aos \ud328\ud0a4\uc9c0, ios \uc571 \ubc88\ud638, scheme \uc571\uc744 \ubc14\ub85c \uc5ec\ub294 \uc8fc\uc18c(\uc788\uc73c\uba74) }. \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uc571(v6.4, 05g CHG_APPS)\ub3c4 \ud568\uaed8 \uc4f4\ub2e4
+function appLinks(a) {
   const play = `https://play.google.com/store/apps/details?id=${a.aos}`;
   const m = a.scheme && a.scheme.match(/^([a-z]+):\/\/(.*)$/);
   return {
@@ -4354,6 +4470,7 @@ function bikeAppLinks(id) {
       : `intent://details?id=${a.aos}#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=${encodeURIComponent(play)};end`,
   };
 }
+const bikeAppLinks = id => appLinks(BIKE_APPS[id]);
 
 // \u2500\u2500 \ub300\uc5ec\uc18c \uc790\ub8cc \u2500\u2500
 // \ub300\uc5ec\uc18c \ud558\ub098: { id, name, lat, lon, n \ub0a8\uc740 \uc790\uc804\uac70(\ubaa8\ub974\uba74 null), k \ubc1b\uc740 \ucc28\ub840(\uadf8 \uc790\ub9ac\ub9cc \ub2e4\uc2dc \ubc1b\uc744 \ub54c) }
@@ -4521,6 +4638,263 @@ function planDocks(list, o, d, { keepA = null, keepB = null } = {}) {
   return R;
 }
 const bikeCosting = kind => ({ cycling_speed: BIKE_KMH[kind] || BIKE_KMH.own, use_hills: BIKE_HILLS[kind] == null ? 0.5 : BIKE_HILLS[kind] });
+
+// ===== 05g-power.js =====
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \ubc30\ud130\ub9ac \ubc29\uc804 \ub300\ube44(v6.4): \uc148\uacfc \uc790\ub8cc \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \ud654\uba74\uc740 \ub2e4\ub978 \ud30c\uc77c\uc5d0 \uc788\ub2e4: 12e \u2018\ucda9\uc804\ud560 \uacf3\u2019\uacfc \uc124\uc815, 13g \uc548\ub0b4 \uc911 \ubc30\ud130\ub9ac \uc0b4\ud53c\uae30\u00b7\uc808\uc804 \ud654\uba74\u00b7\uc774\uc5b4\uc11c \uc548\ub0b4.
+//  \u00b7 \ub0a8\uc740 \ubc30\ud130\ub9ac\ub294 \ube0c\ub77c\uc6b0\uc800\uac00 \uc54c\ub824 \uc900\ub2e4(Battery Status API \u2014 \uc548\ub4dc\ub85c\uc774\ub4dc\uc758 \ud06c\ub86c\u00b7\uc0bc\uc131 \uc778\ud130\ub137\u00b7\uc5e3\uc9c0, https \uc5d0\uc11c\ub9cc).
+//    \uc544\uc774\ud3f0(\uc0ac\ud30c\ub9ac)\uacfc \ud30c\uc774\uc5b4\ud3ed\uc2a4\ub294 \uc54c\ub824 \uc8fc\uc9c0 \uc54a\ub294\ub2e4 \u2192 \ubbf8\ub9ac \uc54c\ub9bc\uc740 \ubabb \ud558\uace0, \uc808\uc804 \ud654\uba74\uacfc \u2018\ucda9\uc804\ud560 \uacf3\u2019\uc740 \uc190\uc73c\ub85c \uc4f4\ub2e4
+//  \u00b7 \uc904\uc5b4\ub4dc\ub294 \ube60\ub974\uae30\ub97c \uc7ac\uba74\uc11c \ub3c4\ucc29\ud560 \ub54c \uc5bc\ub9c8\ub098 \ub0a8\uc744\uc9c0 \uc5b4\ub9bc\ud55c\ub2e4. \ucc98\uc74c\uc5d0\ub294 \uc9d0\uc791\ud55c \uac12, \uc548\ub0b4\ub97c \ubc1b\uc744\uc218\ub85d \uc774 \ud3f0\uc758 \uac12
+//  \u00b7 \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec(\ucda9\uc804\ub3fc\uc9c0\u00b7\uc644\ucda9\uc774): \uc5b4\ub290 \uac00\uac8c\uc5d0 \uae30\uacc4\uac00 \uc788\ub294\uc9c0 \ud68c\uc0ac\ub4e4\uc774 \uacf5\uac1c\ud558\uc9c0 \uc54a\uc544 \uadf8 \uc571\uc758 \uc9c0\ub3c4\uc5d0\uc11c \ucc3e\ub294\ub2e4.
+//    QR \uc744 \ucc0d\uace0 \ud3f0\uc73c\ub85c \uac12\uc744 \uce58\ub974\ubbc0\ub85c \uaebc\uc9c4 \ud3f0\uc73c\ub85c\ub294 \ube4c\ub9b4 \uc218 \uc5c6\ub2e4 \u2192 \ucf1c\uc838 \uc788\uc744 \ub54c \ubbf8\ub9ac \uc54c\ub9ac\ub294 \uac83\uc774 \uc774 \uae30\ub2a5\uc758 \ud575\uc2ec\uc774\ub2e4
+//  \u00b7 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3(\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \uc778\uc99d\ud0a4\uac00 \uc788\uc73c\uba74 \u2014 \uc790\uc804\uac70\uc640 \uac19\uc740 \ud0a4, \uc790\ub8cc\ub9c8\ub2e4 \ud65c\uc6a9\uc2e0\uccad):
+//    \uad6d\ud1a0\uad50\ud1b5\ubd80 \u2018\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44\u2019(15151819), \uc9c0\uc790\uccb4 \u2018\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u2019(15034533) \uac00\uc6b4\ub370 \ud734\ub300\uc804\ud654\ub3c4 \ub418\ub294 \uacf3
+//  \u00b7 \uac00\uae4c\uc6b4 \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc(\ud0a4\uac00 \uc788\uc73c\uba74)\uc640 Photon
+
+// \u2500\u2500 \uc5bc\ub9c8\ub098 \ub0a8\uc744\uae4c \u2500\u2500
+const DRAIN = { map: 18, dim: 9 };          // 1\uc2dc\uac04\uc5d0 \uc904\uc5b4\ub4dc\ub294 \uc591(%)\uc758 \uccab \uc9d0\uc791: \uc9c0\ub3c4\ub97c \ucf20 \uc548\ub0b4, \uc808\uc804 \ud654\uba74
+const DRAIN_W = 0.35;                       // \uccab \uc9d0\uc791\uc744 \uba87 \uc2dc\uac04 \uc7b0 \uac83\ub9cc\ud07c \ubbff\uc744\uae4c
+const BATT_LOW = 7;                         // \ub3c4\ucc29\ud560 \ub54c \uc774\ub9cc\ud07c(%)\ub3c4 \uc548 \ub0a8\uc744 \uac83 \uac19\uc73c\uba74 \u2018\ub3c4\ucc29\ud558\uae30 \uc804\uc5d0 \uaebc\uc9c8 \uc218 \uc788\ub2e4\u2019
+function drainBase(k) {
+  const v = store.meta && store.meta.drain ? +store.meta.drain[k] : 0;
+  return v >= 3 && v <= 80 ? v : DRAIN[k];
+}
+const drainRate = (base, drop, hours) => clamp((base * DRAIN_W + Math.max(0, drop)) / (DRAIN_W + Math.max(0, hours)), 2, 90);
+const battLeft = (level, rate, sec) => level - rate * Math.max(0, sec) / 3600;
+const battMins = (level, rate) => Math.max(0, (level - 2) / rate * 60);      // 2% \ub0a8\uc73c\uba74 \uaebc\uc9c0\ub294 \uac83\uc73c\ub85c \ubcf8\ub2e4
+// \uc774\ubc88 \uc548\ub0b4\uc5d0\uc11c \uc7b0 \uac83\uc744 \ub2e4\uc74c \uc548\ub0b4\uc758 \uccab \uc9d0\uc791\uc73c\ub85c(15\ubd84\u00b73% \ub118\uac8c \uc7b0 \uac83\ub9cc)
+function drainLearn(k, drop, hours) {
+  if (!(hours >= 0.25) || !(drop >= 3)) return false;
+  const w = Math.min(1.5, hours), v = clamp((drainBase(k) + drop / hours * w) / (1 + w), 3, 80);
+  store.meta = { ...store.meta, drain: { ...(store.meta && store.meta.drain), [k]: +v.toFixed(1) } };
+  return true;
+}
+
+// \uc9c0\uae08 \uc54c\ub9b4 \uac83: '5'\u00b7'10'\u00b7'20' \uadf8\ub9cc\ud07c(%) \ub0a8\uc74c \u00b7 'short' \uc774\ub300\ub85c\uba74 \ub3c4\ucc29\ud558\uae30 \uc804\uc5d0 \uaebc\uc9d0 \u00b7 '' \uc5c6\uc74c
+// left \ub3c4\ucc29\ud560 \ub54c \ub0a8\uc744 \uc591(\ubaa8\ub974\uba74 null), rem \ub0a8\uc740 \uc2dc\uac04(\ucd08), said \uc774\ubc88 \uc548\ub0b4\uc5d0\uc11c \uc774\ubbf8 \uc54c\ub9b0 \uac83
+function battAlert({ level, left, rem }, said = {}) {
+  const step = [5, 10, 20].find(x => level <= x);
+  if (step) return said[step] || (step === 20 && left != null && left >= 15) ? '' : String(step);     // 20%\uc5ec\ub3c4 \uace7 \ub3c4\ucc29\ud574 \ub109\ub109\ud558\uba74 \uc870\uc6a9\ud788
+  return !said.short && left != null && left < BATT_LOW && rem > 300 ? 'short' : '';
+}
+// \ub354 \ub0ae\uc740 \uac83\uc744 \uc54c\ub838\uc73c\uba74 \uadf8\ubcf4\ub2e4 \ub192\uc740 \uac83\uc740 \uc54c\ub9b0 \uc148
+function battMark(k, said) {
+  said.short = 1;
+  if (k !== 'short') for (const x of [5, 10, 20]) if (x >= +k) said[x] = 1;
+  return said;
+}
+const pct = v => Math.max(0, Math.round(v));
+function battSay(k, { level, left }, { car = false, dim = false, slow = false } = {}) {
+  const dead = left != null && left < BATT_LOW;
+  const todo = slow ? (dim ? '\ub354 \uc13c \ucda9\uc804\uae30\uc5d0 \uaf42\uc544 \uc8fc\uc138\uc694' : '\uc808\uc804 \ud654\uba74\uc744 \ucf1c\uac70\ub098 \ub354 \uc13c \ucda9\uc804\uae30\uc5d0 \uaf42\uc544 \uc8fc\uc138\uc694') : car ? '\ucc28 \uc548 \ucda9\uc804\uae30\uc5d0 \uaf42\uc544 \uc8fc\uc138\uc694' : dim ? '\ucf1c\uc838 \uc788\uc744 \ub54c \ucda9\uc804\ud560 \uacf3\uc744 \ucc3e\uc73c\uc138\uc694' : '\ucf1c\uc838 \uc788\uc744 \ub54c \ubcf4\uc870\ubc30\ud130\ub9ac\ub97c \ube4c\ub9ac\uac70\ub098 \uc808\uc804 \ud654\uba74\uc744 \ucf1c\uc138\uc694';
+  if (k === 'short') return `\uc9c0\uae08 \ubc30\ud130\ub9ac ${pct(level)}\ud37c\uc13c\ud2b8\ub85c\ub294 \ub3c4\ucc29\ud558\uae30 \uc804\uc5d0 \uaebc\uc9c8 \uc218 \uc788\uc2b5\ub2c8\ub2e4. ${todo}`;
+  const have = `\ubc30\ud130\ub9ac\uac00 ${pct(level)}\ud37c\uc13c\ud2b8 \ub0a8\uc558\uc2b5\ub2c8\ub2e4`;
+  if (k === '20') return dead ? `${have}. \ub3c4\ucc29\ud558\uae30 \uc804\uc5d0 \uaebc\uc9c8 \uc218 \uc788\uc2b5\ub2c8\ub2e4. ${todo}` : left == null ? have : `${have}. \ub3c4\ucc29\ud558\uba74 \uc57d ${pct(left)}\ud37c\uc13c\ud2b8 \ub0a8\uaca0\uc2b5\ub2c8\ub2e4`;
+  if (k === '10') return `${have}. ${car || slow ? todo : '\uaebc\uc9c4 \ud3f0\uc73c\ub85c\ub294 \ubcf4\uc870\ubc30\ud130\ub9ac\ub97c \ube4c\ub9b4 \uc218 \uc5c6\uc73c\ub2c8 \uc9c0\uae08 \ucda9\uc804\ud560 \uacf3\uc744 \ucc3e\uc73c\uc138\uc694'}`;
+  return `${have}. \uace7 \uaebc\uc9c8 \uc218 \uc788\uc5b4 \uc55e\uc73c\ub85c \uac08 \uae38\uc744 \ubbf8\ub9ac \uc54c\ub824 \ub4dc\ub9bd\ub2c8\ub2e4`;
+}
+const battNote = ({ left }) => (left == null ? '' : left < BATT_LOW ? '\ub3c4\ucc29\ud558\uae30 \uc804\uc5d0 \uaebc\uc9c8 \uc218 \uc788\uc2b5\ub2c8\ub2e4' : `\ub3c4\ucc29\ud558\uba74 \uc57d ${pct(left)}% \ub0a8\uc2b5\ub2c8\ub2e4`);
+
+// \u2500\u2500 \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uc571 \u2500\u2500 (\ud328\ud0a4\uc9c0 \uc774\ub984\u00b7\uc571 \ubc88\ud638\ub294 2026-12-22 \uad6c\uae00 \ud50c\ub808\uc774\uc5d0\uc11c \ud655\uc778. \ub458 \ub2e4 \uc571\uc744 \ubc14\ub85c \uc5ec\ub294 \uc8fc\uc18c\ub294 \uacf5\uac1c\ud558\uc9c0 \uc54a\ub294\ub2e4)
+const CHG_APPS = {
+  piggy: { name: '\ucda9\uc804\ub3fc\uc9c0', aos: 'com.panda.charge', ios: '1493471671', c: '#35B8E8' },
+  wanchung: { name: '\uc644\ucda9\uc774', aos: 'io.everyportable', ios: '1531816431', c: '#0A6CF5' },
+};
+// \uac80\uc0c9 \uce78\uc5d0 \uc774\ub7f0 \ub9d0\uc744 \ub123\uc73c\uba74 \u2018\ucda9\uc804\ud560 \uacf3\u2019\uc744 \ubcf4\uc5ec \uc900\ub2e4(\uac00\uac8c \uc774\ub984\uc73c\ub85c\ub294 \ub098\uc624\uc9c0 \uc54a\ub294 \uac83\ub4e4)
+const POWER_WORDS = /\ucda9\uc804\s*\ub3fc\uc9c0|\uc644\ucda9\s*[\uc774e]|\ubcf4\uc870\s*\ubc30\ud130\ub9ac|(\ud734\ub300|\ud578\ub4dc|\uc2a4\ub9c8\ud2b8)?\ud3f0\s*\ucda9\uc804|\ubc30\ud130\ub9ac\s*(\ub300\uc5ec|\ucda9\uc804|\ube4c)|\ucda9\uc804\ud560\s*(\uacf3|\ub370)/i;
+
+// \u2500\u2500 \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \uc790\ub8cc \u2500\u2500
+const CHG_PUB = 'https://api.data.go.kr/openapi/tn_pubr_public_electr_whlchairhgh_spdchrgr_api';
+const CHG_RAIL_DOCS = 'https://infuser.odcloud.kr/oas/docs?namespace=15151819/v1';
+const CHG_RAIL_PATH = '/15151819/v1/uddi:aca2cb72-ad0b-4409-b814-e2e3e538aaa3';      // 2026-11-13 \ud310. \uc0c8 \ud310\uc774 \ub098\uc624\uba74 \ubaa9\ub85d(DOCS)\uc5d0\uc11c \uace0\ub978\ub2e4
+const openKeyQ = key => (/%[0-9a-f]{2}/i.test(key) ? key : encodeURIComponent(key));
+const rowVal = (o, ...ks) => { for (const k of ks) { const v = o[k] == null ? '' : String(o[k]).trim(); if (v && v !== '-') return v; } return ''; };
+// \ub450 \uc11c\ube44\uc2a4\uc758 \ub2f5 \u2192 { rows, total }. \uc624\ub958\ub294 bikeErr(\ucf54\ub4dc, \uae00)\ub85c \ub358\uc9c4\ub2e4(\ucf54\ub4dc \ub73b\uc740 BIKE_ERR_KO \uc640 \uac19\ub2e4)
+function openRows(text) {
+  const s = String(text || '').trim();
+  let d = null;
+  if (s[0] === '{' || s[0] === '[') { try { d = JSON.parse(s); } catch (e) { d = null; } }
+  if (!d) {
+    const tag = k => { const m = s.match(new RegExp(`<${k}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${k}>`)); return m ? m[1].trim() : ''; };
+    throw bikeErr(+tag('returnReasonCode') || +tag('resultCode') || '\ub2f5', tag('returnAuthMsg') || tag('resultMsg') || '\uc54c \uc218 \uc5c6\ub294 \uaf34');
+  }
+  const g = d.OpenAPI_ServiceResponse && d.OpenAPI_ServiceResponse.cmmMsgHeader;
+  if (g) throw bikeErr(+g.returnReasonCode || '?', g.returnAuthMsg || g.errMsg);
+  if (Array.isArray(d.data)) return { rows: d.data, total: Math.max(+d.totalCount || 0, d.data.length) };      // \ud30c\uc77c\uc744 \ubc14\uafbc \uc790\ub8cc(odcloud)
+  if (d.code != null) throw bikeErr(d.code < 0 ? 30 : d.code, d.msg);                                             // -4 \ub4f1\ub85d\ub418\uc9c0 \uc54a\uc740 \ud0a4 \u00b7 -401 \ud65c\uc6a9\uc2e0\uccad\ud558\uc9c0 \uc54a\uc740 \ud0a4
+  const r = d.response || d, hd = r.header || {}, bd = r.body || {};
+  const code = String(hd.resultCode == null ? '' : hd.resultCode).replace(/^K/i, '');
+  if (/^0?3$/.test(code)) return { rows: [], total: 0 };
+  if (code && !/^0+$/.test(code)) throw bikeErr(+code || code, hd.resultMsg);
+  let it = bd.items || bd.item || [];
+  if (it && it.item) it = it.item;
+  if (!Array.isArray(it)) it = it && typeof it === 'object' ? [it] : [];
+  return { rows: it, total: Math.max(+bd.totalCount || 0, it.length) };
+}
+// \ucabd\uc744 \ub098\ub220 \ubaa8\ub450 \ubc1b\ub294\ub2e4. \ud55c \ubc88\uc5d0 \ub9ce\uc774 \ubabb \ubc1b\uac8c \ub9c9\ud600 \uc788\uc73c\uba74 100\uc904\uc529
+async function openPages(url, { signal, max = 40 } = {}) {
+  const ask = async (p, n) => openRows(await bikeText(url(p, n), { signal, timeout: 25000 }));
+  let n = 1000, first;
+  try { first = await ask(1, n); }
+  catch (e) { if (e.kind !== 'api' || +e.code !== 10) throw e; n = 100; first = await ask(1, n); }
+  if (first.rows.length && first.rows.length < n && first.rows.length < first.total) n = first.rows.length;
+  const pages = Math.min(max, Math.ceil(first.total / n)), out = [first.rows];
+  for (let p = 2; p <= pages; p += 4) out.push(...(await Promise.all([0, 1, 2, 3].filter(j => p + j <= pages).map(j => ask(p + j, n)))).map(x => x.rows));
+  return out.flat();
+}
+
+// \ucda9\uc804\ud558\ub294 \uacf3 \ud558\ub098: { k 'rail' \uc5ed \u00b7 'pub' \uc8fc\ubbfc\uc13c\ud130 \ub4f1, name, lat, lon, where \uc5b4\ub514\uc5d0, n \uba87 \ub300, fee, h \uc5ec\ub294 \uc2dc\uac04 [\ud3c9\uc77c, \ud1a0, \ud734\uc77c], tel }
+const minOf = s => { const m = String(s || '').match(/^(\d{1,2}):?(\d{2})/); return m ? Math.min(1440, +m[1] * 60 + +m[2]) : null; };
+const chgHm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+function parseChgPub(rows) {
+  const out = [], seen = new Set();
+  for (const x of rows || []) {
+    if (!/^(y|\uc608|\uac00\ub2a5|o$|1$)/i.test(rowVal(x, 'moblphonChrstnYn', '\ud734\ub300\uc804\ud654\ucda9\uc804\uac00\ub2a5\uc5ec\ubd80'))) continue;
+    const lat = +rowVal(x, 'latitude', '\uc704\ub3c4'), lon = +rowVal(x, 'longitude', '\uacbd\ub3c4');
+    if (!(lat > 32 && lat < 40 && lon > 123 && lon < 133)) continue;
+    const name = rowVal(x, 'fcltyNm', '\uc2dc\uc124\uba85') || '\ucda9\uc804\uae30', key = name + lat.toFixed(4) + lon.toFixed(4);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const span = (a, b) => { const o = minOf(a), c = minOf(b); return o == null || c == null ? null : [o, c]; };
+    const hr = [span(rowVal(x, 'weekdayOperOpenHhmm', '\ud3c9\uc77c\uc6b4\uc601\uc2dc\uc791\uc2dc\uac01'), rowVal(x, 'weekdayOperColseHhmm', 'weekdayOperCloseHhmm', '\ud3c9\uc77c\uc6b4\uc601\uc885\ub8cc\uc2dc\uac01')),
+      span(rowVal(x, 'satOperOperOpenHhmm', 'satOperOpenHhmm', '\ud1a0\uc694\uc77c\uc6b4\uc601\uc2dc\uc791\uc2dc\uac01'), rowVal(x, 'satOperCloseHhmm', '\ud1a0\uc694\uc77c\uc6b4\uc601\uc885\ub8cc\uc2dc\uac01')),
+      span(rowVal(x, 'holidayOperOpenHhmm', '\uacf5\ud734\uc77c\uc6b4\uc601\uc2dc\uc791\uc2dc\uac01'), rowVal(x, 'holidayCloseOpenHhmm', 'holidayOperCloseHhmm', '\uacf5\ud734\uc77c\uc6b4\uc601\uc885\ub8cc\uc2dc\uac01'))];
+    out.push({ k: 'pub', name, lat, lon, where: rowVal(x, 'instlLcDesc', '\uc124\uce58\uc7a5\uc18c\uc124\uba85'), n: +rowVal(x, 'smtmUseCo', '\ub3d9\uc2dc\uc0ac\uc6a9\uac00\ub2a5\ub300\uc218') || 0, fee: '', h: hr[0] ? hr : null,
+      tel: rowVal(x, 'institutionPhoneNumber', '\uad00\ub9ac\uae30\uad00\uc804\ud654\ubc88\ud638'), addr: rowVal(x, 'rdnmadr', '\uc18c\uc7ac\uc9c0\ub3c4\ub85c\uba85\uc8fc\uc18c') || rowVal(x, 'lnmadr', '\uc18c\uc7ac\uc9c0\uc9c0\ubc88\uc8fc\uc18c') });
+  }
+  return out;
+}
+
+// \uc5ed \uc790\ub8cc\uc5d0\ub294 \uc790\ub9ac(\uc88c\ud45c)\uac00 \uc5c6\ub2e4 \u2192 \uc571\uc5d0 \ub4e0 \uc9c0\ud558\ucca0\uc5ed \uc790\ub8cc(07g)\uc5d0\uc11c \uc774\ub984\uc73c\ub85c \ucc3e\ub294\ub2e4. \uac19\uc740 \uc774\ub984\uc774 \uc5ec\ub7ec \uacf3\uc774\uba74 \uc6b4\uc601\uae30\uad00\uc758 \uc9c0\uc5ed\uacfc \ub178\uc120\uc73c\ub85c
+const CHG_AREA = [[/\ubd80\uc0b0|\uae40\ud574/, '\ubd80\uc0b0'], [/\ub300\uad6c/, '\ub300\uad6c'], [/\uad11\uc8fc/, '\uad11\uc8fc'], [/\ub300\uc804/, '\ub300\uc804'], [/\uc11c\uc6b8|\uc778\ucc9c|\uacf5\ud56d|\uc2e0\ubd84\ub2f9|\uae40\ud3ec|\uc6a9\uc778|\uc758\uc815\ubd80|\uc6b0\uc774|\uc2e0\ub9bc|\uacbd\uae30|\ub0a8\uc591\uc8fc|\uba54\ud2b8\ub85c/, '\uc218\ub3c4\uad8c']];
+const chgStKey = s => String(s || '').replace(/\([^)]*\)/g, '').replace(/[\s.,\u00b7\u318d-]/g, '').replace(/(.)\uc5ed$/, '$1');
+const chgLnKey = s => String(s || '').replace(/\s|\ub3c4\uc2dc\ucca0\ub3c4|\uc218\ub3c4\uad8c|\uc804\ucca0/g, '').replace(/^(\uc11c\uc6b8|\ubd80\uc0b0|\ub300\uad6c|\ub300\uc804|\uad11\uc8fc|\uc778\ucc9c)(?=\d)/, '');
+let _chgSt = null;
+function railStation(name, line, org) {
+  if (!_chgSt) { _chgSt = new Map(); SUBWAY_DATA.st.forEach((s, i) => { const k = chgStKey(s[0]); if (_chgSt.has(k)) _chgSt.get(k).push(i); else _chgSt.set(k, [i]); }); }
+  const L = _chgSt.get(chgStKey(name)) || [], area = (CHG_AREA.find(x => x[0].test(org)) || [])[1], lk = chgLnKey(line);
+  const lines = i => SUBWAY_DATA.st[i][3].map(li => SUBWAY_DATA.lines[li]);
+  const pts = i => Math.max(...lines(i).map(l => { const a = chgLnKey(l[0]); return a === lk ? 4 : lk && (a.includes(lk) || lk.includes(a)) ? 2 : 0; })) + (lines(i)[0][3] === '\uc218\ub3c4\uad8c' ? 1 : 0);
+  const C = area ? L.filter(i => lines(i)[0][3] === area) : L;
+  return C.length ? C.slice().sort((a, b) => pts(b) - pts(a) || a - b)[0] : -1;
+}
+const feeKo = s => { const v = String(s || '').replace(/,/g, '').trim(); return !v ? '' : /\ubb34\ub8cc/.test(v) || /^0+\uc6d0?$/.test(v) ? '\ubb34\ub8cc' : /^\d+\uc6d0?$/.test(v) ? parseInt(v, 10).toLocaleString('ko-KR') + '\uc6d0' : v; };
+function parseChgRail(rows) {
+  const by = new Map();
+  for (const x of rows || []) {
+    if (!/\ud734\ub300|\ud578\ub4dc\ud3f0|\uc2a4\ub9c8\ud2b8|\ubaa8\ubc14\uc77c|\ud3f0|\ubcf4\uc870\s*\ubc30\ud130\ub9ac/.test(rowVal(x, '\ucda9\uc804\uc124\ube44\uba85'))) continue;
+    const i = railStation(rowVal(x, '\uc5ed\uba85'), rowVal(x, '\uc120\uba85', '\ub178\uc120\uba85'), rowVal(x, '\ucca0\ub3c4\uc6b4\uc601\uae30\uad00\uba85'));
+    if (i < 0) continue;
+    const s = SUBWAY_DATA.st[i], fl = rowVal(x, '\uc5ed\uce35').replace(/\uce35$/, ''), side = rowVal(x, '\uc9c0\uc0c1\uc9c0\ud558\uad6c\ubd84'), spot = rowVal(x, '\uc0c1\uc138\uc704\uce58');
+    const where = [/^\d+$/.test(fl) && !/\d\uce35|[BF]\d|\dF/i.test(spot) ? `${side} ${fl}\uce35`.trim() : '', spot].filter(Boolean).join(' ') || side;
+    if (!by.has(i)) by.set(i, { k: 'rail', i, name: subName(i), lat: s[2], lon: s[1], where: '', n: 0, fee: '', h: null, tel: '', spots: [] });
+    const o = by.get(i);
+    o.n += +rowVal(x, '\ucda9\uc804\uc124\ube44\uc218') || 1;
+    if (where && !o.spots.includes(where)) o.spots.push(where);
+    o.fee = o.fee || feeKo(rowVal(x, '\uc774\uc6a9\uc694\uae08'));
+  }
+  return [...by.values()].map(({ spots, ...o }) => ({ ...o, where: spots.slice(0, 2).join(' / ') + (spots.length > 2 ? ` \uc678 ${spots.length - 2}\uacf3` : '') }));
+}
+
+// \uc9c0\uae08 \uc4f8 \uc218 \uc788\ub098 \u2192 { open true\u00b7false\u00b7null(\ubaa8\ub984), text }. \ud734\uc77c \uc2dc\uac04\uc5d0 \uc2dc\uc791\uacfc \ub05d\uc774 \uac19\uc73c\uba74(00:00~00:00) \uadf8\ub0a0\uc740 \ub2eb\ub294 \uacf3\uc73c\ub85c \uc801\uc740 \uac83\uc774\ub2e4
+function chgOpen(p, now = new Date()) {
+  if (!p.h) return { open: null, text: p.k === 'rail' ? '\uc5ed\uc774 \uc5f4\ub824 \uc788\ub294 \ub3d9\uc548' : '' };
+  const [wd] = p.h, h = p.h[{ ord: 0, sat: 1, sun: 2 }[dayKindOf(now)]], m = now.getHours() * 60 + now.getMinutes();
+  if (wd[0] === wd[1]) return { open: null, text: '' };                       // \ud3c9\uc77c\ub3c4 \ube44\uc5b4 \uc788\uc73c\uba74 \uc801\uc9c0 \uc54a\uc740 \uac83
+  const days = `\ud3c9\uc77c ${chgHm(wd[0])}~${chgHm(wd[1])}`;
+  if (!h) return { open: null, text: days };
+  if (h[0] === h[1]) return { open: false, text: `\uc624\ub298\uc740 \ub2eb\uc74c \u00b7 ${days}` };
+  if (h[0] === 0 && h[1] >= 1439) return { open: true, text: '24\uc2dc\uac04' };
+  const open = h[0] < h[1] ? m >= h[0] && m < h[1] : m >= h[0] || m < h[1];
+  return { open, text: open ? `${chgHm(h[1])}\uae4c\uc9c0` : `\uc9c0\uae08 \ub2eb\ud798 \u00b7 ${chgHm(h[0])}~${chgHm(h[1])}` };
+}
+
+// \u2500\u2500 \ubc1b\uc544 \ub454 \uc790\ub8cc: \uc778\ud130\ub137\uc774 \uc5c6\uc744 \ub54c\ub3c4 \uc4f0\uac8c \uc774 \uae30\uae30\uc5d0(Cache API, \ud55c \ub2ec). \uc8fc\ud589 \uae30\ub85d\u00b7\uc124\uc815\uc774 \ub4e0 \uc800\uc7a5\uc18c\uc640\ub294 \ub530\ub85c \ub454\ub2e4 \u2500\u2500
+// t \uc790\ub8cc\ub9c8\ub2e4 \ubc1b\uc740 \ub54c, tried\u00b7key \ub9c8\uc9c0\ub9c9\uc73c\ub85c \ubc1b\uc544 \ubcf8 \ub54c\uc640 \uadf8 \ud0a4(\ub418\uc9c0 \uc54a\ub294 \uac83\uc744 \uc5f4 \ub54c\ub9c8\ub2e4 \ub418\ud480\uc774\ud574 \ubb3b\uc9c0 \uc54a\uac8c)
+const CHG_CACHE = 'navcharge-v1', CHG_KEEP = 30 * 864e5, CHG_AGAIN = 600e3;
+const CHG = { pub: null, rail: null, t: { pub: 0, rail: 0 }, err: {}, tried: 0, key: '', busy: null, read: false };
+const chgAt = () => Math.max(CHG.t.pub, CHG.t.rail);
+async function chgDisk(put) {
+  try {
+    const c = await caches.open(CHG_CACHE), u = new URL('navcharge.json', location.href).href;
+    if (put) { await c.put(u, new Response(JSON.stringify(put), { headers: { 'Content-Type': 'application/json' } })); return put; }
+    const r = await c.match(u);
+    return r ? await r.json() : null;
+  } catch (e) { return null; }
+}
+const chgHas = () => !!((CHG.pub && CHG.pub.length) || (CHG.rail && CHG.rail.length));
+async function railUrl(key, signal) {
+  let path = CHG_RAIL_PATH;
+  try {      // \ud574\ub9c8\ub2e4 \uc0c8 \ud310\uc774 \uc0c8 \uc8fc\uc18c\ub85c \ub098\uc628\ub2e4: \uc774\ub984 \ub05d\uc758 \ub0a0\uc9dc\uac00 \uac00\uc7a5 \uc0c8 \uac83
+    const d = JSON.parse(await bikeText(CHG_RAIL_DOCS, { signal, timeout: 12000 }));
+    const L = Object.entries(d.paths || {}).map(([p, v]) => ({ p, t: +((String(v.get && v.get.summary).match(/(\d{8})\s*$/) || [])[1] || 0) })).sort((a, b) => b.t - a.t);
+    if (L.length && L[0].t >= 20261113) path = L[0].p;
+  } catch (e) { if (e.kind === 'aborted') throw e; }
+  return (p, n) => `https://api.odcloud.kr/api${path}?page=${p}&perPage=${n}&serviceKey=${openKeyQ(key)}`;
+}
+const CHG_GET = {
+  pub: key => openPages((p, n) => `${CHG_PUB}?serviceKey=${openKeyQ(key)}&pageNo=${p}&numOfRows=${n}&type=json`).then(parseChgPub),
+  rail: key => railUrl(key).then(u => openPages(u)).then(parseChgRail),
+};
+// \uc5c6\uac70\ub098 \ud55c \ub2ec\uc774 \uc9c0\ub09c \uc790\ub8cc\ub9cc \ubc1b\ub294\ub2e4(\ud558\ub098\ub9cc \ub418\uc5b4\ub3c4 \uc4f4\ub2e4). \ubc1b\uc9c0 \ubabb\ud55c \uac83\uc740 \uc804\uc5d0 \ubc1b\uc740 \uac83\uc744 \uadf8\ub300\ub85c \ub450\uace0 \uae4c\ub2ed\uc744 CHG.err \uc5d0.
+// fresh: \u2018\uc790\ub8cc \ubc1b\uae30\u2019 \u2014 \ub458 \ub2e4 \uc0c8\ub85c
+function loadCharge({ fresh = false } = {}) {
+  if (CHG.busy) return CHG.busy;
+  const run = async () => {
+    if (!CHG.read) { CHG.read = true; const d = await chgDisk(); if (d && d.v === 1) Object.assign(CHG, { pub: d.pub || null, rail: d.rail || null, t: { ...CHG.t, ...d.t } }); }
+    const key = bikeKey(), now = Date.now();
+    const need = Object.keys(CHG_GET).filter(k => fresh || !CHG[k] || now - CHG.t[k] > CHG_KEEP);
+    if (!key || !need.length || (!fresh && CHG.key === key && now - CHG.tried < CHG_AGAIN)) return CHG;
+    Object.assign(CHG, { tried: now, key });
+    const got = await Promise.all(need.map(k => CHG_GET[k](key).then(L => { delete CHG.err[k]; CHG[k] = L; CHG.t[k] = Date.now(); return true; }, e => { CHG.err[k] = e; return false; })));
+    if (got.includes(true)) await chgDisk({ v: 1, t: CHG.t, pub: CHG.pub, rail: CHG.rail });
+    return CHG;
+  };
+  return (CHG.busy = run().finally(() => { CHG.busy = null; }));
+}
+const CHG_SRC = { rail: '\uad6d\ud1a0\uad50\ud1b5\ubd80_\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44', pub: '\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130' };
+function chgErrText(k, e) {
+  const c = e && e.kind === 'api' ? +e.code : 0;
+  if (c === 20 || c === 30) return `\uc774 \ud0a4\ub85c\ub294 \u2018${CHG_SRC[k]}\u2019\uc744 \ubc1b\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \uadf8 \uc790\ub8cc \ud654\uba74\uc5d0\uc11c \u2018\ud65c\uc6a9\uc2e0\uccad\u2019\uc744 \ub20c\ub800\ub294\uc9c0, \ud0a4\uac00 \ub9de\ub294\uc9c0 \ud655\uc778\ud558\uc138\uc694. \ubc29\uae08 \uc2e0\uccad\ud588\ub2e4\uba74 \ud55c\ub450 \uc2dc\uac04 \ub4a4\uc5d0 \ub420 \uc218 \uc788\uc2b5\ub2c8\ub2e4.`;
+  return bikeErrText(e);
+}
+// \uac00\uae4c\uc6b4 \uacf3: \ub2eb\ud78c \uacf3\uc740 \ub4a4\ub85c
+function nearCharge(p, { within = 3000, n = 6, now = new Date(), kind = '' } = {}) {
+  const P = [+p.lon, +p.lat], dy = within / 110000, out = [];
+  for (const x of [...(CHG.rail || []), ...(CHG.pub || [])]) {
+    if ((kind && x.k !== kind) || Math.abs(x.lat - P[1]) > dy) continue;
+    const d = hav([x.lon, x.lat], P);
+    if (d <= within) out.push({ ...x, d, o: chgOpen(x, now) });
+  }
+  return out.sort((a, b) => (a.o.open === false ? 1 : 0) - (b.o.open === false ? 1 : 0) || a.d - b.d).slice(0, n);
+}
+
+// \u2500\u2500 \uac00\uae4c\uc6b4 \ud3b8\uc758\uc810(\ubcf4\uc870\ubc30\ud130\ub9ac\u00b7\ucda9\uc804\uc120\uc744 \ud30c\ub294 \uacf3) \u2500\u2500 100m \uc548\uc758 \uac19\uc740 \uc790\ub9ac\uc5d0\uc11c\ub294 10\ubd84 \ub3d9\uc548 \ub2e4\uc2dc \ubb3b\uc9c0 \uc54a\ub294\ub2e4
+const STORE_NAME = /\ud3b8\uc758\uc810|^CU|GS\s?25|\uc138\ube10\s?\uc77c\ub808\ube10|\uc774\ub9c8\ud2b8\s?24|\ubbf8\ub2c8\uc2a4\ud1b1|\uc2a4\ud1a0\ub9ac\uc6e8\uc774|7-eleven/i;
+let _stores = [];
+async function fetchStores(p, { signal, within = 1200, n = 5 } = {}) {
+  const P = [+p.lon, +p.lat], near = L => L.map(x => ({ ...x, k: 'store', d: hav([x.lon, x.lat], P) })).filter(x => x.d <= within).sort((a, b) => a.d - b.d).slice(0, n);
+  const had = _stores.find(v => Date.now() - v.at < 600e3 && hav(v.P, P) < 100);
+  if (had) return near(had.got);
+  let got = [], err = null, ok = false;
+  const add = L => { ok = true; for (const x of L) if (x && STORE_NAME.test(`${x.name} ${x.cat || ''}`) && !got.some(y => hav([x.lon, x.lat], [y.lon, y.lat]) < 25)) got.push(x); };
+  if (vwKey()) {
+    try {
+      const r = await vwCall('search', { service: 'search', request: 'search', version: '2.0', crs: 'EPSG:4326', size: 30, page: 1, query: '\ud3b8\uc758\uc810', type: 'place',
+        bbox: [P[0] - 0.012, P[1] - 0.01, P[0] + 0.012, P[1] + 0.01].map(v => v.toFixed(4)).join(',') }, signal);
+      add(((r && r.items) || []).map(it => vwItem(it, 'place')));
+    } catch (e) { if (signal && signal.aborted) throw e; err = e; }
+  }
+  try {
+    const u = `${PHOTON}/reverse?lat=${P[1].toFixed(5)}&lon=${P[0].toFixed(5)}&radius=${(within / 1000).toFixed(1)}&limit=15&lang=default&osm_tag=shop:convenience`;
+    const d = await photonPace(() => fetchJSON(u, { timeout: 9000, signal }));
+    // \uc774\ub984\uc774 \uc5c6\ub294 \uac00\uac8c\ub294 \uae38 \uc774\ub984\uc774 \uc774\ub984\uc73c\ub85c \ub098\uc628\ub2e4 \u2192 \u2018\ud3b8\uc758\uc810\u2019\uc73c\ub85c \uc801\uace0 \uae38 \uc774\ub984\uc740 \uc8fc\uc18c\ub85c
+    add((d.features || []).map(f => { const x = photonToPlace(f); if (x && !(f.properties || {}).name) { if (/\d/.test(x.name)) x.addr = [x.addr, x.name].filter(Boolean).join(' '); x.name = '\ud3b8\uc758\uc810'; } return x; }));
+  } catch (e) { if (signal && signal.aborted) throw e; err = e; }
+  if (!ok) throw err || new Error('stores');
+  _stores = [{ at: Date.now(), P, got }, ..._stores].slice(0, 6);
+  return near(got);
+}
 
 // ===== 06-phrase.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \ud55c\uad6d\uc5b4 \uc548\ub0b4 \ubb38\uad6c \u00b7 \ud68c\uc804 \uc544\uc774\ucf58 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -6613,7 +6987,7 @@ const MV = {
     can.addEventListener('touchmove', ev => { if (lp && Math.hypot(ev.touches[0].clientX - lp.x, ev.touches[0].clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } }, { passive: true });
     can.addEventListener('touchend', () => { if (lp) { clearTimeout(lp.t); lp = null; } }, { passive: true });
     this.loop = this.loop.bind(this);
-    requestAnimationFrame(this.loop);
+    this.raf = requestAnimationFrame(this.loop);
   },
 
   // \ucd9c\ucc98 \ud45c\uc2dc\ub294 (i) \ub2e8\ucd94\ub85c \uc811\uc5b4 \ub454\ub2e4(\ub204\ub974\uba74 \ud3bc\uccd0\uc9d0)
@@ -6684,7 +7058,7 @@ const MV = {
   },
 
   src(id) { return this.map && this.map.getSource(id); },
-  setData(id, data) { const s = this.src(id); if (s) s.setData(data); else this.whenLoaded(() => { const s2 = this.src(id); if (s2) s2.setData(data); }); },
+  setData(id, data) { if (this.asleep) { this.held.set(id, data); return; } const s = this.src(id); if (s) s.setData(data); else this.whenLoaded(() => { const s2 = this.src(id); if (s2) s2.setData(data); }); },
 
   // \uc9c0\uae08 \ucd95\ucc99\uc5d0\uc11c \ud654\uba74 1px \uc774 \uadf8 \uc704\ub3c4\uc5d0\uc11c \uba87 m \uc778\uac00
   mPerPx(lat) {
@@ -6884,8 +7258,22 @@ const MV = {
   },
   hideVeh() { if (this.veh) { this.veh.remove(); this.veh = null; this.vehPos = null; } },
 
+  // \uc808\uc804 \ud654\uba74(v6.4, 13g): \uc9c0\ub3c4\ub97c \uadf8\ub9ac\uc9c0 \uc54a\ub294\ub2e4 \u2014 \ucc28 \ud45c\uc2dc\u00b7\uce74\uba54\ub77c\ub97c \uba48\ucd94\uace0, \uc9c0\ub3c4\uc5d0 \ub123\uc744 \uc790\ub8cc\ub294 \ubaa8\uc544 \ub450\uc5c8\ub2e4\uac00 \uae70 \ub54c \ub9c8\uc9c0\ub9c9 \uac83\ub9cc \ub123\ub294\ub2e4
+  asleep: false, held: null, raf: 0,
+  sleep(on) {
+    if (this.asleep === !!on) return;
+    this.asleep = !!on;
+    if (on) { this.held = new Map(); return; }
+    const held = this.held;
+    this.held = null;
+    for (const [id, data] of held) this.setData(id, data);
+    this.padDirty = true;
+    if (!this.raf) this.raf = requestAnimationFrame(this.loop);
+  },
   loop(t) {
-    requestAnimationFrame(this.loop);
+    this.raf = 0;
+    if (this.asleep) return;
+    this.raf = requestAnimationFrame(this.loop);
     const a = this.anim;
     if (!a || !this.veh) return;
     if (!a.done) {
@@ -6981,7 +7369,7 @@ const Traffic = {
     if (document.visibilityState === 'hidden') return false;
     const b = trafficBucket();
     let changed = false;
-    if (this.wanted() && b !== trafficB && MV.src('traffic')) {
+    if (this.wanted() && !MV.asleep && b !== trafficB && MV.src('traffic')) {      // \uc808\uc804 \ud654\uba74(v6.4)\uc5d0\uc11c\ub294 \ubcf4\uc774\uc9c0 \uc54a\ub294 \ud0c0\uc77c\uc744 \ubc1b\uc9c0 \uc54a\ub294\ub2e4
       trafficB = b;
       for (const id of TRAFFIC_LAYERS) { const src = MV.src(id); try { if (src) src.setTiles(trafficTiles(b, id === 'traffic-hi')); } catch (e) { /* \uc2a4\ud0c0\uc77c \uad50\uccb4 \uc911 */ } }
       changed = true;
@@ -7543,6 +7931,8 @@ const IC = {
   subway: '<rect x="6" y="3" width="12" height="14" rx="3.5"/><path d="M6 10.5h12M9.2 21l1.6-4M14.8 21l-1.6-4"/><circle cx="9.5" cy="13.7" r=".9"/><circle cx="14.5" cy="13.7" r=".9"/>',
   next: '<path d="M6 5.5 13 12l-7 6.5M13 5.5l7 6.5-7 6.5"/>',
   bars: '<path d="M4 6.5h13M4 12h8M4 17.5h16"/>',
+  batt: '<rect x="2.5" y="7" width="16.5" height="10" rx="2.6"/><path d="M22 10.7v2.6"/><path d="m11.6 9-2.4 3.4h3.2L10 15.6"/>',
+  store: '<path d="M4.5 10v9.5h15V10"/><path d="M3 9.2 5 4.5h14l2 4.7a2.6 2.6 0 0 1-4.5 1 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0 2.6 2.6 0 0 1-4.5-1z"/><path d="M9.5 19.5v-5h5v5"/>',
   layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m4 12.6 8 4.2 8-4.2M4 16.4l8 4.2 8-4.2"/>',
 };
 const ic = (n, size = 22, fill = false) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -7754,7 +8144,7 @@ function renderSheet(keep = false) {
   if (scr === 'home') put(homeSheet());
   else if (scr === 'search') put(searchSheet());
   else if (scr === 'place') put(placeSheet());
-  else if (scr === 'preview') put(previewSheet());
+  else if (scr === 'preview') put([powerNote(), ...previewSheet()]);
   else if (scr === 'trip') put(tripSheet());
   else if (scr === 'subway') put(subwaySheet());
   body.scrollTop = keep === true ? top : 0;
@@ -7782,6 +8172,8 @@ function renderChips() {
       onclick: async () => { if (S.rec && await ask('\uc8fc\ud589 \uae30\ub85d\uc744 \ub05d\ub0b4\uace0 \ub0a8\uae38\uae4c\uc694?', { ok: '\ub05d\ub0b4\uae30' })) stopFree('user'); } },
       h('span', { class: 'rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'num', id: 'recChipTxt', text: recText() })));
   }
+  const low = powerChip();                 // \ubc30\ud130\ub9ac 20% \uc544\ub798(v6.4)
+  if (low) kids.push(low);
   for (const sg of suggestions(here)) {
     kids.push(h('button', { class: 'chip chip--suggest', type: 'button', title: sg.why, onclick: () => startTrip(sg) }, h('span', { svg: ic('spark', 16, true) }), sg.name));
   }
@@ -7799,7 +8191,7 @@ function renderChips() {
 function homeSheet() {
   const tabs = h('div', { class: 'seg', role: 'tablist' },
     ...[['recent', '\ucd5c\uadfc \ubaa9\uc801\uc9c0'], ['fav', '\uc990\uaca8\ucc3e\uae30'], ['trips', '\uc8fc\ud589 \uae30\ub85d']].map(([k, label]) => h('button', { type: 'button', role: 'tab', id: 'tab-' + k, 'aria-pressed': S.homeTab === k ? 'true' : 'false', text: label, onclick: () => { if (document.activeElement) document.activeElement.blur(); S.homeTab = k; renderSheet(); } })));
-  if (S.homeTab === 'trips') return [gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...tripsTab()];
+  if (S.homeTab === 'trips') return [resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...tripsTab()];
   const list = h('ul', { class: 'list' });
   const items = S.homeTab === 'recent' ? store.recents : store.favs;
   if (!items.length) {
@@ -7810,9 +8202,10 @@ function homeSheet() {
   const manage = h('div', { class: 'sec-head', style: 'margin-top:8px;flex-wrap:wrap' },
     h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' },
       h('button', { class: 'btn btn--sm', type: 'button', id: 'btnSaveHere', onclick: () => saveHere() }, h('span', { svg: ic('pin', 16) }), '\ud604\uc7ac \uc704\uce58 \uc800\uc7a5'),
-      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPlaces }, h('span', { svg: ic('star', 16) }), '\ub0b4 \uc7a5\uc18c \uad00\ub9ac')),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPlaces }, h('span', { svg: ic('star', 16) }), '\ub0b4 \uc7a5\uc18c \uad00\ub9ac'),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPower', onclick: openPower }, h('span', { svg: ic('batt', 16) }), '\ucda9\uc804\ud560 \uacf3')),
     gpsNote());
-  return [gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...(S.homeTab === 'fav' ? froutesSection() : []), list, manage];
+  return [resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...(S.homeTab === 'fav' ? froutesSection() : []), list, manage];
 }
 
 // \uc704\uce58\ub97c \ubabb \uc4f0\ub294 \uc774\uc720\uc640 \ud574\uacb0 \ubc29\ubc95(\ud55c\uacf3\uc5d0\uc11c \uad00\ub9ac)
@@ -7878,7 +8271,8 @@ function searchSheet() {
   const q = $('#q').value;
   const out = [];
   if (S.searching) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '\uac80\uc0c9\ud558\ub294 \uc911\u2026'));
-  const loc = localMatches(q);
+  const loc = localMatches(q), pw = powerHint(q);
+  if (pw) out.push(pw);
   const done = S.results && !S.searching && q.trim() === S.lastQuery;
   if (done && q.trim() && loc.length) {     // \uac80\uc0c9\uc744 \ub20c\ub7ec\ub3c4 \ub0b4 \uc7a5\uc18c(\uc774\ub984\u00b7\uba54\ubaa8)\uac00 \ub9de\uc73c\uba74 \ub9e8 \uc704\uc5d0
     out.push(h('div', { class: 'sec-head' }, h('h2', { text: `\ub0b4 \uc7a5\uc18c ${loc.length}\uacf3` })));
@@ -7973,8 +8367,8 @@ function placeSheet() {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { S.trip.stops.push(p); S.trip.follow = null; S.pick = null; S.results = null; go('preview'); computeRoutes(); } }, h('span', { svg: ic('plus', 20) }), '\uacbd\uc720\uc9c0\ub85c \ucd94\uac00'));
   } else {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { if (S.trip && pk === 'dest') { S.trip.dest = p; S.trip.follow = null; S.pick = null; S.results = null; go('preview'); computeRoutes(); } else startTrip(p); } }, h('span', { svg: ic('nav', 20, true) }), '\uc5ec\uae30\ub85c \uae38 \uc548\ub0b4'));
-    // \uc9c0\ud558\ucca0\uc5ed: \uac78\uc5b4\uc11c \uac00\ub294 \uae38\uc744 \ubc14\ub85c(3km \uc548\uc77c \ub54c). \ud540 \uae30\uc900\uc774\uba74 \ud540\uc5d0\uc11c \ucd9c\ubc1c
-    if (stn != null && !S.trip && sd != null && sd <= SUB_NEAR_M) acts.append(h('button', { class: 'btn', type: 'button', id: 'btnWalkSt', onclick: () => startTrip(p, { mode: 'walk', origin: sf && sf.origin }) }, h('span', { svg: ic('walk', 20) }), '\uac78\uc5b4\uc11c'));
+    // \uc9c0\ud558\ucca0\uc5ed\u00b7\ucda9\uc804\ud560 \uacf3(v6.4, near): \uac78\uc5b4\uc11c \uac00\ub294 \uae38\uc744 \ubc14\ub85c(3km \uc548\uc77c \ub54c). \ud540 \uae30\uc900\uc774\uba74 \ud540\uc5d0\uc11c \ucd9c\ubc1c
+    if ((stn != null || p.near) && !S.trip && sd != null && sd <= SUB_NEAR_M) acts.append(h('button', { class: 'btn', type: 'button', id: 'btnWalkSt', onclick: () => startTrip(p, { mode: 'walk', origin: sf && sf.origin }) }, h('span', { svg: ic('walk', 20) }), '\uac78\uc5b4\uc11c'));
     if (S.trip && S.trip.stops.length < 3 && pk !== 'dest') acts.append(h('button', { class: 'btn', type: 'button', onclick: () => { S.trip.stops.push(p); S.trip.follow = null; S.results = null; go('preview'); computeRoutes(); } }, '\uacbd\uc720\uc9c0\ub85c'));
   }
   const fav = isFav(p);
@@ -8020,7 +8414,7 @@ function refreshPts() {
 function startTrip(dest, opt = {}) {
   if (S.nav) return;
   const mode = ['car', 'walk', 'bike', 'transit', 'taxi'].includes(opt.mode) ? opt.mode : ['walk', 'bike', 'transit', 'taxi'].includes(store.settings.mode) ? store.settings.mode : 'car';
-  S.trip = { origin: opt.origin || null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: modePref(mode), routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
+  S.trip = { origin: opt.origin || null, stops: (opt.stops || []).map(cleanPlace).filter(Boolean), dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: modePref(mode), routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
   S.pick = null; S.results = null;
   go('preview');
   computeRoutes();
@@ -9530,8 +9924,9 @@ function bikeNotes(t) {
 // \u2500\u2500 \uc571 \uc5f4\uae30 \u2500\u2500
 // \uadf8 \ub3c4\uc2dc\uc5d0\uc11c \ube4c\ub9ac\ub294 \uc571(\ub9c8\uc9c0\ub9c9\uc5d0 \uc5f0 \uac83 \uba3c\uc800)
 function dockApps(city) { const L = (city && city.app) || [], k = store.settings.bikeApp; return L.includes(k) ? [k, ...L.filter(x => x !== k)] : L; }
-function bikeAppBtn(id, { cls = 'btn', bid = 'app-' + id, label = '', onOpen = null } = {}) {
-  const L = bikeAppLinks(id), dot = h('span', { class: 'bkapp__dot', style: `background:${BIKE_APPS[id].c}`, 'aria-hidden': 'true' }), txt = label || L.name;
+const bikeAppBtn = (id, o) => appBtn(BIKE_APPS[id], id, o);
+function appBtn(a, id, { cls = 'btn', bid = 'app-' + id, label = '', onOpen = null } = {}) {      // a: BIKE_APPS\u00b7CHG_APPS \uc758 \ud55c \uc904
+  const L = appLinks(a), dot = h('span', { class: 'bkapp__dot', style: `background:${a.c}`, 'aria-hidden': 'true' }), txt = label || L.name;
   const go = () => { if (onOpen) onOpen(id); };
   if (ENV.android) return h('a', { class: cls, id: bid, href: L.intent, onclick: go }, dot, txt);
   if (ENV.mobile && L.direct) return h('button', { class: cls, type: 'button', id: bid, onclick: () => { go(); openAppOrStore(L.app, L.ios); } }, dot, txt);
@@ -9579,6 +9974,177 @@ function bikeGroup(st) {
           ' \ud654\uba74\uc5d0\uc11c \ub85c\uadf8\uc778\ud558\uace0 \u2018\ud65c\uc6a9\uc2e0\uccad\u2019\uc744 \ub204\ub974\uba74 \ubc14\ub85c \uc2b9\uc778\ub429\ub2c8\ub2e4. \ub9c8\uc774\ud398\uc774\uc9c0\uc5d0 \ub098\uc624\ub294 \uc77c\ubc18 \uc778\uc99d\ud0a4\ub97c \ubcf5\uc0ac\ud574 \ub123\uc73c\uc138\uc694. \ud0a4\ub294 \uc774 \uae30\uae30\uc5d0\ub9cc \uc800\uc7a5\ub429\ub2c8\ub2e4.')),
       h('div', { style: 'flex:1 1 100%;display:flex;gap:8px;align-items:center' }, inp, test),
       h('div', { style: 'flex:1 1 100%;margin-top:-6px' }, msg)));
+}
+
+// ===== 12e-power.js =====
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \ubc30\ud130\ub9ac \ubc29\uc804 \ub300\ube44(v6.4): \u2018\ucda9\uc804\ud560 \uacf3\u2019 \ud654\uba74 \u00b7 \uacbd\ub85c \ud654\uba74\uc758 \ud55c \uc904 \u00b7 \uc124\uc815 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \uc5ec\ub294 \uacf3: \uccab \ud654\uba74 \uc544\ub798 \u2018\ucda9\uc804\ud560 \uacf3\u2019, \ubc30\ud130\ub9ac 20% \uc544\ub798\uba74 \uccab \ud654\uba74 \uc704\uc758 \ub2e8\ucd94, \uc548\ub0b4 \uc911 \ubc30\ud130\ub9ac \ub2e8\ucd94\u00b7\uc54c\ub9bc, \uacbd\ub85c \ud654\uba74\uc758 \uc54c\ub9bc, \uac80\uc0c9 \uce78(\ucda9\uc804\ub3fc\uc9c0\u00b7\ubcf4\uc870\ubc30\ud130\ub9ac \u2026)
+
+const PW = { at: 'me', busy: false, stores: null, key: '' };      // at 'me' \ub0b4 \uadfc\ucc98 \u00b7 'dest' \ub3c4\ucc29\uc9c0 \uadfc\ucc98
+function openPower() {
+  Object.assign(PW, { at: 'me', busy: false, stores: null, key: '' });
+  openOverlay('\ucda9\uc804\ud560 \uacf3', [h('div', { id: 'powerBox', class: 'power' })]);
+  drawPower();
+  loadPower();
+}
+const powerDest = () => (S.nav && S.nav.dest) || (S.trip && S.trip.dest) || null;
+const powerBase = () => (PW.at === 'dest' ? powerDest() : S.me);
+const powerOpen = () => !!document.getElementById('powerBox');
+async function loadPower() {
+  const p = powerBase();
+  if (!p) { drawPower(); return; }
+  const key = PW.key = PW.at + (+p.lat).toFixed(3) + (+p.lon).toFixed(3), still = () => PW.key === key && powerOpen();
+  PW.stores = null; PW.storeErr = null; PW.busy = true;
+  drawPower();
+  loadCharge().catch(() => {}).then(() => { if (still()) { PW.busy = false; drawPower(); } });
+  try { const L = await fetchStores(p); if (still()) PW.stores = L; }
+  catch (e) { if (still()) { PW.storeErr = e; PW.stores = []; } }
+  if (still()) drawPower();
+}
+function powerItem(x) {
+  const icon = x.k === 'store' ? 'store' : x.k === 'rail' ? 'subway' : 'batt', o = x.o || {};
+  const sub = x.k === 'store' ? [x.addr] : [o.text, x.where, x.n > 1 ? `${x.n}\ub300` : '', x.fee];
+  const go = () => powerGo(x);
+  return h('li', { class: 'item power__it' + (o.open === false ? ' is-shut' : ''), tabindex: '0', role: 'button', onclick: go, onkeydown: e => { if (e.key === 'Enter') go(); } },
+    h('span', { class: 'item__ic', svg: ic(icon, 20) }),
+    h('span', { class: 'item__txt' }, h('div', { class: 'item__name', text: x.name }), h('div', { class: 'item__addr', text: sub.filter(Boolean).join(' \u00b7 ') || ' ' })),
+    h('span', { class: 'item__dist num', text: fmtDistStr(x.d) }));
+}
+// \ub300\uc911\uad50\ud1b5 \uc548\ub0b4 \uc911: \uc774\uc81c \ud0c0\uace0 \ub0b4\ub9b4 \uc5ed \uac00\uc6b4\ub370 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud560 \uc218 \uc788\ub294 \uc5ed(\uc5ed\uae4c\uc9c0 350m \uc548)
+function powerOnWay(n) {
+  if (!n || !n.tg || !CHG.rail) return [];
+  const out = [];
+  for (const l of n.it.legs.slice(n.tg.view().k)) if (l.kind !== 'walk') for (const q of [l.from, l.to]) {
+    const x = nearCharge(q, { within: 350, n: 1, kind: 'rail' })[0];
+    if (x && !out.some(y => y.name === x.name)) out.push({ ...x, d: S.me ? hav([S.me.lon, S.me.lat], [x.lon, x.lat]) : x.d });
+  }
+  return out;
+}
+function drawPower() {
+  const box = document.getElementById('powerBox');
+  if (!box) return;
+  const n = S.nav, w = n && n.bat && n.bat.now, p = powerBase(), dest = powerDest(), key = !!bikeKey();
+  const group = (id, title, ...kids) => h('section', { class: 'group', id }, h('h2', { text: title }), ...kids);
+  const list = L => h('ul', { class: 'list' }, ...L.map(powerItem));
+  const out = [];
+  if (BAT.ok) out.push(h('p', { class: 'power__now', id: 'powerNow' }, h('span', { svg: battSvg(BAT.level, 24) }), h('b', { class: 'num', text: `\uc9c0\uae08 ${BAT.level}%` }), BAT.charging ? '\ucda9\uc804 \uc911' : w ? battNote(w) : ''));
+  // \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec
+  out.push(h('section', { class: 'group', id: 'powerRent' }, h('h2', { text: '\ubcf4\uc870\ubc30\ud130\ub9ac \ube4c\ub9ac\uae30' }),
+    h('p', { class: 'power__p', text: '\uc571\uc758 \uc9c0\ub3c4\uc5d0\uc11c \uac00\uae4c\uc6b4 \uac00\uac8c\ub97c \ucc3e\uc544 \uae30\uacc4\uc758 QR\uc744 \ucc0d\uc2b5\ub2c8\ub2e4. \ucda9\uc804\ub3fc\uc9c0\ub294 \uc571 \uc5c6\uc774 \ud734\ub300\ud3f0 \uce74\uba54\ub77c\ub85c QR\uc744 \ucc0d\uc5b4\ub3c4 \ub429\ub2c8\ub2e4. \uaebc\uc9c4 \ud3f0\uc73c\ub85c\ub294 \ube4c\ub9b4 \uc218 \uc5c6\uc73c\ub2c8 \ucf1c\uc838 \uc788\uc744 \ub54c \ube4c\ub9ac\uc138\uc694.' }),
+    h('div', { class: 'handoff__btns power__apps' }, ...Object.keys(CHG_APPS).map(id => appBtn(CHG_APPS[id], id, { cls: id === 'piggy' ? 'btn btn--primary' : 'btn' }))),
+    h('p', { class: 'note', text: `${ENV.mobile ? '\uc2a4\ud1a0\uc5b4\uc758 \uc571 \ud654\uba74\uc774 \ub098\uc624\uba74 \u2018\uc5f4\uae30\u2019\ub97c \ub204\ub974\uc138\uc694. ' : ''}\uac00\uac8c \uc704\uce58\ub294 \ud68c\uc0ac\uac00 \uacf5\uac1c\ud558\uc9c0 \uc54a\uc544 \uc774 \uc571\uc5d0\ub294 \ub098\uc624\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \uac00\uc785\uacfc \uacb0\uc81c \uc218\ub2e8 \ub4f1\ub85d\uc744 \ubbf8\ub9ac \ud574 \ub450\uba74 \uae09\ud560 \ub54c \ube60\ub985\ub2c8\ub2e4.` })));
+  const way = powerOnWay(n);
+  if (way.length) out.push(group('powerWay', '\uac00\ub294 \uae38\uc5d0 \ud0c0\uace0 \ub0b4\ub9b4 \uc5ed', list(way)));
+  if (dest) {
+    out.push(seg([['me', '\ub0b4 \uadfc\ucc98'], ['dest', '\ub3c4\ucc29\uc9c0 \uadfc\ucc98']], PW.at, k => { PW.at = k; loadPower(); }, '\uc5b4\ub514 \uadfc\ucc98\ub97c \ubcfc\uae4c'));
+  }
+  // \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3(\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138)
+  const free = [], bad = Object.keys(CHG.err);
+  if (!key && !chgHas()) {
+    free.push(h('div', { class: 'keyline', id: 'powerNoKey' }, h('p', { class: 'note', style: 'margin:0', text: '\uc9c0\ud558\ucca0\uc5ed\u00b7\uc8fc\ubbfc\uc13c\ud130\uc5d0 \uc788\ub294 \ud734\ub300\ud3f0 \ucda9\uc804\uae30\ub294 \uc124\uc815\uc5d0 \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \ud0a4(\ubb34\ub8cc)\ub97c \ub123\uc73c\uba74 \ub098\uc635\ub2c8\ub2e4.' }),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPowerKey', onclick: openPowerKey, text: '\ud0a4 \ub123\uae30' })));
+  } else {
+    const L = p ? nearCharge(p) : [];
+    if (L.length) free.push(list(L));
+    else if (PW.busy && !chgHas()) free.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '\ucda9\uc804\ud558\ub294 \uacf3\uc744 \ubc1b\ub294 \uc911\u2026'));
+    else if (p && chgHas()) free.push(h('p', { class: 'empty', text: '3km \uc548\uc5d0 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud560 \uc218 \uc788\ub2e4\uace0 \uc801\ud78c \uacf3\uc774 \uc5c6\uc2b5\ub2c8\ub2e4.' }));
+    if (bad.length && !PW.busy) free.push(h('div', { class: 'keyline', id: 'powerBad' }, h('p', { class: 'warnline', style: 'margin:0;flex:1', text: chgErrText(bad[0], CHG.err[bad[0]]) }),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPowerKey, text: '\ud0a4 \ud655\uc778' })));
+  }
+  out.push(group('powerFree', '\ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud560 \uc218 \uc788\ub294 \uacf3', ...free));
+  // \ud3b8\uc758\uc810
+  const st = [];
+  if (!p) st.push(h('p', { class: 'empty', text: gpsMsg('long') || '\ud604\uc7ac \uc704\uce58\ub97c \ucc3e\ub294 \uc911\uc785\ub2c8\ub2e4\u2026' }));
+  else if (!PW.stores) st.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '\uac00\uae4c\uc6b4 \ud3b8\uc758\uc810\uc744 \ucc3e\ub294 \uc911\u2026'));
+  else if (PW.stores.length) st.push(list(PW.stores));
+  else st.push(h('p', { class: 'empty', text: PW.storeErr ? '\ud3b8\uc758\uc810\uc744 \ucc3e\ub294 \uc11c\ubc84\uc5d0 \uc5f0\uacb0\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc7a0\uc2dc \ub4a4 \ub2e4\uc2dc \uc5f4\uc5b4 \ubcf4\uc138\uc694.' : '\uc9c0\ub3c4 \uc790\ub8cc\uc5d0 1km \ub0a8\uc9d3 \uc548\uc758 \ud3b8\uc758\uc810\uc774 \uc5c6\uc2b5\ub2c8\ub2e4. \uc2e4\uc81c\ub85c\ub294 \uc788\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.' }));
+  out.push(group('powerStores', '\uac00\uae4c\uc6b4 \ud3b8\uc758\uc810', h('p', { class: 'power__p', text: '\ucda9\uc804\uc120\uacfc \ubcf4\uc870\ubc30\ud130\ub9ac\ub97c \ud31d\ub2c8\ub2e4. \ud3f0\uc744 \ucda9\uc804\ud574 \uc8fc\ub294\uc9c0\ub294 \uac00\uac8c\ub9c8\ub2e4 \ub2e4\ub985\ub2c8\ub2e4.' }), ...st));
+  out.push(h('p', { class: 'credits', id: 'powerSrc', text: ['\ud3b8\uc758\uc810: ' + (vwKey() ? '\ube0c\uc774\uc6d4\ub4dc \u00b7 ' : '') + 'OpenStreetMap(Photon).', chgHas() ? `\ucda9\uc804\ud558\ub294 \uacf3: \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \u2018${CHG_SRC.rail}\u2019\u00b7\u2018${CHG_SRC.pub}\u2019(${dayLabel(chgAt())} \ubc1b\uc74c). \uace0\uc7a5 \ub098\uac70\ub098 \uc5c6\uc5b4\uc84c\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.` : ''].filter(Boolean).join(' ') }));
+  box.replaceChildren(...out);
+}
+
+// \uace0\ub978 \uacf3\uc73c\ub85c: \uc548\ub0b4 \uc911\uc774\uba74 \ub4e4\ub800\ub2e4 \uac00\uae30, \uc544\ub2c8\uba74 \uc7a5\uc18c \uce74\ub4dc
+async function powerGo(x) {
+  const n = S.nav, p = { near: true, name: x.name, addr: x.addr || '', lat: x.lat, lon: x.lon, cat: x.k === 'store' ? '\ud3b8\uc758\uc810' : '\ud734\ub300\ud3f0 \ucda9\uc804', memo: [x.where, x.o && x.o.text, x.fee].filter(Boolean).join(' \u00b7 ') };
+  if (!n) { closeOverlay(); openPlace(p); return; }
+  if (n.sim) { toast('\ubaa8\uc758 \uc8fc\ud589\uc5d0\uc11c\ub294 \ub4e4\ub97c \uacf3\uc744 \ub123\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4'); return; }
+  if (!n.tg && !n.legs) {
+    const own = n.follow && n.follow.kind === 'track';
+    if (!await ask(`\u2018${x.name}\u2019\uc5d0 \ub4e4\ub800\ub2e4 \uac08\uae4c\uc694? \uc5ec\uae30\uc11c ${fmtDistStr(x.d)}\uc785\ub2c8\ub2e4.${own ? ` \ub4e4\ub978 \ub4a4\uc5d0\ub294 ${trackWord(n.follow)} \ub300\uc2e0 \ubcf4\ud1b5 \uae38\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4.` : ''}`, { ok: '\ub4e4\ub800\ub2e4 \uac00\uae30' }) || S.nav !== n) return;
+    closeOverlay();
+    powerStop(p);
+    return;
+  }
+  // \ub300\uc911\uad50\ud1b5\u00b7\ub300\uc5ec\uc18c \uc790\uc804\uac70 \uc548\ub0b4\uc5d0\ub294 \ub4e4\ub97c \uacf3\uc744 \ub123\uc744 \uc218 \uc5c6\ub2e4 \u2192 \ub05d\ub0b4\uace0 \uac78\uc5b4\uac00\ub294 \uae38. \uc6d0\ub798 \uac00\ub358 \uacf3\uc740 \uccab \ud654\uba74\uc5d0 \ub0a8\uae34\ub2e4
+  if (!await ask(`\uc9c0\uae08 \uc548\ub0b4\ub97c \uba48\ucd94\uace0 \u2018${x.name}\u2019\uae4c\uc9c0 \uac78\uc5b4\uac00\ub294 \uae38\uc744 \ucc3e\uc744\uae4c\uc694? \uc6d0\ub798 \uac00\ub358 \uacf3\uc740 \uccab \ud654\uba74\uc758 \u2018\uc774\uc5b4\uc11c \uc548\ub0b4\u2019\ub85c \ub0a8\uaca8 \ub461\ub2c8\ub2e4.`, { ok: '\uac78\uc5b4\uac00\ub294 \uae38' }) || S.nav !== n) return;
+  const back = { ...resumeRec(n), after: null, side: 1 };
+  closeOverlay();
+  finishNav(false);
+  resumePut({ ...back, t: Date.now() - RESUME_WAIT });
+  startTrip(p, { mode: 'walk' });
+  if (S.trip) S.trip.after = back;
+}
+// \uc548\ub0b4 \uc911 \ub4e4\ub97c \uacf3\uc744 \ub2e4\uc74c \uacbd\uc720\uc9c0\ub85c \ub123\uace0 \ub2e4\uc2dc \ucc3e\ub294\ub2e4
+function powerStop(p) {
+  const n = S.nav, q = cleanPlace(p);
+  if (!n || !q || !S.me) return;
+  n.stops = [...n.stops.slice(0, n.visited), q, ...n.stops.slice(n.visited)];
+  n.follow = null;
+  MV.setTripMarks(null, n.stops.slice(n.visited), n.dest);
+  toast(`${q.name}\uc5d0 \ub4e4\ub800\ub2e4 \uac11\ub2c8\ub2e4`, 3000);
+  reroute({ ...S.me });
+}
+
+// \u2500\u2500 \uccab \ud654\uba74\u00b7\uacbd\ub85c \ud654\uba74\u00b7\uac80\uc0c9 \u2500\u2500
+function powerChip() {
+  if (!batLow()) return null;
+  return h('button', { class: 'chip chip--batt', type: 'button', id: 'chipPower', onclick: openPower }, h('span', { svg: battSvg(BAT.level, 20) }), `${BAT.level}% \u00b7 \ucda9\uc804\ud560 \uacf3`);
+}
+// \uace0\ub978 \uacbd\ub85c\uc758 \uac78\ub9ac\ub294 \uc2dc\uac04(\ucd08). \ud0dd\uc2dc\uc640 \uc544\uc9c1 \ucc3e\uc9c0 \ubabb\ud55c \uacbd\ub85c\ub294 0
+function tripSecs(t) {
+  if (!t || t.mode === 'taxi') return 0;
+  if (t.mode === 'transit') { const it = t.tr && t.tr.list[t.tr.sel]; return it ? it.time : 0; }
+  if (t.mode === 'bike' && t.bk && t.bk.legs) return legsSum(t.bk.legs).dur;
+  const r = t.routes[t.sel];
+  return r ? (r.p ? r.p.dur : r.duration) : 0;
+}
+// \ub5a0\ub098\uae30 \uc804\uc5d0: \uc9c0\uae08 \ubc30\ud130\ub9ac\ub85c \ub3c4\ucc29\ud560 \ub54c\uae4c\uc9c0 \ubc84\ud2f0\uc9c0 \ubabb\ud560 \uac83 \uac19\uc73c\uba74 \uacbd\ub85c \ud654\uba74 \ub9e8 \uc704\uc5d0 \ud55c \uc904
+function powerNote() {
+  const t = S.trip, sec = tripSecs(t);
+  if (!sec || !BAT.ok || BAT.charging || store.settings.batWarn === false) return null;
+  if (battLeft(BAT.level, drainBase('map'), sec) >= BATT_LOW) return null;
+  const car = RT.carMode(t.mode);
+  return h('div', { class: 'keyline powernote', id: 'powerNote' }, h('span', { class: 'powernote__ic', svg: battSvg(BAT.level, 24) }),
+    h('p', { class: 'warnline', style: 'margin:0;flex:1', text: `\uc9c0\uae08 \ubc30\ud130\ub9ac ${BAT.level}%\ub85c\ub294 \ub3c4\ucc29\ud558\uae30 \uc804\uc5d0 \uaebc\uc9c8 \uc218 \uc788\uc2b5\ub2c8\ub2e4. ${car ? '\ucc28\uc5d0\uc11c \ucda9\uc804\ud558\uba70 \uac00\uc138\uc694.' : '\ub5a0\ub098\uae30 \uc804\uc5d0 \ucda9\uc804\ud558\uac70\ub098 \ube4c\ub9ac\uc138\uc694.'}` }),
+    h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPower, text: '\ucda9\uc804\ud560 \uacf3' }));
+}
+const powerHint = q => (POWER_WORDS.test(q) ? h('button', { class: 'a2hs__main powerhint', type: 'button', id: 'powerHint', onclick: openPower },
+  h('span', { class: 'item__ic', svg: ic('batt', 20) }), h('span', { class: 'a2hs__txt' }, h('b', { text: '\ucda9\uc804\ud560 \uacf3 \ubcf4\uae30' }), h('small', { text: '\ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uc571, \ud734\ub300\ud3f0 \ucda9\uc804\ud558\ub294 \uacf3, \uac00\uae4c\uc6b4 \ud3b8\uc758\uc810' }))) : null);
+
+// \u2500\u2500 \uc124\uc815 \u2192 \ubc30\ud130\ub9ac \u2500\u2500
+function openPowerKey() {
+  openSettings();
+  const el = document.getElementById('powerGroup');
+  if (el) el.scrollIntoView({ block: 'start' });
+}
+function powerGroup(st) {
+  const has = () => (chgHas() ? `\ubc1b\uc544 \ub454 \uc790\ub8cc: \uc5ed ${(CHG.rail || []).length}\uacf3, \uc8fc\ubbfc\uc13c\ud130 \ub4f1 ${(CHG.pub || []).length.toLocaleString('ko-KR')}\uacf3(${dayLabel(chgAt())}).` : '');
+  const msg = h('span', { class: 'muted', id: 'powerMsg', style: 'font-size:12.5px;display:block', 'aria-live': 'polite', text: has() || (bikeKey() ? '\uc544\uc9c1 \ubc1b\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4.' : '') });
+  const get = h('button', { class: 'btn btn--sm', type: 'button', id: 'powerGet', text: '\uc790\ub8cc \ubc1b\uae30', onclick: async () => {
+    if (!bikeKey()) { msg.textContent = '\uba3c\uc800 \uc704\uc758 \u2018\uc790\uc804\uac70\u2019 \uce78\uc5d0 \ud0a4\ub97c \ub123\uc73c\uc138\uc694.'; return; }
+    msg.textContent = '\ubc1b\ub294 \uc911\u2026 \ucc98\uc74c\uc5d0\ub294 \uc870\uae08 \uac78\ub9bd\ub2c8\ub2e4.';
+    await loadCharge({ fresh: true }).catch(() => {});
+    msg.textContent = [has(), ...Object.keys(CHG.err).map(k => chgErrText(k, CHG.err[k]))].filter(Boolean).join(' ') || '\ubc1b\uc740 \uc790\ub8cc\uac00 \ube44\uc5b4 \uc788\uc2b5\ub2c8\ub2e4. \uc7a0\uc2dc \ub4a4 \ub2e4\uc2dc \ud574 \ubcf4\uc138\uc694.';
+  } });
+  const link = (id, kind, k) => h('a', { href: `https://www.data.go.kr/data/${id}/${kind}`, target: '_blank', rel: 'noopener', text: CHG_SRC[k] });
+  if (!CHG.read) loadCharge().then(() => { if (msg.isConnected && has()) msg.textContent = has(); }).catch(() => {});
+  return h('section', { class: 'group', id: 'powerGroup' }, h('h2', { text: '\ubc30\ud130\ub9ac' }),
+    row('\ubc30\ud130\ub9ac \ubbf8\ub9ac \uc54c\ub9bc', BAT.ok ? `\uc548\ub0b4 \uc911 \ub3c4\ucc29\ud558\uae30 \uc804\uc5d0 \uaebc\uc9c8 \uac83 \uac19\uac70\ub098 20\u00b710\u00b75%\uac00 \ub418\uba74 \ub9d0\ub85c \uc54c\ub9bd\ub2c8\ub2e4. \uc9c0\uae08 \uc77d\uc740 \uac12: ${BAT.level}%, ${BAT.charging ? '\ucda9\uc804 \uc911' : '\ucda9\uc804\ud558\uc9c0 \uc54a\uc74c'}` : '\uc774 \ube0c\ub77c\uc6b0\uc800\ub294 \ub0a8\uc740 \ubc30\ud130\ub9ac\ub97c \uc571\uc5d0 \uc54c\ub824 \uc8fc\uc9c0 \uc54a\uc544 \uc54c\ub9bc\uc774 \ub098\uc624\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4(\uc544\uc774\ud3f0 \ub4f1). \uc808\uc804 \ud654\uba74\uc740 \uc548\ub0b4 \uc911 \u2018\uc808\uc804\u2019 \ub2e8\ucd94\ub85c \ucf24 \uc218 \uc788\uc2b5\ub2c8\ub2e4', sw(st.batWarn !== false, v => setS('batWarn', v), '\ubc30\ud130\ub9ac \ubbf8\ub9ac \uc54c\ub9bc')),
+    row('\uc808\uc804 \ud654\uba74 \uc800\uc808\ub85c \ucf1c\uae30', '\uc548\ub0b4 \uc911 \ubc30\ud130\ub9ac\uac00 \uc774\ub9cc\ud07c \ub0a8\uc73c\uba74 \uc9c0\ub3c4\ub97c \ub044\uace0 \uac80\uc740 \ubc14\ud0d5\uc5d0 \ub2e4\uc74c \uc548\ub0b4\ub9cc \ubcf4\uc5ec \uc90d\ub2c8\ub2e4. \uc74c\uc131\uc740 \uadf8\ub300\ub85c \ub098\uc624\uace0, \ud654\uba74\uc744 \ub204\ub974\uba74 \uc9c0\ub3c4\ub97c \uc7a0\uae50 \ubd05\ub2c8\ub2e4', seg([[0, '\ub044\uae30'], [10, '10%'], [15, '15%'], [20, '20%']], st.batDim, k => setS('batDim', k), '\uc808\uc804 \ud654\uba74 \uc800\uc808\ub85c \ucf1c\uae30')),
+    h('div', { class: 'row' },
+      h('div', { class: 'row__label' }, h('b', { text: '\ud734\ub300\ud3f0 \ucda9\uc804\ud558\ub294 \uacf3 \uc790\ub8cc' }),
+        h('span', null, '\u2018\uc790\uc804\uac70\u2019 \uce78\uc5d0 \ub123\uc740 \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \ud0a4\ub97c \ud568\uaed8 \uc501\ub2c8\ub2e4. ', link(15151819, 'fileData.do', 'rail'), '\uc640 ', link(15034533, 'standard.do', 'pub'), ' \ud654\uba74\uc5d0\uc11c \uac01\uac01 \u2018\ud65c\uc6a9\uc2e0\uccad\u2019\uc744 \ud558\uba74 \uc9c0\ud558\ucca0\uc5ed\u00b7\uc8fc\ubbfc\uc13c\ud130\uc758 \ucda9\uc804\uae30\uac00 \u2018\ucda9\uc804\ud560 \uacf3\u2019\uc5d0 \ub098\uc635\ub2c8\ub2e4. \ud55c \ub2ec\uc5d0 \ud55c \ubc88 \ubc1b\uc544 \ub450\uc5b4(\uba87 MB) \uc778\ud130\ub137\uc774 \uc5c6\uc5b4\ub3c4 \ubcf4\uc785\ub2c8\ub2e4. \uc640\uc774\ud30c\uc774\uc5d0\uc11c \ubbf8\ub9ac \ubc1b\uc544 \ub450\uc138\uc694.')),
+      get, h('div', { style: 'flex:1 1 100%;margin-top:-6px' }, msg)));
 }
 
 // ===== 13-nav.js =====
@@ -9633,7 +10199,7 @@ function applyTheme() {
   }
   document.documentElement.dataset.mode = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = mode === 'night' ? '#0F151C' : '#0B5CAD';
+  if (meta) meta.content = DIM.show ? '#000000' : mode === 'night' ? '#0F151C' : '#0B5CAD';
   if (MV.map) MV.setTheme(mode);
   applyGuideText();   // \uc124\uc815\uc744 \ubd88\ub7ec\uc624\uac70\ub098 \ucd08\uae30\ud654\ud560 \ub54c\ub3c4 \ud568\uaed8
   return mode;
@@ -9727,6 +10293,7 @@ async function startNav(sim) {
   $('#gVoice').innerHTML = ic(store.settings.voice ? 'vol' : 'mute', 24);
   Wake.on();
   S.nav.guide.intro();
+  powerStart(S.nav);          // \ubc30\ud130\ub9ac \uc0b4\ud53c\uae30\u00b7\uc774\uc5b4\uc11c \uc548\ub0b4(v6.4)
   if (!sim) {
     // \uc704\uce58\uac00 2\ucd08 \ub118\uac8c \uc548 \ub4e4\uc5b4\uc624\uba74(\ud130\ub110\u00b7\uc9c0\ud558\ucc28\ub3c4) \uacbd\ub85c \uc704\uc5d0\uc11c \uc18d\ub3c4\ub85c \ucd94\uc815\ud574 \uacc4\uc18d \uc548\ub0b4\ud55c\ub2e4
     S.nav.watch = setInterval(() => {
@@ -10150,6 +10717,7 @@ function finishNav(arrived) {
   const n = S.nav;
   if (!n || n.ended) return;
   n.ended = true;
+  powerEnd(n, arrived);
   if (n.simObj) n.simObj.stop();
   if (n.rerouteCtl) n.rerouteCtl.abort();
   clearInterval(n.watch);
@@ -10253,6 +10821,7 @@ function openSettings() {
     vworldGroup(st),
     transitGroup(st),
     bikeGroup(st),
+    powerGroup(st),
     h('section', { class: 'group' }, h('h2', { text: '\uc74c\uc131 \uc548\ub0b4' }),
       row('\uc74c\uc131 \uc548\ub0b4', null, sw(st.voice, v => setS('voice', v), '\uc74c\uc131 \uc548\ub0b4')),
       row('\ubaa9\uc18c\ub9ac', Voice.ok ? (Voice.voices.length ? '\uc774 \uae30\uae30\uc5d0 \uc788\ub294 \ud55c\uad6d\uc5b4 \uc74c\uc131' : '\ud55c\uad6d\uc5b4 \uc74c\uc131\uc744 \ucc3e\ub294 \uc911\uc774\uac70\ub098 \uc5c6\uc2b5\ub2c8\ub2e4') : '\uc774 \ube0c\ub77c\uc6b0\uc800\ub294 \uc74c\uc131 \ud569\uc131\uc744 \uc9c0\uc6d0\ud558\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4', voiceSel),
@@ -10306,6 +10875,7 @@ function openSettings() {
       h('p', null, '\uac80\uc0c9: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' \u00b7 Nominatim \u2014 ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim \uc774\uc6a9 \uc815\ucc45' }), '(\uc790\ub3d9\uc644\uc131 \uae08\uc9c0, \ucd08\ub2f9 1\ud68c \uc774\ud558, \uacb0\uacfc \uc800\uc7a5 \ud6c4 \uc7ac\uc0ac\uc6a9)\uc744 \uc9c0\ud0a4\ub3c4\ub85d \uac80\uc0c9 \ubc84\ud2bc\uc744 \ub20c\ub800\uc744 \ub54c\ub9cc \uc694\uccad\ud558\uace0 \uacb0\uacfc\ub97c \uc774 \uae30\uae30\uc5d0 7\uc77c\uac04 \ubcf4\uad00\ud569\ub2c8\ub2e4.'),
       h('p', null, '\uc8fc\uc18c\u00b7\uac74\ubb3c \uac80\uc0c9(\uc778\uc99d\ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '\ube0c\uc774\uc6d4\ub4dc(\uad6d\ud1a0\uad50\ud1b5\ubd80 \uacf5\uac04\uc815\ubcf4 \uc624\ud508\ud50c\ub7ab\ud3fc)' }), ' \uac80\uc0c9\u00b7\uc9c0\uc624\ucf54\ub354 API'),
       h('p', null, '\ub300\uc911\uad50\ud1b5: \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' \ub300\uc911\uad50\ud1b5 \uae38\ucc3e\uae30 API, \uc5c6\uc73c\uba74 \uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\ub85c \ucd9c\ubc1c\u00b7\ub3c4\ucc29\ub9cc \ub118\uae41\ub2c8\ub2e4(\uc2e4\uc2dc\uac04 \ub3c4\ucc29 \uc815\ubcf4\ub294 \uadf8 \uc571\uc5d0\uc11c).'),
+      h('p', null, '\ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3(\ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0): \uad6d\ud1a0\uad50\ud1b5\ubd80 \u300c\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44\u300d\u00b7\uc9c0\ubc29\uc790\uce58\ub2e8\uccb4 \u300c\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u300d(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '). \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc\u00b7OpenStreetMap(Photon). \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uae30\uacc4\uc758 \uc704\uce58\ub294 \uac01 \ud68c\uc0ac\uc758 \uc571\uc5d0\uc11c \ubd05\ub2c8\ub2e4.'),
       h('p', null, '\uc790\uc804\uac70 \ub300\uc5ec\uc18c: \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0 \ud589\uc815\uc548\uc804\ubd80 \ud55c\uad6d\uc9c0\uc5ed\uc815\ubcf4\uac1c\ubc1c\uc6d0 \u300c\uc804\uad6d \uacf5\uc601\uc790\uc804\uac70 \uc2e4\uc2dc\uac04 \uc815\ubcf4\u300d(', h('a', { href: 'https://www.data.go.kr/data/15126639/openapi.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '), \uc5c6\uc73c\uba74 ', h('a', { href: 'https://citybik.es', target: '_blank', rel: 'noopener', text: 'CityBikes' }), ' \uacf5\uac1c \uc790\ub8cc. \uc2a4\uc719\u00b7\uc9c0\ucfe0 \uac19\uc740 \uc804\uae30\uc790\uc804\uac70\uc758 \uc704\uce58\ub294 \uacf5\uac1c\ub41c \uc790\ub8cc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.'),
       h('p', null, '\uc2e4\uc2dc\uac04 \uad50\ud1b5: ', h('a', { href: 'https://www.its.go.kr/opendata/', target: '_blank', rel: 'noopener', text: '\uad6d\uac00\uad50\ud1b5\uc815\ubcf4\uc13c\ud130(ITS)' }), ' \uad50\ud1b5\uc18c\ud1b5\uc815\ubcf4 \uc9c0\ub3c4 \ud0c0\uc77c\u00b7WFS(\ub3c4\ub85c \uad6c\uac04 \uc0c9, \uace0\uc18d\uad6d\ub3c4\u00b7\uc77c\ubc18\uad6d\ub3c4 \ud1b5\uacfc \uc18d\ub3c4 \u2014 5\ubd84 \ub2e8\uc704, \uc778\uc99d\ud0a4 \uc5c6\uc774 \uacf5\uac1c)'),
       h('p', null, '\ub2e8\uc18d \uce74\uba54\ub77c: \uacbd\ucc30\uccad\u00b7\uc9c0\ubc29\uc790\uce58\ub2e8\uccb4 \u300c\uc804\uad6d\ubb34\uc778\uad50\ud1b5\ub2e8\uc18d\uce74\uba54\ub77c\ud45c\uc900\ub370\uc774\ud130\u300d(', h('a', { href: 'https://www.data.go.kr/data/15028200/standard.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), ')'),
@@ -11411,6 +11981,7 @@ async function startTransitNav(sim) {
   Wake.on();
   n.tg.intro();
   renderTransit(n, n.tg.view());
+  powerStart(n);              // \ubc30\ud130\ub9ac \uc0b4\ud53c\uae30\u00b7\uc774\uc5b4\uc11c \uc548\ub0b4(v6.4)
   // \uc704\uce58\uac00 \ud55c\ub3d9\uc548 \uc548 \ub4e4\uc5b4\uc624\uba74(\uc9c0\ud558\ucca0 \uc548) \uac78\ub9b0 \uc2dc\uac04\uc73c\ub85c \uc9d0\uc791\ud574 \ud654\uba74\uc744 \uace0\uce5c\ub2e4. \ub0a8\uc740 \uc2dc\uac04\u00b7\ub3c4\ucc29 \uc2dc\uac01\ub3c4 5\ucd08\ub9c8\ub2e4 \uc0c8\ub85c
   n.watch = setInterval(() => {
     if (S.nav !== n || n.ended) return;
@@ -12019,6 +12590,274 @@ function rideBar(n) {
   measure(); MV.pad = guidePad(); MV.padDirty = true;
 }
 
+// ===== 13g-power.js =====
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \ubc30\ud130\ub9ac \ubc29\uc804 \ub300\ube44(v6.4): \uc548\ub0b4 \uc911 \ubc30\ud130\ub9ac \uc0b4\ud53c\uae30 \u00b7 \uc808\uc804 \ud654\uba74 \u00b7 \uc774\uc5b4\uc11c \uc548\ub0b4 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \uc148\uacfc \uc790\ub8cc\ub294 05g-power, \u2018\ucda9\uc804\ud560 \uacf3\u2019 \ud654\uba74\uacfc \uc124\uc815\uc740 12e-power.
+//  \u00b7 \uc0b4\ud53c\uae30: \uc548\ub0b4 \uc911 10\ucd08\ub9c8\ub2e4 \ub0a8\uc740 \ubc30\ud130\ub9ac\uc640 \uc904\uc5b4\ub4dc\ub294 \ube60\ub974\uae30\ub97c \ubcf4\uace0, \ub3c4\ucc29\ud558\uae30 \uc804\uc5d0 \uaebc\uc9c8 \uac83 \uac19\uac70\ub098 20\u00b710\u00b75% \uac00 \ub418\uba74 \ub9d0\uacfc \uc544\ub798 \ub9c9\ub300\ub85c \ud55c \ubc88\uc529 \uc54c\ub9b0\ub2e4
+//  \u00b7 \uc808\uc804 \ud654\uba74: \uc9c0\ub3c4\ub97c \uadf8\ub9ac\uc9c0 \uc54a\uace0 \uac80\uc740 \ubc14\ud0d5\uc5d0 \ub2e4\uc74c \uc548\ub0b4\ub9cc. \uc74c\uc131\u00b7\uc704\uce58\u00b7\ub2e4\uc2dc \ucc3e\uae30\ub294 \uadf8\ub300\ub85c. \ud654\uba74\uc744 \ub204\ub974\uba74 \uc9c0\ub3c4\ub97c 30\ucd08 \ubcf4\uc5ec \uc900\ub2e4
+//    (\uc6f9 \ud654\uba74\uc740 \ud3f0\uc758 \ubc1d\uae30\ub97c \ub0ae\ucd94\uac70\ub098, \ud654\uba74\uc744 \ub048 \ucc44 \uc548\ub0b4\ud560 \uc218 \uc5c6\ub2e4 \u2014 \ud654\uba74\uc774 \uaebc\uc9c0\uba74 \uc704\uce58\uac00 \uba48\ucd98\ub2e4)
+//  \u00b7 \uc774\uc5b4\uc11c \uc548\ub0b4: \uc548\ub0b4 \uc911 \ud3f0\uc774 \uaebc\uc9c0\uba74(\ub610\ub294 \uc571\uc774 \ub2eb\ud788\uba74) \ub2e4\uc2dc \ucf30\uc744 \ub54c \uccab \ud654\uba74\uc5d0\uc11c \uadf8 \ubaa9\uc801\uc9c0\uae4c\uc9c0 \uc774\uc5b4 \uac04\ub2e4
+
+const BAT = { ok: false, level: null, charging: false, api: null };      // ok \uc774 \ube0c\ub77c\uc6b0\uc800\uac00 \ubc30\ud130\ub9ac\ub97c \uc54c\ub824 \uc8fc\ub294\uac00 \u00b7 level 0~100(%)
+function initBattery() {
+  if (!navigator.getBattery) return;
+  navigator.getBattery().then(b => {
+    BAT.api = b;
+    for (const t of ['levelchange', 'chargingchange']) b.addEventListener(t, () => batRead());
+    batRead();
+  }).catch(() => { /* \ub9c9\ud600 \uc788\uc73c\uba74 \ubaa8\ub974\ub294 \ucc44\ub85c */ });
+}
+function batRead() {
+  const b = BAT.api, was = BAT.ok ? `${BAT.level}${BAT.charging}` : '';
+  if (!b || !isFinite(b.level)) return;
+  Object.assign(BAT, { ok: true, level: Math.round(b.level * 100), charging: !!b.charging });
+  if (`${BAT.level}${BAT.charging}` === was) return;
+  if (S.nav) batWatch(); else if (S.screen === 'home') renderChips();
+}
+const batLow = () => BAT.ok && !BAT.charging && BAT.level <= 20;
+
+// \u2500\u2500 \uc548\ub0b4 \uc911 \uc0b4\ud53c\uae30 \u2500\u2500
+const BAT_TICK = 10e3, BAR_MS = 40e3, SLOW_DROP = 3;
+// \uc548\ub0b4\uac00 \ub05d\ub0a0 \ub54c\uae4c\uc9c0 \ub0a8\uc740 \uc2dc\uac04(\ucd08)
+function navRem(n) {
+  if (n.tg) return n.tg.view().rem;
+  const st = n.lastSt;
+  return st ? (n.legs ? legTotals(n, st) : st).remDur : n.pred;
+}
+function powerStart(n) {
+  n.bat = { said: {}, run: { map: { d: 0, h: 0 }, dim: { d: 0, h: 0 } }, k: 'map', t: 0, waitT: 0 };
+  n.batT = setInterval(batWatch, BAT_TICK);
+  resumeSave(n);
+  batWatch();
+}
+function powerEnd(n, arrived) {
+  clearInterval(n.batT);
+  if (n.bat) { batCount(n); if (!n.sim) for (const k of ['map', 'dim']) if (drainLearn(k, n.bat.run[k].d, n.bat.run[k].h)) saveStore(); }
+  setDim(false);
+  batBar(null);
+  $('#batpill').hidden = true; $('#app').classList.remove('baton');
+  if (!n.sim) resumeEnd(n, arrived);
+}
+// \uc9c0\ub09c\ubc88\ubd80\ud130 \uc904\uc5b4\ub4e0 \uc591\uacfc \uc9c0\ub09c \uc2dc\uac04\uc744 \uadf8\ub54c\uc758 \ud654\uba74(\uc9c0\ub3c4\u00b7\uc808\uc804) \ubaab\uc73c\ub85c \ub354\ud55c\ub2e4. \uaf42\ud600 \uc788\ub358 \ub3d9\uc548\uacfc \uc571\uc774 \uba48\ucdb0 \uc788\ub358 \ub3d9\uc548\uc740 \uc148\ud558\uc9c0 \uc54a\ub294\ub2e4
+function batCount(n) {
+  const b = n.bat, now = Date.now();
+  if (!BAT.ok) return;
+  if (b.t && !b.ch && now - b.t < 150e3) { const r = b.run[b.k]; r.h += (now - b.t) / 3600e3; r.d += Math.max(0, b.lv - BAT.level); }
+  Object.assign(b, { t: now, lv: BAT.level, ch: BAT.charging, k: DIM.show ? 'dim' : 'map' });
+}
+// \uc9c0\uae08 \ub9d0\ud574\ub3c4 \ub418\ub294\uac00: \uace7 \ud68c\uc804\ud560 \uacf3\uc774\uba74 \ubbf8\ub8ec\ub2e4(1\ubd84 \ubc18\uae4c\uc9c0)
+function batCalm(n) {
+  const b = n.bat, st = n.lastSt;
+  if (n.tg || !st || st.nextDist > (n.mode === 'car' ? Math.max(300, st.speed * 15) : 50)) { b.waitT = 0; return true; }
+  if (!b.waitT) b.waitT = Date.now();
+  return Date.now() - b.waitT > 90e3;
+}
+function batWatch() {
+  const n = S.nav;
+  if (!n || n.ended || !n.bat) return;
+  const b = n.bat, now = Date.now();
+  if (!n.sim && now - (n.resT || 0) > 25e3) resumeSave(n);
+  batCount(n);
+  if (!BAT.ok) { batPill(); return; }
+  // 1\ubd84 \ub118\uac8c \ucda9\uc804\ud558\uace0 \ubf51\uc558\uc73c\uba74 \ucc98\uc74c\ubd80\ud130 \ub2e4\uc2dc \uc0b4\ud540\ub2e4(\uc120\uc774 \ud5d0\uac70\uc6cc \ubd99\uc5c8\ub2e4 \ub5a8\uc5b4\uc84c\ub2e4 \ud560 \ub54c\ub9c8\ub2e4 \ub9d0\ud558\uc9c0 \uc54a\uac8c).
+  // \uaf42\ud600 \uc788\ub294\ub370\ub3c4 \uc904\uba74(\uc57d\ud55c \ucda9\uc804\uae30) \uaf42\uc9c0 \uc54a\uc740 \uac83\ucc98\ub7fc \ubcf8\ub2e4
+  if (BAT.charging && b.chL == null) { Object.assign(b, { chL: BAT.level, chT: now, slow: false }); batBar(null); if (DIM.auto) setDim(false); }
+  else if (!BAT.charging && b.chL != null) { if (now - b.chT > 60e3) Object.assign(b, { said: {}, noDim: false }); Object.assign(b, { chL: null, slow: false }); }
+  if (BAT.charging && !b.slow && BAT.level <= b.chL - SLOW_DROP) { b.slow = true; if (!n.sim) navSay(`\ucda9\uc804\uae30\uc5d0 \uaf42\ud600 \uc788\ub294\ub370\ub3c4 \ubc30\ud130\ub9ac\uac00 \uc904\uace0 \uc788\uc2b5\ub2c8\ub2e4${DIM.on ? '' : '. \uc808\uc804 \ud654\uba74\uc744 \ucf1c\uba74 \ub35c \uc904\uc5b4\ub4ed\ub2c8\ub2e4'}`); }
+  // \uc57d\ud55c \ucda9\uc804\uae30\uc5d0 \uaf42\ud78c \ub3d9\uc548\uc740 \uaf42\uc740 \ub4a4 \uc904\uc5b4\ub4e0 \ub9cc\ud07c\uc73c\ub85c \uc148\ud55c\ub2e4
+  const r = b.run[b.k], rem = navRem(n), rate = b.slow ? clamp((b.chL - BAT.level) / Math.max(0.02, (now - b.chT) / 3600e3), 2, 90) : drainRate(drainBase(b.k), r.d, r.h);
+  b.now = { level: BAT.level, rate, rem, left: battLeft(BAT.level, rate, rem), live: !BAT.charging || b.slow };
+  batPill();
+  if (n.sim || !b.now.live || now - n.startTs < 20e3) return;
+  const k = store.settings.batWarn === false ? '' : battAlert(b.now, b.said);
+  const dim = !DIM.on && !b.noDim && store.settings.batDim > 0 && BAT.level <= store.settings.batDim;
+  if ((!k && !dim) || !batCalm(n)) return;
+  if (dim) setDim(true, true);
+  if (k) {
+    battMark(k, b.said);
+    navSay(battSay(k, b.now, { car: RT.carMode(n.mode), dim: DIM.on, slow: b.slow }));
+    if (k === '5') navSay(aheadSay(n));
+    batBar(b.now);
+  }
+  if (dim) navSay('\ubc30\ud130\ub9ac\ub97c \uc544\ub07c\ub824\uace0 \uc808\uc804 \ud654\uba74\uc73c\ub85c \ubc14\uafe8\uc2b5\ub2c8\ub2e4. \ud654\uba74\uc744 \ub204\ub974\uba74 \uc9c0\ub3c4\ub97c \uc7a0\uae50 \ubcfc \uc218 \uc788\uc2b5\ub2c8\ub2e4');
+}
+
+// \u2500\u2500 \ud654\uba74: \uc9c0\ub3c4 \uc704 \ubc30\ud130\ub9ac \ub2e8\ucd94(\ub204\ub974\uba74 \ubc30\ud130\ub9ac \ucc3d), \uc54c\ub9b4 \ub54c \uc544\ub798 \ub9c9\ub300\uc758 \ud55c \uce78 \u2500\u2500
+function battSvg(level, size = 22) {
+  const w = level == null ? 0 : clamp(level, 4, 100) / 100 * 12.5;
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="16.5" height="10" rx="2.6"/><path d="M22 10.7v2.6" stroke-linecap="round"/>${w ? `<rect x="4.5" y="9" width="${w.toFixed(1)}" height="6" rx="1.2" fill="currentColor" stroke="none"/>` : ''}</svg>`;
+}
+function batPill() {
+  const el = $('#batpill'), n = S.nav, b = n && n.bat, w = b && b.now;
+  // \ubc30\ud130\ub9ac\ub97c \ubaa8\ub974\ub294 \ud734\ub300\ud3f0(\uc544\uc774\ud3f0)\uc5d0\uc11c\ub294 \uc808\uc804 \ud654\uba74\uc744 \ucf1c\ub294 \ub2e8\ucd94\ub85c\ub9cc. \uaf42\ud600 \uc788\uc5b4 \uc904\uc9c0 \uc54a\uc73c\uba74 \ubcf4\uc774\uc9c0 \uc54a\ub294\ub2e4
+  const show = !!b && !n.ended && (BAT.ok ? !!w && (w.live || DIM.on) : ENV.mobile);
+  el.hidden = !show;
+  $('#app').classList.toggle('baton', show);
+  if (!show) return;
+  const st = !w ? '' : w.level <= 10 ? 'bad' : w.level <= 20 || w.left < BATT_LOW ? 'low' : '';
+  const key = `${w ? w.level : '-'}${st}${BAT.charging}`;
+  if (el.dataset.k === key) return;
+  el.dataset.k = key; el.dataset.st = st;
+  el.replaceChildren(h('span', { svg: battSvg(w ? w.level : null, 22) }), h('span', { class: 'num', text: w ? `${w.level}%` : '\uc808\uc804' }));
+  el.setAttribute('aria-label', w ? `\ubc30\ud130\ub9ac ${w.level}\ud37c\uc13c\ud2b8 \u2014 \uc808\uc804 \ud654\uba74\u00b7\ucda9\uc804\ud560 \uacf3` : '\uc808\uc804 \ud654\uba74\u00b7\ucda9\uc804\ud560 \uacf3');
+}
+let _barT = 0;
+// \uc544\ub798 \ub9c9\ub300 \ub192\uc774\uac00 \ubc14\ub00c\uba74 \uc9c0\ub3c4\uc5d0\uc11c \ucc28\uac00 \ub9c9\ub300\uc5d0 \uac00\ub9ac\uc9c0 \uc54a\uac8c \uc5ec\ubc31\ub3c4 \ub2e4\uc2dc
+const barFit = () => { measure(); if (S.nav && !DIM.show) { MV.pad = guidePad(); MV.padDirty = true; } };
+function batBar(b) {
+  const el = $('#batbar');
+  clearTimeout(_barT);
+  if (!b) { if (!el.hidden) { el.hidden = true; el.replaceChildren(); barFit(); } return; }
+  el.classList.toggle('is-bad', b.level <= 10 || b.left < BATT_LOW);
+  el.replaceChildren(
+    h('div', { class: 'batbar__txt' }, h('b', { text: `\ubc30\ud130\ub9ac ${b.level}%` }), h('small', { text: battNote(b) })),
+    h('div', { class: 'batbar__btns' },
+      h('button', { class: 'btn btn--sm btn--primary', type: 'button', id: 'barPower', text: '\ucda9\uc804\ud560 \uacf3', onclick: () => { batBar(null); openPower(); } }),
+      DIM.on ? null : h('button', { class: 'btn btn--sm', type: 'button', id: 'barDim', text: '\uc808\uc804 \ud654\uba74', onclick: () => { batBar(null); setDim(true); } }),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': '\ubc30\ud130\ub9ac \uc54c\ub9bc \ub2eb\uae30', svg: ic('close', 18), onclick: () => batBar(null) })));
+  el.hidden = false;
+  barFit();
+  _barT = setTimeout(() => batBar(null), BAR_MS);
+}
+function openBatMenu() {
+  const n = S.nav, w = n && n.bat && n.bat.now, box = $('#dialog');
+  if (!n) return;
+  const close = () => { box.hidden = true; box.replaceChildren(); };
+  const pick = fn => () => { close(); fn(); };
+  const item = (id, icon, b, s, fn) => h('button', { class: 'batmenu__it', type: 'button', id, onclick: pick(fn) }, h('span', { class: 'item__ic', svg: ic(icon, 20) }), h('span', { class: 'batmenu__txt' }, h('b', { text: b }), h('small', { text: s })));
+  const mins = w ? battMins(w.level, w.rate) : 0;
+  box.replaceChildren(h('div', { class: 'dialog__box batmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': '\ubc30\ud130\ub9ac' },
+    h('h3', { text: w ? `\ubc30\ud130\ub9ac ${w.level}%` : '\ubc30\ud130\ub9ac' }),
+    h('p', { class: 'batmenu__lead', id: 'batLead', text: !w ? '\uc774 \ube0c\ub77c\uc6b0\uc800\ub294 \ub0a8\uc740 \ubc30\ud130\ub9ac\ub97c \uc571\uc5d0 \uc54c\ub824 \uc8fc\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \ud654\uba74 \uc704\uc758 \ubc30\ud130\ub9ac \ud45c\uc2dc\ub97c \ubcf4\uace0 \ucf1c\uc138\uc694.'
+      : w.live ? `\uc9c0\uae08\ucc98\ub7fc \uc4f0\uba74 \uc57d ${fmtDur(mins * 60)} \ub354 \uc4f8 \uc218 \uc788\uc2b5\ub2c8\ub2e4. ${battNote(w)}.` : '\ucda9\uc804 \uc911\uc785\ub2c8\ub2e4.' }),
+    DIM.on ? item('bmDimOff', 'overview', '\uc808\uc804 \ud654\uba74 \ub044\uae30', '\uc9c0\ub3c4\ub97c \ub2e4\uc2dc \uacc4\uc18d \ubcf4\uc5ec \uc90d\ub2c8\ub2e4', dimOff)
+      : item('bmDim', 'zz', '\uc808\uc804 \ud654\uba74 \ucf1c\uae30', '\uc9c0\ub3c4\ub97c \ub044\uace0 \uac80\uc740 \ubc14\ud0d5\uc5d0 \ub2e4\uc74c \uc548\ub0b4\ub9cc. \uc74c\uc131\uc740 \uadf8\ub300\ub85c \ub098\uc635\ub2c8\ub2e4', () => setDim(true)),
+    item('bmPower', 'batt', '\ucda9\uc804\ud560 \uacf3', '\ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uc571, \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3, \ud3b8\uc758\uc810', () => openPower()),
+    item('bmAhead', 'route', '\uc55e\uc73c\ub85c \uac08 \uae38 \ubbf8\ub9ac \ubcf4\uae30', '\uaebc\uc9c0\uae30 \uc804\uc5d0 \uc678\uc6b0\uac70\ub098 \uc801\uc5b4 \ub458 \uc218 \uc788\uac8c', openAhead),
+    h('p', { class: 'batmenu__tip', text: '\ud654\uba74 \ubc1d\uae30\ub97c \ub0ae\ucd94\uba74 \ub354 \uc624\ub798 \uac11\ub2c8\ub2e4. \uc548\ub0b4\ud558\ub294 \ub3d9\uc548 \ud654\uba74\uc740 \ucf1c \ub450\uc5b4\uc57c \ud569\ub2c8\ub2e4.' }),
+    h('div', { class: 'dialog__btns' }, h('button', { class: 'btn', type: 'button', text: '\ub2eb\uae30', onclick: close }))));
+  box.hidden = false;
+  box.onclick = e => { if (e.target === box) close(); };
+}
+
+// \u2500\u2500 \uc55e\uc73c\ub85c \uac08 \uae38: \uaebc\uc9c0\uae30 \uc804\uc5d0 \ubbf8\ub9ac(\ub9d0 \u2014 \ub2e4\uc74c \uc138 \ubc88, \ud654\uba74 \u2014 \uc5ec\ub35f \ubc88) \u2500\u2500
+// [{ d \uc55e\uc758 \uac83\uc5d0\uc11c\ubd80\ud130 \uac70\ub9ac(m, \ub300\uc911\uad50\ud1b5\uc740 0), t \ud560 \uc77c, sub }]
+function aheadList(n, max = 8) {
+  const dest = n.dest.label || n.dest.name;
+  if (n.tg) {
+    const v = n.tg.view();
+    return n.it.legs.slice(v.k, v.k + max).map(l => (l.kind === 'walk'
+      ? { d: 0, t: l.toRide ? `${walkTarget(l)}\uae4c\uc9c0 ${l.far ? '\uc774\ub3d9' : '\uac77\uae30'}` : `${dest}\uae4c\uc9c0 ${l.far ? '\uc774\ub3d9' : '\uac77\uae30'}`, sub: `\uc57d ${fmtDur(l.time)}` }
+      : { d: 0, t: `${rideName(l)}${l.kind === 'bus' ? ' \ubc84\uc2a4' : ''} \ud0c0\uace0 ${stName(l, l.to)}\uc5d0\uc11c \ub0b4\ub9ac\uae30`, sub: [stName(l, l.from), l.way ? `${l.way} \ubc29\uba74` : ''].filter(Boolean).join(' \u00b7 ') }));
+  }
+  let at = n.lastSt ? n.lastSt.d : 0;
+  return n.route.steps.filter(s => s.voice && s.at > at + 5).slice(0, max).map(s => {
+    const w = showStep(s), last = s.kind === 'arrive', d = s.at - at;
+    at = s.at;
+    return { d, t: last ? '\ub3c4\ucc29' : w.title, sub: last ? (n.legs ? legGoal(n).name : dest) : w.sub, last };
+  });
+}
+function aheadSay(n) {
+  const L = aheadList(n, 3), dest = n.dest.label || n.dest.name;
+  const one = x => (x.d ? `${distWords(x.d)} \uac00\uc11c ${x.t}${/\ubc29\uba74$/.test(x.sub) ? ' ' + x.sub : ''}` : x.t);
+  return [L.map(one).join(', \uadf8\ub2e4\uc74c '), L.some(x => x.last) ? '' : `\ubaa9\uc801\uc9c0\ub294 ${dest}`].filter(Boolean).join('. ');
+}
+function openAhead() {
+  const n = S.nav, box = $('#dialog');
+  if (!n) return;
+  const close = () => { box.hidden = true; box.replaceChildren(); };
+  const L = aheadList(n), more = !n.tg && !L.some(x => x.last);
+  box.replaceChildren(h('div', { class: 'dialog__box faclist aheadlist', role: 'dialog', 'aria-modal': 'true', 'aria-label': '\uc55e\uc73c\ub85c \uac08 \uae38' },
+    h('h3', { text: '\uc55e\uc73c\ub85c \uac08 \uae38' }),
+    h('ul', null, ...L.map((x, i) => h('li', { class: 'faclist__row' }, h('span', { class: 'aheadlist__n num', text: String(i + 1) }),
+      h('span', { class: 'faclist__txt' }, h('b', { text: (x.d ? `${fmtDistStr(x.d)} \uac00\uc11c ` : '') + x.t }), x.sub ? h('span', { text: x.sub }) : null)))),
+    h('p', { class: 'muted faclist__src', text: `${more ? '\uadf8 \ub4a4\ub85c\ub3c4 \ud68c\uc804\uc774 \ub354 \uc788\uc2b5\ub2c8\ub2e4. ' : ''}\ubaa9\uc801\uc9c0: ${[n.dest.label || n.dest.name, n.dest.addr].filter(Boolean).join(' \u00b7 ')}` }),
+    h('div', { class: 'dialog__btns' }, h('button', { class: 'btn btn--primary', type: 'button', text: '\ub2eb\uae30', onclick: close }))));
+  box.hidden = false;
+  box.onclick = e => { if (e.target === box) close(); };
+}
+
+// \u2500\u2500 \uc808\uc804 \ud654\uba74 \u2500\u2500 on \uc808\uc804 \uc911 \u00b7 show \uc9c0\uae08 \uac80\uc740 \ud654\uba74\uc778\uac00(\uc9c0\ub3c4\ub97c \uc7a0\uae50 \ubcf4\ub294 \ub3d9\uc548\uc740 \uc544\ub2d8) \u00b7 auto \ubc30\ud130\ub9ac\uac00 \uc801\uc5b4 \uc800\uc808\ub85c \ucf20 \uac83
+const DIM = { on: false, auto: false, show: false, t: 0 }, DIM_PEEK = 30e3;
+function dimShow(v) {
+  if (DIM.show === v) return;
+  if (S.nav && S.nav.bat) batCount(S.nav);
+  DIM.show = v;
+  if (S.nav && S.nav.bat) S.nav.bat.k = v ? 'dim' : 'map';
+  if (v) $('#app').dataset.dim = '1'; else delete $('#app').dataset.dim;
+  $('#dim').hidden = !v;
+  applyTheme();                // \ud734\ub300\ud3f0 \uc704\ucabd \ub9c9\ub300 \uc0c9\ub3c4 \uac80\uac8c
+  measure();
+  MV.pad = guidePad(); MV.sleep(v);
+}
+function setDim(on, auto = false) {
+  clearTimeout(DIM.t);
+  DIM.on = !!on; DIM.auto = !!on && auto;
+  dimShow(!!on);
+  if (S.nav && S.nav.bat) batPill();
+}
+function dimOff() { setDim(false); if (S.nav && S.nav.bat) S.nav.bat.noDim = true; }      // \uc190\uc73c\ub85c \ub044\uba74 \uc774\ubc88 \uc548\ub0b4\uc5d0\uc11c\ub294 \ub2e4\uc2dc \uc800\uc808\ub85c \ucf1c\uc9c0 \uc54a\ub294\ub2e4
+function dimPeek() {
+  if (!DIM.on) return;
+  dimShow(false);
+  toast('30\ucd08 \ub4a4 \uc808\uc804 \ud654\uba74\uc73c\ub85c \ub3cc\uc544\uac11\ub2c8\ub2e4', 5000, { label: '\uc808\uc804 \ub044\uae30', fn: dimOff });
+  dimBack();
+}
+function dimBack() { clearTimeout(DIM.t); DIM.t = setTimeout(() => { if (DIM.on && S.nav) dimShow(true); }, window.__dimPeek || DIM_PEEK); }
+function initDim() {
+  $('#batpill').onclick = openBatMenu;
+  $('#dimTap').onclick = dimPeek;
+  $('#dimOff').onclick = dimOff;
+  // \uc7a0\uae50 \uc9c0\ub3c4\ub97c \ubcf4\ub294 \ub3d9\uc548 \uc9c0\ub3c4\ub97c \ub9cc\uc9c0\uba74 \uadf8\ub54c\ubd80\ud130 \ub2e4\uc2dc 30\ucd08
+  $('#map').addEventListener('pointerdown', () => { if (DIM.on && !DIM.show) dimBack(); }, { passive: true });
+}
+
+// \u2500\u2500 \uc774\uc5b4\uc11c \uc548\ub0b4 \u2500\u2500 \uc548\ub0b4 \uc911 25\ucd08\ub9c8\ub2e4 \uc5b4\ub514\ub85c \uac00\ub294\uc9c0 \uc801\uc5b4 \ub450\uace0, \ub05d\ub0b4\uba74 \uc9c0\uc6b4\ub2e4. \ud3f0\uc774 \uaebc\uc9c0\uba74 \ub0a8\uc544 \uc788\ub2e4
+const RESUME_KEY = 'gilnavi.resume.v1', RESUME_MAX = 6 * 3600e3, RESUME_WAIT = 45e3;
+function resumePut(o) { try { if (o) localStorage.setItem(RESUME_KEY, JSON.stringify(o)); else localStorage.removeItem(RESUME_KEY); } catch (e) { /* \ubb34\uc2dc */ } }
+const placeOf = p => ({ ...cleanPlace(p), ...(p.label ? { label: p.label } : {}) });
+function resumeRec(n) {
+  const f = (n.trip && n.trip.follow) || {};
+  return { v: 1, t: Date.now(), dest: placeOf(n.dest), stops: n.stops.slice(n.visited).map(placeOf), kind: n.kind || n.mode,
+    lv: BAT.ok && !BAT.charging ? BAT.level : null, rem: Math.round(navRem(n)) || 0, fav: f.favId || null, trip: f.tripId || null, after: (n.trip && n.trip.after) || null };
+}
+function resumeSave(n) { if (!n || n.sim || n.ended) return; n.resT = Date.now(); resumePut(resumeRec(n)); }
+// \uc548\ub0b4\uac00 \ub05d\ub0a8: \uc9c0\uc6b4\ub2e4. \ucda9\uc804\ud558\ub7ec \ub4e4\ub978 \uae38(after)\uc774\uc5c8\uc73c\uba74 \uc6d0\ub798 \uac00\ub358 \uacf3\uc744 \ub0a8\uae34\ub2e4
+function resumeEnd(n) { const a = n.trip && n.trip.after; resumePut(a ? { ...a, t: Date.now() - RESUME_WAIT } : null); }
+function resumeLoad(now = Date.now()) {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null'); } catch (e) { /* \ubb34\uc2dc */ }
+  if (!r || r.v !== 1) return null;
+  if (r.after) r = { ...r.after, t: r.t };            // \ucda9\uc804\ud558\ub7ec \uac00\ub2e4 \uaebc\uc84c\ub2e4 \ucf1c\uc84c\uc73c\uba74 \ucda9\uc804\uc740 \ub41c \uac83 \u2192 \uc6d0\ub798 \uac00\ub358 \uacf3
+  if (!cleanPlace(r.dest) || now - r.t > RESUME_MAX || now - r.t < -60e3) { resumePut(null); return null; }
+  if (now - r.t < RESUME_WAIT) return null;           // \ubc29\uae08 \uc801\ud78c \uac83: \ub2e4\ub978 \ucc3d\uc5d0\uc11c \uc544\uc9c1 \uc548\ub0b4\ud558\ub294 \uc911\uc77c \uc218 \uc788\ub2e4
+  if (S.me && hav([S.me.lon, S.me.lat], [r.dest.lon, r.dest.lat]) < 300) { resumePut(null); return null; }      // \uc774\ubbf8 \ub2e4 \uc654\ub2e4
+  return r;
+}
+function resumeGo(r) {
+  const fr = r.fav && store.froutes.find(x => x.id === r.fav), tr = r.trip && tripById(r.trip);
+  if (fr) followFav(fr);
+  else if (tr && hasTrack(tr)) followTrip(tr);
+  else startTrip(r.dest, { mode: r.kind, stops: r.stops });
+}
+function resumeCard() {
+  if (S.nav || S.rec) return null;
+  const r = resumeLoad();
+  if (!r) return null;
+  const name = r.dest.label || r.dest.name;
+  return h('div', { class: 'resume', id: 'resumeCard' },
+    h('button', { class: 'resume__main', type: 'button', id: 'btnResume', onclick: () => resumeGo(r) },
+      h('span', { class: 'item__ic', svg: ic(r.lv != null && r.lv <= 10 ? 'batt' : 'nav', 20) }),
+      h('span', { class: 'resume__txt' }, h('b', { text: name }),
+        h('small', { text: [r.side ? '\ucda9\uc804\ud558\uae30 \uc804\uc5d0 \uac00\ub358 \uacf3' : `${fmtClock(r.t)} \ub04a\uae40`, !r.side && r.lv != null && r.lv <= 10 ? `\ubc30\ud130\ub9ac ${r.lv}%` : '', r.rem ? `\uc57d ${fmtDur(r.rem)} \ub0a8\uc74c` : ''].filter(Boolean).join(' \u00b7 ') })),
+      h('span', { class: 'resume__go', text: '\uc774\uc5b4\uc11c \uc548\ub0b4' })),
+    h('button', { class: 'icon-btn', type: 'button', id: 'btnResumeX', 'aria-label': '\uc774\uc5b4\uc11c \uc548\ub0b4 \uc9c0\uc6b0\uae30', svg: ic('close', 18), onclick: () => { resumePut(null); renderSheet(); } }));
+}
+function initResume() {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') resumeSave(S.nav); });
+  addEventListener('pagehide', () => resumeSave(S.nav));
+}
+
 // ===== 14-main.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc2dc\uc791 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 function bindUI() {
@@ -12145,6 +12984,7 @@ function boot() {
   bindUI();
   Traffic.init();
   initAutoBackup();
+  initBattery(); initDim(); initResume();      // \ubc30\ud130\ub9ac \ubc29\uc804 \ub300\ube44(v6.4)
   MV.whenLoaded(refreshPts);
   go('home');
   initA2hs();
@@ -12171,7 +13011,7 @@ function boot() {
     recovered(recoverLive());
     if (S.screen === 'home' && S.homeTab === 'trips') renderSheet();
   });
-  setTimeout(() => { if (!S.nav && !S.rec) recovered(recoverLive()); }, 46000);
+  setTimeout(() => { if (!S.nav && !S.rec) { recovered(recoverLive()); if (S.screen === 'home' && !$('#resumeCard') && resumeLoad()) renderSheet(true); } }, 46000);
   // \uc608\uc804 \ubc84\uc804\uc774 \uc601\ubb38\uc73c\ub85c \uc800\uc7a5\ud55c \uc7a5\uc18c \uc774\ub984\u00b7\uc8fc\uc18c\ub97c \ud55c\uae00\ub85c(\ud55c \ubc88\ub9cc, \uc9c0\ub3c4\ub97c \ub744\uc6b4 \ub4a4 \ucc9c\ucc9c\ud788)
   setTimeout(() => {
     if (navigator.onLine === false) return;
@@ -12184,6 +13024,7 @@ function boot() {
   }, 4000);
   window.__navi = { S, store, MV, Traffic, RT, ttRemain, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV,
     legSkip, nextLeg, pickDock, bikeLegsOf, _docks,
+    BAT, DIM, CHG, batWatch, setDim, dimPeek, openPower, resumeLoad, loadCharge, aheadSay,
     TF, findTrips, monthSums, openTripLines, pickLines, exportFile, backupDue,
     ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }

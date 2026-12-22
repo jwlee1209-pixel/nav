@@ -822,3 +822,111 @@ button.mrow:hover { background: var(--surface-2); }
 :root[data-win="small"] .legbar { padding-bottom: 6px; gap: 6px; }
 :root[data-win="small"] .legbar__ic { display: none; }
 :root[data-win="mini"] .legbar { display: none; }
+
+/* ── 배터리 방전 대비(v6.4) ── */
+/* 안내 중 지도 오른쪽 위의 배터리 단추(누르면 배터리 창). 보이는 동안 ‘그 다음’ 줄은 그만큼 짧게 */
+.batpill { position: absolute; z-index: 6; right: var(--sr); top: calc(var(--mp-h, 120px) + 8px); display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 12px; background: var(--surface); color: var(--text-2); box-shadow: var(--shadow); font-size: 15px; font-weight: 800; white-space: nowrap; }
+.batpill[data-st="low"] { background: var(--warn); color: #fff; }
+.batpill[data-st="bad"] { background: var(--danger); color: #fff; }
+:root[data-mode="night"] .batpill[data-st="low"] { color: #1B1206; }
+#app:not([data-screen="guide"]) .batpill, #app:not([data-screen="guide"]) .dim { display: none; }
+#app.baton .nexthint { max-width: calc(100% - var(--sl) - var(--sr) - 92px); }
+@media (max-width: 420px) { :root[data-gtext="xl"] #app.baton .nexthint > span:first-child, #app.baton[data-mode="transit"] .nexthint > span:first-child { display: none; } }      /* 아주 큰 글자 + 좁은 화면: ‘그 다음’ 글씨를 빼 이름이 보이게 */
+@media (max-width: 340px) { :root[data-gtext="l"] #app.baton .nexthint > span:first-child { display: none; } }
+#app.baton[data-screen="guide"] .banner { right: calc(var(--sr) + 92px); }      /* 알림 띠가 배터리 단추를 덮지 않게 */
+/* 알릴 때 아래 막대의 한 칸 */
+.batbar { order: -3; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.batbar[hidden] { display: none; }
+.batbar__txt { flex: 1 1 150px; min-width: 0; display: grid; line-height: 1.3; }
+.batbar__txt b { font-size: calc(15px * var(--gs)); font-weight: 800; }
+.batbar__txt small { font-size: calc(12.5px * var(--gs)); color: var(--text-2); word-break: keep-all; }
+.batbar.is-bad small { color: var(--warn); font-weight: 700; }
+.batbar__btns { flex: 1 1 auto; display: flex; gap: 6px; justify-content: flex-end; }
+.batbar__btns .btn { flex: 1 1 auto; min-height: 42px; }
+.batbar__btns .icon-btn { flex: none; width: 40px; height: 42px; }
+/* 배터리 창 */
+.batmenu h3 { margin: 0 0 4px; font-size: 19px; }
+.dialog__box .batmenu__lead { margin: 0 0 12px; font-size: 14.5px; font-weight: 500; color: var(--text-2); word-break: keep-all; }
+.batmenu__it { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 0; text-align: left; border-top: 1px solid var(--line); }
+.batmenu__txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.batmenu__txt b { font-size: 15.5px; }
+.batmenu__txt small { font-size: 13px; color: var(--text-2); line-height: 1.35; word-break: keep-all; }
+.dialog__box .batmenu__tip { margin: 10px 0 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 500; color: var(--text-3); word-break: keep-all; }
+.aheadlist__n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 13px; font-weight: 800; color: var(--text-2); }
+
+/* 절전 화면: 지도를 숨기고 색을 모두 검은 바탕으로(화면의 검은 점은 전기를 거의 쓰지 않는다 — OLED). 낮·밤 색과 상관없이 같다 */
+#app[data-dim] { --sign-road: #000; --sign-xway: #000; --sign-ink: #E3E6E9; --surface: #000; --surface-2: #1A1C1F; --surface-3: #24272B; --line: #2A2D31; --text: #E3E6E9; --text-2: #A9AFB6; --text-3: #8B9198;
+  --accent: #8FB1FF; --accent-ink: #000; --accent-soft: #1A1C1F; --ok: #7FD1A8; --warn: #E0A14A; --danger: #F06464; --shadow: none; background: #000; color: var(--text); color-scheme: dark; }
+#app[data-dim] #map { visibility: hidden; }
+#app[data-dim] .mpanel { box-shadow: none; }
+#app[data-dim] .mpanel__icon { border-color: #6B7178; }
+#app[data-dim] .nexthint { background: #1A1C1F; color: #E3E6E9; }
+#app[data-dim] .caption { background: #1A1C1F; }
+#app[data-dim] .speed, #app[data-dim] .batpill { border: 1.5px solid #3A3E43; }
+#app[data-dim] .batpill[data-st="low"], #app[data-dim] .batpill[data-st="bad"] { background: #000; color: var(--warn); border-color: currentColor; }
+#app[data-dim] .batpill[data-st="bad"] { color: var(--danger); }
+#app[data-dim] .speed.over { background: #7A1C1C; }
+#app[data-dim] .banner { background: #33260F; color: #F0B96B; }
+#app[data-dim] .gbtn--end { background: #3B1517; color: #FF9F9F; }
+#app[data-dim] .overlay { background: #000; }
+#app[data-dim] .group { border: 1px solid var(--line); }
+#app[data-dim] #gOverview, #app[data-dim] .recenter { display: none; }
+.dim { position: absolute; inset: 0; z-index: 3; display: grid; justify-items: center; align-content: center; gap: 18px; padding: calc(var(--mp-h, 120px) + var(--nh) + 16px) 24px calc(var(--gbar-h, 90px) + 16px); background: #000; text-align: center; }
+.dim[hidden] { display: none; }
+.dim__tap { position: absolute; inset: 0; }
+.dim::before { content: '누르면 지도를 30초 보여 줍니다'; color: #A9AFB6; font-size: calc(15px * var(--gs)); font-weight: 600; word-break: keep-all; pointer-events: none; }
+.dim__off { position: relative; }
+
+/* 충전할 곳 */
+.power { display: grid; gap: 12px; }
+.power__now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 4px; font-size: 15px; color: var(--text-2); }
+.power__now b { color: var(--text); }
+.power__p { margin: 6px 0 10px; font-size: 13.5px; color: var(--text-2); word-break: keep-all; overflow-wrap: anywhere; }
+.power__apps { margin: 0; }
+.power .note { margin: 10px 0 8px; word-break: keep-all; }
+.power .keyline { margin: 6px 0 12px; }
+.power .empty, .power .loading { margin: 0; padding: 10px 0 14px; text-align: left; }
+.power__it.is-shut { opacity: .62; }
+.power__it .item__addr { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.powernote { margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; background: rgba(184, 106, 14, .12); }
+.powernote__ic { color: var(--warn); }
+.powerhint { width: 100%; margin: 2px 0 10px; background: var(--accent-soft); border-radius: 14px; }
+.chip--batt { color: var(--danger); }
+.chip--batt svg { color: var(--danger); }
+/* 이어서 안내(첫 화면) */
+.resume { display: flex; align-items: center; gap: 2px; margin: 2px 0 10px; padding: 4px 2px 4px 4px; border-radius: 16px; background: var(--accent-soft); }
+.resume__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 8px; text-align: left; }
+.resume__main .item__ic { background: var(--accent); color: var(--accent-ink); }
+.resume__txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.resume__txt b { font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resume__txt small { font-size: 13px; color: var(--text-2); line-height: 1.35; word-break: keep-all; }
+.resume__go { flex: none; padding: 8px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; }
+
+@media (min-width: 760px) {
+  .batpill { top: 16px; right: 16px; }
+  #app.baton .nexthint { max-width: var(--gcol); }
+  #app.baton[data-screen="guide"] .banner { right: auto; }
+  .dim { padding: 24px 24px 24px calc(var(--gcol) + 40px); }
+}
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 520px) {
+  .batpill { top: calc(var(--st) + 8px); right: var(--sr); height: 36px; }
+  #app.baton .nexthint { max-width: var(--lcol); }
+  #app.baton[data-screen="guide"] .banner { right: var(--sr); }
+  #app.baton .caption { max-width: calc(100% - var(--lcol) - 210px); }
+  .batbar { padding-bottom: 6px; gap: 5px 8px; }
+  .batbar__txt b { font-size: calc(13.5px * var(--gsl)); }
+  .batbar__txt small { font-size: calc(12px * var(--gsl)); }
+  .batbar__btns .btn { min-height: 36px; padding: 0 8px; }
+  .batbar__btns .icon-btn { width: 34px; height: 36px; }
+  .dim { padding: 20px 20px 20px calc(var(--sl) + var(--lcol) + 24px); }
+  .dim::before { font-size: calc(14px * var(--gsl)); }
+}
+/* 작은 창: 배터리가 적을 때만 작은 단추. 아주 작은 창에서는 다음 안내만 */
+:root[data-win="small"] .batpill { height: 30px; padding: 0 8px 0 6px; font-size: 13px; border-radius: 9px; top: calc(var(--mp-h, 80px) + 6px); }
+:root[data-win="small"] .batpill[data-st=""] { display: none; }
+:root[data-win="small"] .batbar { padding-bottom: 5px; gap: 4px 8px; }
+:root[data-win="small"] .batbar__btns .btn { min-height: 32px; padding: 0 8px; font-size: 13px; }
+:root[data-win="small"] .batbar__btns .icon-btn { width: 30px; height: 32px; }
+:root[data-win="small"] .dim { padding: calc(var(--mp-h, 80px) + 8px) 12px calc(var(--gbar-h, 60px) + 8px); gap: 8px; }
+:root[data-win="small"] .dim__off { min-height: 32px; }
+:root[data-win="mini"] .batpill, :root[data-win="mini"] .batbar, :root[data-win="mini"] .dim::before, :root[data-win="mini"] .dim__off { display: none; }

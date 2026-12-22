@@ -49,7 +49,7 @@ function applyTheme() {
   }
   document.documentElement.dataset.mode = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = mode === 'night' ? '#0F151C' : '#0B5CAD';
+  if (meta) meta.content = DIM.show ? '#000000' : mode === 'night' ? '#0F151C' : '#0B5CAD';
   if (MV.map) MV.setTheme(mode);
   applyGuideText();   // 설정을 불러오거나 초기화할 때도 함께
   return mode;
@@ -143,6 +143,7 @@ async function startNav(sim) {
   $('#gVoice').innerHTML = ic(store.settings.voice ? 'vol' : 'mute', 24);
   Wake.on();
   S.nav.guide.intro();
+  powerStart(S.nav);          // 배터리 살피기·이어서 안내(v6.4)
   if (!sim) {
     // 위치가 2초 넘게 안 들어오면(터널·지하차도) 경로 위에서 속도로 추정해 계속 안내한다
     S.nav.watch = setInterval(() => {
@@ -566,6 +567,7 @@ function finishNav(arrived) {
   const n = S.nav;
   if (!n || n.ended) return;
   n.ended = true;
+  powerEnd(n, arrived);
   if (n.simObj) n.simObj.stop();
   if (n.rerouteCtl) n.rerouteCtl.abort();
   clearInterval(n.watch);
@@ -669,6 +671,7 @@ function openSettings() {
     vworldGroup(st),
     transitGroup(st),
     bikeGroup(st),
+    powerGroup(st),
     h('section', { class: 'group' }, h('h2', { text: '음성 안내' }),
       row('음성 안내', null, sw(st.voice, v => setS('voice', v), '음성 안내')),
       row('목소리', Voice.ok ? (Voice.voices.length ? '이 기기에 있는 한국어 음성' : '한국어 음성을 찾는 중이거나 없습니다') : '이 브라우저는 음성 합성을 지원하지 않습니다', voiceSel),
@@ -722,6 +725,7 @@ function openSettings() {
       h('p', null, '검색: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' · Nominatim — ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim 이용 정책' }), '(자동완성 금지, 초당 1회 이하, 결과 저장 후 재사용)을 지키도록 검색 버튼을 눌렀을 때만 요청하고 결과를 이 기기에 7일간 보관합니다.'),
       h('p', null, '주소·건물 검색(인증키를 넣은 경우): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '브이월드(국토교통부 공간정보 오픈플랫폼)' }), ' 검색·지오코더 API'),
       h('p', null, '대중교통: 키를 넣은 경우 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' 대중교통 길찾기 API, 없으면 카카오맵·네이버 지도로 출발·도착만 넘깁니다(실시간 도착 정보는 그 앱에서).'),
+      h('p', null, '휴대폰을 충전하는 곳(키를 넣은 경우): 국토교통부 「철도역 충전설비」·지방자치단체 「전국전동휠체어급속충전기표준데이터」(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), '). 편의점: 브이월드·OpenStreetMap(Photon). 보조배터리 대여 기계의 위치는 각 회사의 앱에서 봅니다.'),
       h('p', null, '자전거 대여소: 키를 넣은 경우 행정안전부 한국지역정보개발원 「전국 공영자전거 실시간 정보」(', h('a', { href: 'https://www.data.go.kr/data/15126639/openapi.do', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), '), 없으면 ', h('a', { href: 'https://citybik.es', target: '_blank', rel: 'noopener', text: 'CityBikes' }), ' 공개 자료. 스윙·지쿠 같은 전기자전거의 위치는 공개된 자료가 없습니다.'),
       h('p', null, '실시간 교통: ', h('a', { href: 'https://www.its.go.kr/opendata/', target: '_blank', rel: 'noopener', text: '국가교통정보센터(ITS)' }), ' 교통소통정보 지도 타일·WFS(도로 구간 색, 고속국도·일반국도 통과 속도 — 5분 단위, 인증키 없이 공개)'),
       h('p', null, '단속 카메라: 경찰청·지방자치단체 「전국무인교통단속카메라표준데이터」(', h('a', { href: 'https://www.data.go.kr/data/15028200/standard.do', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ')'),

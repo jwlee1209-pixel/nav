@@ -49,7 +49,7 @@ const Traffic = {
     if (document.visibilityState === 'hidden') return false;
     const b = trafficBucket();
     let changed = false;
-    if (this.wanted() && b !== trafficB && MV.src('traffic')) {
+    if (this.wanted() && !MV.asleep && b !== trafficB && MV.src('traffic')) {      // 절전 화면(v6.4)에서는 보이지 않는 타일을 받지 않는다
       trafficB = b;
       for (const id of TRAFFIC_LAYERS) { const src = MV.src(id); try { if (src) src.setTiles(trafficTiles(b, id === 'traffic-hi')); } catch (e) { /* 스타일 교체 중 */ } }
       changed = true;

@@ -281,8 +281,9 @@ function bikeNotes(t) {
 // ── 앱 열기 ──
 // 그 도시에서 빌리는 앱(마지막에 연 것 먼저)
 function dockApps(city) { const L = (city && city.app) || [], k = store.settings.bikeApp; return L.includes(k) ? [k, ...L.filter(x => x !== k)] : L; }
-function bikeAppBtn(id, { cls = 'btn', bid = 'app-' + id, label = '', onOpen = null } = {}) {
-  const L = bikeAppLinks(id), dot = h('span', { class: 'bkapp__dot', style: `background:${BIKE_APPS[id].c}`, 'aria-hidden': 'true' }), txt = label || L.name;
+const bikeAppBtn = (id, o) => appBtn(BIKE_APPS[id], id, o);
+function appBtn(a, id, { cls = 'btn', bid = 'app-' + id, label = '', onOpen = null } = {}) {      // a: BIKE_APPS·CHG_APPS 의 한 줄
+  const L = appLinks(a), dot = h('span', { class: 'bkapp__dot', style: `background:${a.c}`, 'aria-hidden': 'true' }), txt = label || L.name;
   const go = () => { if (onOpen) onOpen(id); };
   if (ENV.android) return h('a', { class: cls, id: bid, href: L.intent, onclick: go }, dot, txt);
   if (ENV.mobile && L.direct) return h('button', { class: cls, type: 'button', id: bid, onclick: () => { go(); openAppOrStore(L.app, L.ios); } }, dot, txt);

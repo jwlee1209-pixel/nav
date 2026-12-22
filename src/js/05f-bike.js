@@ -46,8 +46,8 @@ const BIKE_APPS = {
   kakaot: { name: '카카오 T', aos: 'com.kakao.taxi', ios: '981110422', c: '#FFC43D', scheme: 'kakaot://bike' },
 };
 const EBIKE_APPS = ['swing', 'gcoo', 'kakaot'];
-function bikeAppLinks(id) {
-  const a = BIKE_APPS[id];
+// a: { name, aos 패키지, ios 앱 번호, scheme 앱을 바로 여는 주소(있으면) }. 보조배터리 대여 앱(v6.4, 05g CHG_APPS)도 함께 쓴다
+function appLinks(a) {
   const play = `https://play.google.com/store/apps/details?id=${a.aos}`;
   const m = a.scheme && a.scheme.match(/^([a-z]+):\/\/(.*)$/);
   return {
@@ -57,6 +57,7 @@ function bikeAppLinks(id) {
       : `intent://details?id=${a.aos}#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=${encodeURIComponent(play)};end`,
   };
 }
+const bikeAppLinks = id => appLinks(BIKE_APPS[id]);
 
 // ── 대여소 자료 ──
 // 대여소 하나: { id, name, lat, lon, n 남은 자전거(모르면 null), k 받은 차례(그 자리만 다시 받을 때) }

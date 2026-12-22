@@ -41,6 +41,7 @@ async function startTransitNav(sim) {
   Wake.on();
   n.tg.intro();
   renderTransit(n, n.tg.view());
+  powerStart(n);              // 배터리 살피기·이어서 안내(v6.4)
   // 위치가 한동안 안 들어오면(지하철 안) 걸린 시간으로 짐작해 화면을 고친다. 남은 시간·도착 시각도 5초마다 새로
   n.watch = setInterval(() => {
     if (S.nav !== n || n.ended) return;

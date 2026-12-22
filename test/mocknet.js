@@ -260,7 +260,14 @@ async function install(context, opt = {}) {
     const hits = photonHits(u.searchParams.get('q') || '', u.searchParams.get('lang'));
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: hits.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { ...p, osm_key: 'amenity' } })) }) });
   });
-  await context.route(/photon\.komoot\.io\/reverse/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
+  // 가까운 편의점(v6.4)은 지어낸 가게들. 진짜 서버처럼 radius(km) 안에서 가까운 순. 주소 찾기(그 밖의 /reverse)는 빈 답
+  await context.route(/photon\.komoot\.io\/reverse/, r => {
+    const u = new URL(r.request().url()), q = k => u.searchParams.get(k), store = q('osm_tag') === 'shop:convenience';
+    if (store) log.push(`stores ${q('lat')},${q('lon')} r=${q('radius')} n=${q('limit')}`);
+    if (store && (opt.storesDown || log.storesDown)) return r.abort();
+    const at = [+q('lon'), +q('lat')], L = !store ? [] : F.STORES.map(x => ({ ...x, d: G.hav(at, [x.lon, x.lat]) })).filter(x => x.d <= +q('radius') * 1000).sort((a, b) => a.d - b.d).slice(0, +q('limit'));
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: L.map(x => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [x.lon, x.lat] }, properties: { name: x.name, osm_key: 'shop', osm_value: 'convenience', type: 'house', city: '서울', district: '가상구', street: '가온로', housenumber: '7' } })) }) });
+  });
   await context.route(/nominatim\.openstreetmap\.org\/search/, r => {
     log.push('nominatim ' + decodeURIComponent(r.request().url()));
     const q = new URL(r.request().url()).searchParams.get('q') || '';
@@ -393,6 +400,30 @@ async function install(context, opt = {}) {
     const all = q('lcgvmnInstCd') === '1100000000' ? log.docks : [], rows = Math.min(+q('numOfRows') || 10, opt.bikeCap || 1000), p = +q('pageNo') || 1;
     const item = all.slice((p - 1) * rows, p * rows).map(x => ({ lcgvmnInstCd: '1100000000', lcgvmnInstNm: '서울특별시', rntstnId: x.id, rntstnNm: x.name, lat: String(x.lat), lot: String(x.lon), bcyclTpkctNocs: String(x.n) }));
     r.fulfill({ contentType: 'application/json', headers: H, body: JSON.stringify({ header: { resultCode: 'K0', resultMsg: 'NORMAL SERVICE.' }, body: { item, numOfRows: String(rows), pageNo: String(p), totalCount: String(all.length) } }) });
+  });
+  // 휴대폰 충전하는 곳(v6.4): 키는 자전거와 같다. opt.powerNo = ['pub'|'rail'] 활용신청하지 않은 자료, opt.powerCap 한 번에 주는 줄 수, log.powerDown 서버에 닿지 않음
+  const PH = { 'access-control-allow-origin': '*' }, pageOf = (all, p, n) => all.slice((p - 1) * n, p * n), okKey = k => k === (opt.bikeKey || 'TEST/bike+key==');
+  const noPower = k => (opt.powerNo || []).includes(k);
+  await context.route(/api\.data\.go\.kr\/openapi\/tn_pubr_public_electr_whlchairhgh_spdchrgr_api/, r => {
+    const u = new URL(r.request().url()), q = k => u.searchParams.get(k), n = Math.min(+q('numOfRows') || 100, opt.powerCap || 1000), p = +q('pageNo') || 1;
+    log.push(`power-pub page=${p} rows=${q('numOfRows')} type=${q('type')} raw=${u.search.match(/serviceKey=([^&]*)/)[1]}`);
+    if (log.powerDown) return r.abort();
+    if (!okKey(q('serviceKey')) || noPower('pub')) return r.fulfill({ status: 403, contentType: 'application/json', headers: PH, body: JSON.stringify({ OpenAPI_ServiceResponse: { cmmMsgHeader: { errMsg: 'SERVICE ERROR', returnAuthMsg: noPower('pub') ? 'SERVICE_ACCESS_DENIED_ERROR' : 'SERVICE_KEY_IS_NOT_REGISTERED_ERROR', returnReasonCode: noPower('pub') ? '20' : '30' } } }) });
+    r.fulfill({ contentType: 'application/json', headers: PH, body: JSON.stringify({ response: { header: { resultCode: '00', resultMsg: 'NORMAL_SERVICE', type: 'json' }, body: { items: pageOf(F.CHARGE_PUB, p, n), totalCount: String(F.CHARGE_PUB.length), numOfRows: String(n), pageNo: String(p) } } }) });
+  });
+  await context.route(/infuser\.odcloud\.kr\/oas\/docs/, r => {
+    log.push('power-docs');
+    if (log.powerDown || opt.docsDown) return r.abort();
+    const get = d => ({ get: { summary: `국토교통부_철도역 충전설비_${d}` } });
+    r.fulfill({ contentType: 'application/json', headers: PH, body: JSON.stringify({ paths: { '/15151819/v1/uddi:old': get('20250923'), '/15151819/v1/uddi:new': get('20271102'), '/15151819/v1/uddi:mid': get('20261113') } }) });
+  });
+  await context.route(/api\.odcloud\.kr\/api\//, r => {
+    const u = new URL(r.request().url()), q = k => u.searchParams.get(k), n = Math.min(+q('perPage') || 10, opt.powerCap || 1000), p = +q('page') || 1;
+    log.push(`power-rail ${u.pathname.replace('/api/15151819/v1/uddi:', '')} page=${p} rows=${q('perPage')}`);
+    if (log.powerDown) return r.abort();
+    if (!okKey(q('serviceKey')) || noPower('rail')) return r.fulfill({ status: 401, contentType: 'application/json', headers: PH, body: JSON.stringify(noPower('rail') ? { code: -401, msg: '유효하지 않은 인증키 입니다.' } : { code: -4, msg: '등록되지 않은 인증키 입니다.' }) });
+    const data = pageOf(F.CHARGE_RAIL, p, n);
+    r.fulfill({ contentType: 'application/json', headers: PH, body: JSON.stringify({ page: p, perPage: n, totalCount: F.CHARGE_RAIL.length, currentCount: data.length, matchCount: F.CHARGE_RAIL.length, data }) });
   });
   await context.route(/api\.citybik\.es\/v2\/networks\/([\w-]+)/, r => {
     const id = r.request().url().match(/networks\/([\w-]+)/)[1];

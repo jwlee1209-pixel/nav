@@ -38,6 +38,8 @@ const IC = {
   subway: '<rect x="6" y="3" width="12" height="14" rx="3.5"/><path d="M6 10.5h12M9.2 21l1.6-4M14.8 21l-1.6-4"/><circle cx="9.5" cy="13.7" r=".9"/><circle cx="14.5" cy="13.7" r=".9"/>',
   next: '<path d="M6 5.5 13 12l-7 6.5M13 5.5l7 6.5-7 6.5"/>',
   bars: '<path d="M4 6.5h13M4 12h8M4 17.5h16"/>',
+  batt: '<rect x="2.5" y="7" width="16.5" height="10" rx="2.6"/><path d="M22 10.7v2.6"/><path d="m11.6 9-2.4 3.4h3.2L10 15.6"/>',
+  store: '<path d="M4.5 10v9.5h15V10"/><path d="M3 9.2 5 4.5h14l2 4.7a2.6 2.6 0 0 1-4.5 1 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0 2.6 2.6 0 0 1-4.5-1z"/><path d="M9.5 19.5v-5h5v5"/>',
   layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m4 12.6 8 4.2 8-4.2M4 16.4l8 4.2 8-4.2"/>',
 };
 const ic = (n, size = 22, fill = false) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -249,7 +251,7 @@ function renderSheet(keep = false) {
   if (scr === 'home') put(homeSheet());
   else if (scr === 'search') put(searchSheet());
   else if (scr === 'place') put(placeSheet());
-  else if (scr === 'preview') put(previewSheet());
+  else if (scr === 'preview') put([powerNote(), ...previewSheet()]);
   else if (scr === 'trip') put(tripSheet());
   else if (scr === 'subway') put(subwaySheet());
   body.scrollTop = keep === true ? top : 0;
@@ -277,6 +279,8 @@ function renderChips() {
       onclick: async () => { if (S.rec && await ask('주행 기록을 끝내고 남길까요?', { ok: '끝내기' })) stopFree('user'); } },
       h('span', { class: 'rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'num', id: 'recChipTxt', text: recText() })));
   }
+  const low = powerChip();                 // 배터리 20% 아래(v6.4)
+  if (low) kids.push(low);
   for (const sg of suggestions(here)) {
     kids.push(h('button', { class: 'chip chip--suggest', type: 'button', title: sg.why, onclick: () => startTrip(sg) }, h('span', { svg: ic('spark', 16, true) }), sg.name));
   }
@@ -294,7 +298,7 @@ function renderChips() {
 function homeSheet() {
   const tabs = h('div', { class: 'seg', role: 'tablist' },
     ...[['recent', '최근 목적지'], ['fav', '즐겨찾기'], ['trips', '주행 기록']].map(([k, label]) => h('button', { type: 'button', role: 'tab', id: 'tab-' + k, 'aria-pressed': S.homeTab === k ? 'true' : 'false', text: label, onclick: () => { if (document.activeElement) document.activeElement.blur(); S.homeTab = k; renderSheet(); } })));
-  if (S.homeTab === 'trips') return [gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...tripsTab()];
+  if (S.homeTab === 'trips') return [resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...tripsTab()];
   const list = h('ul', { class: 'list' });
   const items = S.homeTab === 'recent' ? store.recents : store.favs;
   if (!items.length) {
@@ -305,9 +309,10 @@ function homeSheet() {
   const manage = h('div', { class: 'sec-head', style: 'margin-top:8px;flex-wrap:wrap' },
     h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' },
       h('button', { class: 'btn btn--sm', type: 'button', id: 'btnSaveHere', onclick: () => saveHere() }, h('span', { svg: ic('pin', 16) }), '현재 위치 저장'),
-      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPlaces }, h('span', { svg: ic('star', 16) }), '내 장소 관리')),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPlaces }, h('span', { svg: ic('star', 16) }), '내 장소 관리'),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPower', onclick: openPower }, h('span', { svg: ic('batt', 16) }), '충전할 곳')),
     gpsNote());
-  return [gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...(S.homeTab === 'fav' ? froutesSection() : []), list, manage];
+  return [resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...(S.homeTab === 'fav' ? froutesSection() : []), list, manage];
 }
 
 // 위치를 못 쓰는 이유와 해결 방법(한곳에서 관리)
@@ -373,7 +378,8 @@ function searchSheet() {
   const q = $('#q').value;
   const out = [];
   if (S.searching) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '검색하는 중…'));
-  const loc = localMatches(q);
+  const loc = localMatches(q), pw = powerHint(q);
+  if (pw) out.push(pw);
   const done = S.results && !S.searching && q.trim() === S.lastQuery;
   if (done && q.trim() && loc.length) {     // 검색을 눌러도 내 장소(이름·메모)가 맞으면 맨 위에
     out.push(h('div', { class: 'sec-head' }, h('h2', { text: `내 장소 ${loc.length}곳` })));
@@ -468,8 +474,8 @@ function placeSheet() {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { S.trip.stops.push(p); S.trip.follow = null; S.pick = null; S.results = null; go('preview'); computeRoutes(); } }, h('span', { svg: ic('plus', 20) }), '경유지로 추가'));
   } else {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { if (S.trip && pk === 'dest') { S.trip.dest = p; S.trip.follow = null; S.pick = null; S.results = null; go('preview'); computeRoutes(); } else startTrip(p); } }, h('span', { svg: ic('nav', 20, true) }), '여기로 길 안내'));
-    // 지하철역: 걸어서 가는 길을 바로(3km 안일 때). 핀 기준이면 핀에서 출발
-    if (stn != null && !S.trip && sd != null && sd <= SUB_NEAR_M) acts.append(h('button', { class: 'btn', type: 'button', id: 'btnWalkSt', onclick: () => startTrip(p, { mode: 'walk', origin: sf && sf.origin }) }, h('span', { svg: ic('walk', 20) }), '걸어서'));
+    // 지하철역·충전할 곳(v6.4, near): 걸어서 가는 길을 바로(3km 안일 때). 핀 기준이면 핀에서 출발
+    if ((stn != null || p.near) && !S.trip && sd != null && sd <= SUB_NEAR_M) acts.append(h('button', { class: 'btn', type: 'button', id: 'btnWalkSt', onclick: () => startTrip(p, { mode: 'walk', origin: sf && sf.origin }) }, h('span', { svg: ic('walk', 20) }), '걸어서'));
     if (S.trip && S.trip.stops.length < 3 && pk !== 'dest') acts.append(h('button', { class: 'btn', type: 'button', onclick: () => { S.trip.stops.push(p); S.trip.follow = null; S.results = null; go('preview'); computeRoutes(); } }, '경유지로'));
   }
   const fav = isFav(p);
@@ -515,7 +521,7 @@ function refreshPts() {
 function startTrip(dest, opt = {}) {
   if (S.nav) return;
   const mode = ['car', 'walk', 'bike', 'transit', 'taxi'].includes(opt.mode) ? opt.mode : ['walk', 'bike', 'transit', 'taxi'].includes(store.settings.mode) ? store.settings.mode : 'car';
-  S.trip = { origin: opt.origin || null, stops: [], dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: modePref(mode), routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
+  S.trip = { origin: opt.origin || null, stops: (opt.stops || []).map(cleanPlace).filter(Boolean), dest: cleanPlace(dest) && { ...cleanPlace(dest), label: dest.label }, mode, pref: modePref(mode), routes: [], sel: 0, loading: false, err: '', warn: '', pass: [] };
   S.pick = null; S.results = null;
   go('preview');
   computeRoutes();

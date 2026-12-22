@@ -391,4 +391,30 @@ function cornerTrip(locs, kmh, alt = false) {
 }
 const cornerResponse = (req, kmh) => ({ trip: cornerTrip(req.locations, kmh), alternates: req.alternates ? [{ trip: cornerTrip(req.locations, kmh * 0.95, true) }] : [] });
 
-module.exports = { DOCKS, cornerTrip, cornerResponse, P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths };
+// 휴대폰 충전하는 곳(v6.4): 역 이름만 앱에 든 지하철 자료의 것이고 충전기·가게는 모두 지어낸 것이다
+// 전국전동휠체어급속충전기표준데이터(15034533)의 줄: 휴대전화 되는 곳 셋, 안 되는 곳 하나, 자리가 비어 있는 곳 하나
+const pubRow = (fcltyNm, lon, lat, instlLcDesc, h, moblphonChrstnYn = 'Y') => ({ fcltyNm, ctprvnNm: '서울특별시', signguNm: '가상구', rdnmadr: '서울특별시 가상구 가온로 1', lnmadr: '', latitude: String(lat), longitude: String(lon), instlLcDesc,
+  weekdayOperOpenHhmm: h[0], weekdayOperColseHhmm: h[1], satOperOperOpenHhmm: h[2], satOperCloseHhmm: h[3], holidayOperOpenHhmm: h[4], holidayCloseOpenHhmm: h[5], smtmUseCo: '2', airInjectorYn: 'N', moblphonChrstnYn, institutionNm: '가온동', institutionPhoneNumber: '02-000-0000', referenceDate: '2026-11-03' });
+const CHARGE_PUB = [
+  pubRow('가온동 주민센터', 126.9800, 37.5680, '1층 민원실', ['09:00', '18:00', '00:00', '00:00', '00:00', '00:00']),
+  pubRow('나래복지관', 126.9740, 37.5690, '정문 옆', ['00:00', '23:59', '00:00', '23:59', '00:00', '23:59']),
+  pubRow('다솜도서관', 126.9985, 37.5722, '2층 휴게실', ['00:00', '00:00', '00:00', '00:00', '00:00', '00:00']),
+  pubRow('라온회관', 126.9785, 37.5668, '로비', ['09:00', '18:00', '09:00', '18:00', '09:00', '18:00'], 'N'),
+  pubRow('마루센터', 0, 0, '로비', ['09:00', '18:00', '09:00', '18:00', '09:00', '18:00']),
+];
+// 국토교통부_철도역 충전설비(15151819)의 줄
+const railRow = (o, l, n, k, f, s, c, w) => ({ 철도운영기관명: o, 선명: l, 역명: n, 충전설비명: k, 지상지하구분: '지하', 역층: f, 커넥트구분: null, 상세위치: s, 충전설비수: c, 이용요금: w });
+const CHARGE_RAIL = [
+  railRow('서울교통공사', '1호선', '시청', '휴대폰', '1', '대합실 안내소 앞', 4, '무료'),
+  railRow('서울교통공사', '2호선', '시청역', '휴대폰 충전기', '1', '(B1) 9번 출구 쪽', 2, null),
+  railRow('서울교통공사', '1호선', '종로5가', '휴대폰', '1', '표 사는 곳 옆', 1, '1600'),
+  railRow('서울교통공사', '1호선', '종각', '전동휠체어', '1', '승강기 옆', 1, '무료'),
+  railRow('부산교통공사', '1호선', '시청', '휴대폰', '1', '고객센터 맞은편', 1, '1600'),
+  railRow('한국철도공사', '가온선', '없는역이름', '휴대폰', '1', '맞이방', 1, ''),
+];
+const STORES = [
+  { name: 'CU 가온점', lon: 126.9792, lat: 37.5660 }, { name: 'GS25 나래점', lon: 126.9766, lat: 37.5682 }, { name: '다솜슈퍼', lon: 126.9783, lat: 37.5667 },
+  { name: '세븐일레븐 라온점', lon: 126.9988, lat: 37.5715 }, { name: '이마트24 마루점', lon: 127.0002, lat: 37.5704 },
+];
+
+module.exports = { DOCKS, cornerTrip, cornerResponse, P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths, CHARGE_PUB, CHARGE_RAIL, STORES };

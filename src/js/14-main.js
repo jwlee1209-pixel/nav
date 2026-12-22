@@ -123,6 +123,7 @@ function boot() {
   bindUI();
   Traffic.init();
   initAutoBackup();
+  initBattery(); initDim(); initResume();      // 배터리 방전 대비(v6.4)
   MV.whenLoaded(refreshPts);
   go('home');
   initA2hs();
@@ -149,7 +150,7 @@ function boot() {
     recovered(recoverLive());
     if (S.screen === 'home' && S.homeTab === 'trips') renderSheet();
   });
-  setTimeout(() => { if (!S.nav && !S.rec) recovered(recoverLive()); }, 46000);
+  setTimeout(() => { if (!S.nav && !S.rec) { recovered(recoverLive()); if (S.screen === 'home' && !$('#resumeCard') && resumeLoad()) renderSheet(true); } }, 46000);
   // 예전 버전이 영문으로 저장한 장소 이름·주소를 한글로(한 번만, 지도를 띄운 뒤 천천히)
   setTimeout(() => {
     if (navigator.onLine === false) return;
@@ -162,6 +163,7 @@ function boot() {
   }, 4000);
   window.__navi = { S, store, MV, Traffic, RT, ttRemain, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV,
     legSkip, nextLeg, pickDock, bikeLegsOf, _docks,
+    BAT, DIM, CHG, batWatch, setDim, dimPeek, openPower, resumeLoad, loadCharge, aheadSay,
     TF, findTrips, monthSums, openTripLines, pickLines, exportFile, backupDue,
     ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }
