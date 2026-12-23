@@ -141,7 +141,8 @@ const wide = p => p.evaluate(() => { const o = document.querySelector('.ov__body
   x = await open(browser); ({ p } = x);
   await p.evaluate(d => window.__navi.startTrip(d, { mode: 'car' }), { ...DEST, lat: 37.4867, lon: 126.9929 });
   await p.waitForFunction(() => { const y = window.__navi.S.trip; return y && !y.loading; }, null, { timeout: 30000 });
-  await p.click('button:has-text("경유지 추가")'); await p.waitForTimeout(80);
+  // 검색 칸은 누른 뒤 50ms 지나 깜박인다 → 깜박이기를 기다렸다가 친다(기다리지 않으면 첫 글자가 빠져 ‘공 식당’이 된다)
+  await p.click('button:has-text("경유지 추가")'); await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'q');
   await p.keyboard.type('공공 식당'); await p.waitForTimeout(100); await p.click('#cantHint');
   const near1 = (await rows(p))[0].id; await p.click('.cant__segs button:has-text("도착지 근처")'); const near2 = (await rows(p))[0];
   await pick(p, near2.id); await p.waitForTimeout(80);

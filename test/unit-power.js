@@ -1,14 +1,15 @@
-// 배터리 방전 대비(v6.4) 단위 시험: node test/unit-power.js
+// 배터리 방전 대비(v6.4)와 역의 휴대폰 충전기(v6.6) 단위 시험: node test/unit-power.js
 //  · 줄어드는 빠르기 어림과 배우기, 언제 무엇을 알릴까, 하는 말
 //  · 공공데이터포털 두 자료 읽기(오류·쪽 나누기·휴대전화 되는 곳만), 역 자리 찾기(같은 이름의 역), 여는 시간
 //  · 받아 두기(한 달·하나만 받음·인터넷 없음), 가까운 곳, 편의점, 대여 앱 주소, 앞으로 갈 길, 이어서 안내
+//  · 앱에 든 역 목록(꼴·자리·겹침), 키 없이, 역마다 한 줄로 모으기, 시설 이름에서 역 찾기, 대중교통으로 가는 길의 역
 const assert = require('assert');
 const load = require('./load');
 const F = require('./fixtures');
 let fails = 0;
 const J = x => JSON.parse(JSON.stringify(x));
 const t = async (name, fn) => { try { await fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', e.message); } };
-const NAMES = ['00-util', '01-geo', '02-store', '04-search', '04b-vworld', '05-route', '05c-transit', '05f-bike', '05g-power', '06-phrase', '07g-subwaydata', '07h-subway', '07i-subtime', '13g-power'];
+const NAMES = ['00-util', '01-geo', '02-store', '04-search', '04b-vworld', '05-route', '05c-transit', '05f-bike', '05g-power', '06-phrase', '07g-subwaydata', '07h-subway', '07i-subtime', '07k-chgdata', '12e-power', '13g-power'];
 const thrown = fn => { try { fn(); } catch (e) { return e; } throw new Error('오류가 나야 한다'); };
 const err = async p => { try { await p; } catch (e) { return e; } throw new Error('오류가 나야 한다'); };
 const HOME = { lat: 37.5665, lon: 126.978 };
@@ -22,7 +23,7 @@ function make(answer, { key = 'k/1+=', disk = {}, ls = {}, me = null } = {}) {
   const fetch = async url => { calls.push(String(url)); const a = await answer(String(url)); if (a instanceof Error) throw a; const s = typeof a === 'string' ? { status: 200, text: a } : a; return { ok: s.status < 400, status: s.status, text: async () => s.text }; };
   const caches = { open: async name => ({ put: async (u, r) => { disk[name + ' ' + u] = r.body; }, match: async u => (disk[name + ' ' + u] ? { json: async () => JSON.parse(disk[name + ' ' + u]) } : undefined) }) };
   const localStorage = { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: k => { delete ls[k]; } };
-  const Y = load(NAMES, { fetch, caches, localStorage, location: { href: 'https://navi.test/' }, Response: class { constructor(b) { this.body = b; } }, AbortController, S: { me } });
+  const Y = load(NAMES, { dayLabel: () => '오늘', fetch, caches, localStorage, location: { href: 'https://navi.test/' }, Response: class { constructor(b) { this.body = b; } }, AbortController, S: { me } });
   if (key) Y.store.settings.bikeKey = key;
   return { Y, calls, disk, ls };
 }
@@ -74,12 +75,26 @@ const serve = (o = {}) => u => (/infuser/.test(u) ? o.docs || DOCS : /odcloud/.t
   await t('표준데이터: 휴대전화가 되는 곳만, 자리가 0 인 곳은 버림, 시간·전화', () => {
     const L = J(X.parseChgPub(X.openRows(pubPage(F.CHARGE_PUB, 'https://x/?pageNo=1&numOfRows=10')).rows));
     assert.deepStrictEqual(L.map(x => x.name), ['가온동 주민센터', '나래복지관', '다솜도서관']);
-    assert.deepStrictEqual(L[0], { k: 'pub', name: '가온동 주민센터', lat: 37.568, lon: 126.98, where: '1층 민원실', n: 2, fee: '', h: [[540, 1080], [0, 0], [0, 0]], tel: '02-000-0000', addr: '서울특별시 가상구 가온로 1' });
+    assert.deepStrictEqual(L[0], { k: 'pub', name: '가온동 주민센터', lat: 37.568, lon: 126.98, where: '1층 민원실', n: 2, fee: '', h: [[540, 1080], [0, 0], [0, 0]], tel: '02-000-0000', addr: '서울특별시 가상구 가온로 1', at: '2026-11-03' });
   });
   await t('이름이 한글로 와도(내려받은 파일 꼴) 읽고, 두 번 적힌 곳은 하나로', () => {
     const r = { 시설명: '가온동 주민센터', 위도: '37.568', 경도: '126.98', 설치장소설명: '1층', 평일운영시작시각: '09:00', 평일운영종료시각: '18:00', 휴대전화충전가능여부: 'Y', 소재지지번주소: '가상구 가온동 1' };
     const L = J(X.parseChgPub([r, r, { ...r, 휴대전화충전가능여부: 'N', 위도: '37.6' }]));
     assert.strictEqual(L.length, 1); assert.deepStrictEqual([L[0].h, L[0].addr], [[[540, 1080], null, null], '가상구 가온동 1']);
+  });
+  // 지어낸 시설의 줄: 자리, 기준일, 휴대전화, 시간
+  const row = (name, where, at, yn, h = '05:00~23:59', o = {}) => ({ fcltyNm: name, latitude: '37.6', longitude: '127.1', instlLcDesc: where, moblphonChrstnYn: yn, referenceDate: at, ...Object.fromEntries(['weekdayOper', 'satOper', 'holidayOper'].flatMap((k, i) => { const [a, b] = (Array.isArray(h) ? h[i] : h).split('~'); return [[k + 'OpenHhmm', a], [k + 'CloseHhmm', b]]; })), ...o });
+  await t('같은 줄이 날짜만 다르게 여러 번 있으면 새 것만, 자리가 다르면 저마다', () => {
+    const L = J(X.parseChgPub([row('가온회관', '1층', '2026-09-18', 'Y', '09:00~18:00'), row('가온회관', '1층', '2026-11-01', 'Y', '10:00~17:00'), row('가온 회관', '2층 휴게실', '2026-11-01', 'Y'), row('가온회관', '1층', '2026-06-01', 'Y')]));
+    assert.deepStrictEqual(L.map(x => [x.where, x.at, x.h[0][0]]), [['1층', '2026-11-01', 600], ['2층 휴게실', '2026-11-01', 300]]);
+  });
+  await t('새 자료에서 휴대전화가 안 된다고 바뀌었으면 1년 넘게 앞선 줄은 버리고, 며칠 앞선 다른 충전기는 남긴다', () => {
+    assert.deepStrictEqual(J(X.parseChgPub([row('나래관', '로비', '2021-10-27', 'Y'), row('나래관', '1층 안내소 옆', '2026-11-12', 'N')])), []);
+    assert.deepStrictEqual(J(X.parseChgPub([row('나래관', '로비', '2026-09-09', 'Y'), row('나래관', '1층 안내소 옆', '2026-09-18', 'N')]).map(x => x.where)), ['로비']);
+  });
+  await t('자정 앞뒤를 두 줄로 나눠 적은 시간은 하나로(05:00~00:30)', () => {
+    const L = J(X.parseChgPub([row('다솜관', '2층', '2026-11-13', 'Y', '00:00~00:30'), row('다솜관', '2층', '2026-11-13', 'Y', '05:00~23:59')]));
+    assert.deepStrictEqual([L.length, L[0].h], [1, [[300, 30], [300, 30], [300, 30]]]);
   });
   await t('오류: 등록되지 않은 키(30)·활용신청 안 함(20)·odcloud(-4, -401)·XML·모르는 글, 자료 없음(03)은 빈 목록', () => {
     assert.strictEqual(thrown(() => X.openRows(KEY30)).code, '30');
@@ -137,6 +152,27 @@ const serve = (o = {}) => u => (/infuser/.test(u) ? o.docs || DOCS : /odcloud/.t
   });
   await t('이용요금 읽기', () => assert.deepStrictEqual(['무료', '0', '0원', '1600', '1,600원', '', '시간당 500원'].map(X.feeKo), ['무료', '무료', '무료', '1,600원', '1,600원', '', '시간당 500원']));
 
+  console.log('시설 이름에서 역 찾기');
+  const nameOf = (n, lat, lon) => { const s = X.chgStation(n, lat, lon); return s && [s.i < 0 ? s.name + '(기차역)' : D.st[s.i][0] + '·' + D.lines[D.st[s.i][3][0]][3], s.rest, s.line].filter(Boolean).join(' '); };
+  await t('여러 꼴의 이름: 노선·운영기관이 앞뒤에 붙은 것, 괄호 안의 역, 띄어 쓴 것, 잘못 적힌 것, 바뀐 이름', () => {
+    const bad = [['잠원역 3호선', 37.5128, 127.0112, '잠원·수도권 3호선'], ['구의역(2호선)', 37.5372, 127.0862, '구의·수도권 2호선'], ['가양역(2)', 37.5616, 126.8544, '가양·수도권'], ['지하철 1호선 서면역', 35.1638, 129.0612, '서면·부산 1호선'], ['지하철역사 (서대전네거리역)', 36.3224, 127.4125, '서대전네거리·대전'],
+      ['인천지하철2호선시민공원역', 37.4584, 126.682, '시민공원·수도권 2호선'], ['(에버라인)기흥역', 37.2757, 127.1169, '기흥·수도권'], ['동해선거제해맞이역', 35.1812, 129.069, '거제해맞이·부산'], ['부산김해경전철 덕두역', 35.182, 128.9542, '덕두·부산'], ['대구도시철도공사 정평역', 35.834, 128.7292, '정평·대구'],
+      ['사우(김포시청)역', 37.6203, 126.7198, '사우·수도권'], ['동대문문화역사공원', 37.5656, 127.0091, '동대문역사문화공원·수도권'], ['금남로 5가역 대합실', 35.1533, 126.91, '금남로5가·광주 대합실'], ['오산역 환승센터', 37.1459, 127.0668, '오산·수도권 환승센터'], ['센텀시티역 부산2호선', 35.1693, 129.1324, '센텀시티·부산 2호선'],
+      ['벡스코역 동해선', 35.1716, 129.1361, '벡스코·부산 동해선'], ['한국철도공사(광주송정역)', 35.1372, 126.7906, '광주송정·광주'], ['연산역(환승역)', 35.1861, 129.0815, '연산·부산'], ['광명KTX역', 37.4164, 126.8849, '광명·수도권'], ['서해구청역', 37.5438, 126.6768, '서구청·수도권'], ['이수역 7호선', 37.4871, 126.9824, '총신대입구·수도권 7호선'],
+      ['삼각지역', 37.5348, 126.9737, '삼각지·수도권'], ['역촌역', 37.606, 126.923, '역촌·수도권'], ['곡성역', 35.2836, 127.3037, '곡성(기차역)'], ['KTX오송역', 36.6205, 127.3271, '오송(기차역)'], ['서대전역', 36.3225, 127.404, '서대전(기차역)']].filter(([n, a, b, w]) => nameOf(n, a, b) !== w).map(([n, a, b, w]) => `${n} → ${nameOf(n, a, b)} (${w})`);
+    assert.deepStrictEqual(bad, []);
+  });
+  await t('같은 이름이 여러 도시·노선에 있으면 가까운 것, 자리가 몇 km 틀려도 이름으로', () => {
+    assert.deepStrictEqual([nameOf('양평역', 37.4927, 127.4914), nameOf('양평역', 37.5255, 126.886)], ['양평·수도권', '양평·수도권']); assert.notStrictEqual(X.chgStation('양평역', 37.4927, 127.4914).i, X.chgStation('양평역', 37.5255, 126.886).i);
+    assert.strictEqual(nameOf('다대포항역', 35.1035, 128.9942), '다대포항·부산');
+  });
+  await t('역이 아닌 시설은 아니라고: 역사박물관·지역아동센터·주민센터·지하철역', () => { for (const n of ['서울역사박물관', '가온지역아동센터', '권역재활병원', '역삼1동주민센터', '지하철역', '가온광역', '제2주차구역']) if (n !== '가온광역') assert.strictEqual(X.chgStation(n, 37.57, 126.98), null, n); });
+  await t('자리 글: 되풀이되는 역 이름을 빼고, 줄임말을 풀고, 환승역이면 노선을 앞에', () => {
+    const f = (n, w, a, b) => X.chgSpot(w, X.chgStation(n, a, b), n);
+    assert.strictEqual(f('종각역', '종각역(1번출구 앞)', 37.57, 126.983), '1번출구 앞'); assert.strictEqual(f('지하철역사 (오룡역)', '지하철역사 (오룡역)', 36.3289, 127.4053), '');
+    assert.strictEqual(f('노원역(7호선)', '지하1층 E/V 옆', 37.6563, 127.063), '7호선 지하1층 엘리베이터 옆'); assert.strictEqual(f('잠원역 3호선', 'EV 1호기 옆-개찰구 외', 37.5128, 127.0112), '엘리베이터 1호기 옆(개찰구 밖)'); assert.strictEqual(f('오산역 환승센터', '로비', 37.1459, 127.0668), '환승센터 로비');
+  });
+
   console.log('여는 시간');
   const P = (...h) => ({ k: 'pub', h: h.map(x => (x ? x.split('~').map(v => +v.slice(0, 2) * 60 + +v.slice(3)) : null)) }), when = s => new Date(s + '+09:00');
   const DAYS = P('09:00~18:00', '00:00~00:00', '00:00~00:00');
@@ -150,6 +186,7 @@ const serve = (o = {}) => u => (/infuser/.test(u) ? o.docs || DOCS : /odcloud/.t
     const N = P('18:00~02:00', '18:00~02:00', '18:00~02:00'); assert.deepStrictEqual(['2026-12-22T23:00', '2026-12-22T01:00', '2026-12-22T12:00'].map(s => X.chgOpen(N, when(s)).open), [true, true, false]);
     assert.strictEqual(X.chgOpen(P('00:00~00:00', '00:00~00:00', '00:00~00:00'), when('2026-12-22T10:00')).open, null); assert.strictEqual(X.chgOpen({ k: 'pub', h: null }).open, null);
     assert.strictEqual(X.chgOpen({ k: 'rail', h: null }).text, '역이 열려 있는 동안');
+    const S = { k: 'rail', h: P('05:00~23:59', '00:00~23:59', '').h }; assert.deepStrictEqual(J(['2026-12-22T03:00', '2026-12-26T03:00', '2026-12-27T03:00'].map(s => X.chgOpen(S, when(s)))), [{ open: false, text: '지금 닫힘 · 05:00~23:59' }, { open: null, text: '역이 열려 있는 동안' }, { open: null, text: '평일 05:00~23:59' }]);
   });
 
   console.log('받아 두기');
@@ -197,6 +234,81 @@ const serve = (o = {}) => u => (/infuser/.test(u) ? o.docs || DOCS : /odcloud/.t
     assert.deepStrictEqual(J(Y.nearCharge(HOME, { now: when('2026-12-22T11:00') }).map(x => x.name).slice(0, 2)), ['가온동 주민센터', '시청역']);
     assert.deepStrictEqual(J(Y.nearCharge(HOME, { within: 300, kind: 'rail' }).map(x => x.name)), ['시청역']);
   });
+  console.log('앱에 든 역 목록');
+  const B = X.chgBuilt(), BL = X.chgList(), area = x => (x.i < 0 ? '기차역' : D.lines[D.st[x.i][3][0]][3]);
+  await t('줄마다 꼴이 맞다: 노선도에 있는 역(없으면 이름이 역·괄호로 끝남), 자리 글, 시간, 요금, 겹친 줄 없음', () => {
+    const bad = [], seen = new Set();
+    for (const [k, L] of Object.entries(B)) for (const x of L) {
+      const id = [k, x.name, x.lat, x.lon, x.where].join('|'); if (seen.has(id)) bad.push('겹침 ' + id); seen.add(id);
+      if (!/[역)]$/.test(x.name) && X.chgNode(x.name, x.lat, x.lon, 30) < 0) bad.push('노선도에 없음 ' + id);
+      if (/[역)]$/.test(x.name) && !/\(/.test(x.name) && X.chgNode(x.name, x.lat, x.lon, 3000) >= 0) bad.push('노선도에 있음 ' + id);
+      if (!x.where || x.where.length > 45 || /  |^\s|\s$|E\/|EV|Y$|\d번출/.test(x.where)) bad.push('자리 글 ' + id);
+      if (!(x.lat > 33 && x.lat < 38.7 && x.lon > 126 && x.lon < 130)) bad.push('자리 ' + id);
+      if (x.h && !(x.h.length === 3 && x.h[0] && x.h.every(r => !r || (r.length === 2 && r.every(v => v >= 0 && v <= 1440) && r[0] !== r[1])))) bad.push('시간 ' + id + JSON.stringify(x.h));
+      if (k === 'paid' ? !(x.n > 0 && /^1,[06]00원$/.test(x.fee)) : x.fee || x.n) bad.push('요금 ' + id);
+    }
+    assert.deepStrictEqual(bad, []); assert.match(X.CHG_DATA.at, /^20\d\d-\d\d-\d\d$/);
+  });
+  await t('역마다 하나: 409곳, 이름과 지역이 같은 것이 둘 나오지 않고 600m 안에 같은 이름이 없다', () => {
+    assert.strictEqual(BL.length, 409); assert.strictEqual(X.chgBuiltN(), 409); assert(BL.every(x => x.k === 'rail'));
+    assert.strictEqual(new Set(BL.map(x => x.name + area(x))).size, BL.length);
+    const n = {}; BL.forEach(x => { n[area(x)] = (n[area(x)] || 0) + 1; }); assert.deepStrictEqual(n, { 부산: 113, 수도권: 172, 대구: 80, 기차역: 17, 대전: 22, 광주: 5 });
+  });
+  const st = (n, a) => BL.find(x => x.name === n && (!a || area(x) === a)), pick = x => [x.where, x.n, x.fee, x.h && x.h[0].join('~'), x.free];
+  await t('환승역의 두 충전기, 무료와 유료를 한 줄로. 유료만 있는 역은 대수와 요금', () => {
+    assert.deepStrictEqual(pick(st('동대문역사문화공원역')), ['2호선(2번 출구 하부 비상출입문 옆) / 4호선 지하 1층 역무실 앞 엘리베이터 뒤편', 0, '', '300~1439', true]);
+    assert.deepStrictEqual(pick(st('서면역')), ['1호선 15번 출구 인근 / 지하 1층 13번 출입구 쪽·역무실 앞 등(1,600원)', 0, '', null, true]);
+    assert.deepStrictEqual(pick(st('시청역', '부산')), ['지하 1층 3번 출입구 방향', 1, '1,600원', null, false]); assert.deepStrictEqual(pick(st('서대전네거리역')).slice(1, 3), [2, '1,000원']);
+    assert.match(st('반월당역').where, / 외 2곳$/); assert(st('부산역(기차)') && st('부산역', '부산') && st('강릉역').i < 0);
+  });
+  await t('키 없이 가까운 역: 가까운 순, 새벽에는 닫힌 역이라고', () => {
+    const L = J(X.nearCharge({ lat: 37.5702, lon: 126.9831 }, { now: when('2026-12-24T15:00') })); assert.deepStrictEqual(L.slice(0, 3).map(x => [x.name, x.o.text]), [['종각역', '23:59까지'], ['광화문역', '23:59까지'], ['안국역', '23:59까지']]);
+    const N = X.nearCharge({ lat: 37.5702, lon: 126.9831 }, { now: when('2026-12-24T03:00') }); assert(N.length && N.every(x => x.o.open === false)); assert.match(N[0].o.text, /^지금 닫힘 · 05:00~23:59$/);
+    assert.deepStrictEqual(J(X.nearCharge({ lat: 35.8, lon: 127.6 })), []);
+  });
+  await t('출처: 앱에 든 목록이면 읽은 달을, 하나만 받았으면 받은 것과 앱에 든 것을 나눠서', async () => {
+    assert.match(X.chgCredit(), /^역의 충전기: 공공데이터포털 ‘전국전동휠체어급속충전기표준데이터’·국가철도공단 ‘휴대폰충전설비’\(앱에 든 목록, 2026년 12월에 읽음\)\.$/);
+    const { Y } = make(serve({ rail: () => ({ status: 401, text: '{"code":-401,"msg":"x"}' }) })); await Y.loadCharge(); assert.match(Y.chgCredit(), /^충전하는 곳: 공공데이터포털 ‘전국전동휠체어급속충전기표준데이터’\(오늘 받음\)\. 역의 충전기: 공공데이터포털 국가철도공단 ‘휴대폰충전설비’\(앱에/);
+  });
+
+  console.log('받은 자료를 역마다 한 줄로');
+  const live = async (pub, rail) => { const { Y } = make(serve({ pub: v => pubPage(pub, v), rail: rail ? v => railPage(rail, v) : () => ({ status: 401, text: '{"code":-401,"msg":"x"}' }) })); await Y.loadCharge(); return Y; };
+  const pt = (n, lat, lon, where, h, o = {}) => row(n, where, new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10), 'Y', h, { latitude: String(lat), longitude: String(lon), ...o });
+  await t('지자체 자료의 역은 역으로: 노선도의 자리, 줄 셋을 하나로, 주말 00:00~00:00 은 닫는 날이 아니라 적지 않은 것', async () => {
+    const Y = await live([pt('선릉역', 37.5099, 127.066, '선릉역 지하1번출구와 화장실 사이', ['05:30~23:59', '00:00~00:00', '00:00~00:00']), pt('노원역(7호선)', 37.6563, 127.063, '지하1층', '05:00~23:00'), pt('노원역(4호선)', 37.6562, 127.063, '1층', '05:00~23:00'), pt('가온동 주민센터', 37.51, 127.05, '1층', '09:00~18:00')], F.CHARGE_RAIL);
+    const L = J(Y.chgList()), s = L.find(x => x.name === '선릉역'), w = L.filter(x => x.name === '노원역');
+    assert(X.hav([s.lon, s.lat], [127.0486, 37.5044]) < 30 && s.k === 'rail' && s.where === '지하1번출구와 화장실 사이'); assert.strictEqual(X.chgOpen(s, when('2026-12-26T10:00')).text, '평일 05:30~23:59');
+    assert.deepStrictEqual(w.map(x => [x.where, x.h[0]]), [['7호선 지하1층 / 4호선 1층', [300, 1380]]]); assert.deepStrictEqual(L.filter(x => x.k === 'pub').map(x => x.name), ['가온동 주민센터']);
+  });
+  await t('같은 역이 두 자료에 있으면 하나로(부산 시청: 휴대폰 칸 + 유료), 3년 넘은 줄은 쓰지 않는다', async () => {
+    const Y = await live([pt('시청역', 35.1798, 129.0766, '5번출구 앞', '00:00~23:59'), pt('지하철역사 (중앙로역)', 36.328, 127.425, '지하철역사 (중앙로역)', '05:00~00:00', { referenceDate: '2021-10-27' })], F.CHARGE_RAIL);
+    const L = J(Y.chgList()), s = L.filter(x => x.name === '시청역' && x.lat < 36);
+    assert.deepStrictEqual(s.map(x => [x.where, x.fee, x.h, x.free]), [['5번출구 앞 / 지하 1층 고객센터 맞은편(1,600원)', '', null, true]]); assert(!L.some(x => x.name === '중앙로역'));
+  });
+  await t('한쪽만 받았으면 받지 않은 쪽은 앱에 든 목록으로, 받은 쪽의 앱 목록은 쓰지 않는다', async () => {
+    const L = (await live([pt('가온동 주민센터', 37.57, 126.99, '1층', '09:00~18:00')], null)).chgList(); assert(!L.some(x => x.name === '종각역')); assert.strictEqual(L.find(x => x.name === '해운대역').fee, '1,600원');
+    const { Y } = make(serve({ pub: () => KEY30 })); await Y.loadCharge(); const M = Y.chgList(); assert(M.some(x => x.name === '종각역') && !M.some(x => x.name === '해운대역'));
+  });
+  await t('역 이름이 자리 칸에만 있는 줄(교통시설 — 가온역(…))도 역으로, 겹친 줄은 하나로(옛 판이 받아 둔 자료)', async () => {
+    const Y = await live([pt('교통시설', 37.6446, 127.0513, '녹천역(3, 4번출구 안쪽)', '05:00~00:20')], F.CHARGE_RAIL); assert.deepStrictEqual(J(Y.chgList().filter(x => x.name === '녹천역').map(x => [x.k, x.where, x.h[0]])), [['rail', '3, 4번출구 안쪽', [300, 20]]]);
+    const o = J(Y.CHG.pub[0]); delete o.at; const e = { ...o, name: '가온회관', where: '로비' }; Y.CHG.pub = [o, o, e, e]; assert.strictEqual(Y.chgList().filter(x => x.name === '녹천역').length, 1); assert.strictEqual(Y.chgList().filter(x => x.k === 'pub').length, 1);
+  });
+
+  console.log('대중교통으로 가는 길');
+  const leg = (kind, a, b) => ({ kind, from: a, to: b }), q = (name, lat, lon) => ({ name, lat, lon }), nav = (Y, legs, k = 0) => J(Y.powerOnWay({ tg: { view: () => ({ k }) }, it: { legs } })).map(x => x.name);
+  const BU = [leg('walk'), leg('subway', q('시청', 35.1797, 129.0767), q('서면', 35.1577, 129.0588)), leg('walk'), leg('subway', q('서면', 35.158, 129.0592), q('벡스코(시립미술관)', 35.1689, 129.1387)), leg('walk')];
+  await t('키 없이도 서울·인천·부산: 타고 내리고 갈아타는 역마다 한 번씩', () => {
+    assert.deepStrictEqual(nav(X, BU), ['시청역', '서면역', '벡스코역']); assert.deepStrictEqual(nav(X, BU, 2), ['서면역', '벡스코역']);
+    assert.deepStrictEqual(nav(X, [leg('subway', q('종각', 37.57, 126.983), q('동대문', 37.571, 127.009)), leg('walk'), leg('subway', q('동대문', 37.5712, 127.0093), q('동대문역사문화공원(DDP)', 37.5651, 127.0078))]), ['종각역', '동대문역', '동대문역사문화공원역']);
+    assert.deepStrictEqual(nav(X, [leg('subway', q('인천시청', 37.4575, 126.7019), q('이수', 37.4868, 126.982))]), ['인천시청역', '총신대입구역']);
+  });
+  await t('지하철은 그 역만(곁의 다른 역은 아님), 버스·기차는 350m 안의 역, 안내가 아니면 없음', async () => {
+    const Y = await live([pt('가온동 주민센터', 37.57, 126.99, '1층', '09:00~18:00')], F.CHARGE_RAIL), P1 = q('을지로입구', 37.566, 126.979), P2 = q('가온정류장', 37.566, 126.979), Z = q('먼곳', 37.7, 127.3);
+    assert.deepStrictEqual([nav(Y, [leg('subway', P1, Z)]), nav(Y, [leg('bus', P2, Z)])], [[], ['시청역']]); assert.deepStrictEqual(nav(X, [leg('train', q('강릉역', 37.7644, 128.8996), q('부산역', 35.1151, 129.0415))]), ['강릉역', '부산역(기차)']);
+    assert.deepStrictEqual(J([X.powerOnWay(null), X.powerOnWay({})]), [[], []]);
+  });
+
+  console.log('편의점');
   const ph = L => JSON.stringify({ features: L.map(x => ({ geometry: { coordinates: [x.lon, x.lat] }, properties: { name: x.name, osm_key: 'shop', osm_value: 'convenience', type: 'house' } })) });
   await t('편의점: 가까운 순, 25m 안의 겹친 곳은 하나로, 이름이 없으면 ‘편의점’, 같은 자리에서는 다시 묻지 않는다', async () => {
     const L = [{ name: 'GS25 나래점', lon: 126.9766, lat: 37.5682 }, { name: 'CU 가온점', lon: 126.9792, lat: 37.566 }, { name: 'CU가온', lon: 126.97921, lat: 37.56601 }, { name: '', lon: 126.978, lat: 37.5664 }, { name: '세븐일레븐 먼점', lon: 127.1, lat: 37.6 }];

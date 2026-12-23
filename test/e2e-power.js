@@ -1,5 +1,6 @@
 // 배터리 방전 대비(v6.4) 시험(가짜 네트워크·가짜 배터리, 지어낸 충전소): node test/e2e-power.js
 //  · 첫 화면: 20% 아래면 단추, ‘충전할 곳’(대여 앱·충전하는 곳·편의점), 키 없음·활용신청 안 함·서버가 안 될 때, 검색 칸의 말, 경로 화면의 한 줄
+//  · 키 없이도 앱에 든 역 목록(v6.6, 실제 역 이름): 가까운 역, 고르면 장소 카드, 대중교통으로 타고 내릴 역이 겹치지 않게, 인터넷 없이
 //  · 안내: 배터리 단추, 20·10·5%와 ‘도착 전에 꺼짐’ 알림(한 번씩, 회전 앞에서는 미룸), 5%에 앞으로 갈 길, 충전하면 그침, 약한 충전기
 //  · 절전 화면: 저절로·손으로, 지도를 그리지 않음, 누르면 지도를 잠깐, 끄면 다시 켜지지 않음, 깨어나면 제자리
 //  · 들렀다 가기(차), 대중교통은 걸어가기 + 원래 가던 곳 남기기, 이어서 안내(폰이 꺼졌다 켜짐), 설정, 아이폰, 좁은 화면·가로·작은 창
@@ -74,7 +75,18 @@ const btn = (p, name) => p.click(`#dialog button:has-text("${name}")`);
   t('지금 배터리, 충전돼지·완충이는 플레이 스토어의 그 앱으로', () => { assert.match(v.now, /지금 18%/); assert.deepStrictEqual(v.apps.map(a => a[1]), ['충전돼지', '완충이']); assert(v.apps[0][2].startsWith('intent://details?id=com.panda.charge#Intent;scheme=market;')); });
   let L = await items(p, '#powerStores');
   t('가까운 편의점 가까운 순, 이름이 편의점이 아닌 가게도 편의점으로 적혀 있으면 나온다', () => assert.deepStrictEqual(L.map(a => a[0]), ['다솜슈퍼', 'CU 가온점', 'GS25 나래점']));
-  t('키가 없으면 넣으라고 알리고, 공공데이터포털에는 묻지 않는다', () => { assert(v.nokey); assert(!log.some(l => /^power-/.test(l))); assert.match(v.src, /OpenStreetMap/); });
+  t('키가 없으면 주민센터 등은 키를 넣으라고 알리고, 공공데이터포털에는 묻지 않는다', () => { assert(v.nokey); assert(!log.some(l => /^power-/.test(l))); assert.match(v.src, /OpenStreetMap.*역의 충전기: .*앱에 든 목록, 20\d\d년 \d+월에 읽음/); });
+  L = await items(p, '#powerFree'); const how = await txt(p, '#powerHow'), nk = await txt(p, '#powerNoKey');
+  t('키 없이도 가까운 역의 충전기: 여섯 곳, 겹치지 않고, 닫힌 역은 뒤로, 무엇에 꽂는지', () => {
+    assert.strictEqual(L.length, 6); assert(L.some(a => a[0] === '종각역') && L.some(a => a[0] === '광화문역'), JSON.stringify(L)); assert.strictEqual(new Set(L.map(a => a[0])).size, 6);
+    assert(L.every(a => /역이 열려 있는 동안|\d\d:\d\d(까지|~)/.test(a[1])), JSON.stringify(L)); const shut = L.map(a => +a[3]); assert.deepStrictEqual(shut, shut.slice().sort((a, b) => a - b));
+    assert.match(how, /전동휠체어 급속충전기.*충전선/); assert.match(nk, /주민센터·도서관/);
+  });
+  await p.evaluate(() => [...document.querySelectorAll('#powerFree .power__it')].find(e => /종각역/.test(e.textContent)).click()); await p.waitForFunction(() => window.__navi.S.screen === 'place');
+  v = await p.evaluate(() => ({ name: document.querySelector('.place__name').textContent, meta: document.querySelector('.place__meta').textContent, box: document.querySelector('#sheetBody').innerText.replace(/\s+/g, ' '), walk: !!document.querySelector('#btnWalkSt') }));
+  t('역을 고르면 장소 카드: 휴대폰 충전, 어디에 있는지, 걸어서', () => { assert.strictEqual(v.name, '종각역'); assert.match(v.meta, /휴대폰 충전/); assert.match(v.box, /지하 1층 1번 출구 쪽/); assert(v.walk); });
+  await p.evaluate(() => history.back()); await p.waitForFunction(() => window.__navi.S.screen === 'home');
+  await p.click('#btnPower'); await idle(p);
   await p.click('#btnPowerKey'); const grp = await vis(p, '#powerGroup');
   t('‘키 넣기’는 설정의 배터리 칸으로', () => assert(grp));
   await p.click('#powerGet'); const nokey = await txt(p, '#powerMsg');
@@ -123,7 +135,7 @@ const btn = (p, name) => p.click(`#dialog button:has-text("${name}")`);
   x = await open(browser, { st: { bikeKey: 'WRONG' } }); ({ p } = x);
   await p.click('#btnPower'); await idle(p); L = await items(p, '#powerFree'); v = await txt(p, '#powerBad');
   const LS = await items(p, '#powerStores');
-  t('틀린 키: 충전하는 곳은 비고 까닭을, 편의점은 그대로', () => { assert.strictEqual(L.length, 0); assert.match(v, /키가 맞는지/); assert.strictEqual(LS.length, 3); });
+  t('틀린 키: 까닭을 알리고, 앱에 든 역 목록과 편의점은 그대로', () => { assert.strictEqual(L.length, 6); assert(L.some(a => a[0] === '종각역')); assert.match(v, /키가 맞는지/); assert.strictEqual(LS.length, 3); });
   await done(x, '틀린 키');
 
   console.log('경로 화면');
@@ -243,6 +255,16 @@ const btn = (p, name) => p.click(`#dialog button:has-text("${name}")`);
   t('편의점에 닿아 안내가 끝나면 첫 화면에 ‘이어서 안내’', () => assert.match(v, /^시험극장 충전하기 전에 가던 곳 · 약 \d+분 남음 이어서 안내$/));
   await p.click('#btnResume'); await p.waitForFunction(() => window.__navi.S.trip && window.__navi.S.trip.mode === 'transit' && window.__navi.S.trip.tr && window.__navi.S.trip.tr.done); t('누르면 원래의 대중교통 길로', () => {});
   await done(x, '대중교통');
+  // 키 없이, 타고 내릴 곳을 실제 역 이름으로 바꿔 본다: 종각에서 타고 동대문에서 갈아타 동대문역사문화공원에서 내리는 셈
+  x = await open(browser, { lv: 30, st: { odsayKey: TKEY, batDim: 0 } }); ({ p, log } = x);
+  await start(p, 'transit'); log.length = 0; log.storesDown = log.photonDown = log.powerDown = true;
+  await p.evaluate(() => { const n = window.__navi.S.nav, r = n.it.legs.filter(q => q.kind !== 'walk'), a = r[0], b = r[1] || r[0], st = (name, lat, lon) => ({ name, lat, lon });
+    a.kind = 'subway'; a.from = { ...a.from, ...st('종각', 37.5702, 126.9831) }; a.to = { ...a.to, ...st('동대문', 37.571, 127.009) }; if (b !== a) { b.kind = 'subway'; b.from = { ...b.from, ...st('동대문', 37.5712, 127.0093) }; b.to = { ...b.to, ...st('동대문역사문화공원(DDP)', 37.5651, 127.0078) }; } });
+  await p.click('#batpill'); await p.click('#bmPower'); await idle(p); L = await items(p, '#powerWay'); const near = await items(p, '#powerFree'), nl = await p.evaluate(() => window.__navi.S.nav.it.legs.filter(q => q.kind !== 'walk').length);
+  t('키도 인터넷도 없이 타고 내릴 역의 충전기: 갈아타는 역은 한 번, 아래 가까운 곳에는 되풀이하지 않는다', () => {
+    const w = L.map(a => a[0]), u = near.map(a => a[0]); assert.deepStrictEqual(w, nl > 1 ? ['종각역', '동대문역', '동대문역사문화공원역'] : ['종각역', '동대문역']); assert(!u.some(n => w.includes(n)), u.join()); assert(u.includes('광화문역'), u.join()); assert(!log.some(l => /^power-/.test(l)));
+  });
+  await done(x, '키 없이 대중교통');
 
   console.log('이어서 안내(폰이 꺼졌다 켜짐)');
   x = await open(browser, { lv: 6, st: { batDim: 0 } }); ({ p } = x);

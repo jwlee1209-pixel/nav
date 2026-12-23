@@ -31,15 +31,22 @@ function powerItem(x) {
     h('span', { class: 'item__txt' }, h('div', { class: 'item__name', text: x.name }), h('div', { class: 'item__addr', text: sub.filter(Boolean).join(' · ') || ' ' })),
     h('span', { class: 'item__dist num', text: fmtDistStr(x.d) }));
 }
-// 대중교통 안내 중: 이제 타고 내릴 역 가운데 휴대폰을 충전할 수 있는 역(역까지 350m 안)
+// 대중교통 안내 중: 이제 타고 내릴 역 가운데 휴대폰을 충전할 수 있는 역(모든 도시, 역마다 한 번)
+const samePw = (a, b) => a.k === b.k && a.name === b.name && a.lat === b.lat && a.lon === b.lon;
 function powerOnWay(n) {
-  if (!n || !n.tg || !CHG.rail) return [];
+  if (!n || !n.tg) return [];
   const out = [];
   for (const l of n.it.legs.slice(n.tg.view().k)) if (l.kind !== 'walk') for (const q of [l.from, l.to]) {
-    const x = nearCharge(q, { within: 350, n: 1, kind: 'rail' })[0];
-    if (x && !out.some(y => y.name === x.name)) out.push({ ...x, d: S.me ? hav([S.me.lon, S.me.lat], [x.lon, x.lat]) : x.d });
+    const x = chargeStop(q, l.kind === 'subway');
+    if (x && !out.some(y => samePw(x, y))) out.push({ ...x, d: S.me ? hav([S.me.lon, S.me.lat], [x.lon, x.lat]) : x.d });
   }
   return out;
+}
+// 충전하는 곳의 자료 이름과 날짜: 키로 받은 것, 받지 않은 쪽은 앱에 든 목록
+function chgCredit() {
+  const got = ['rail', 'pub'].filter(k => CHG[k] && CHG[k].length), app = [got.includes('pub') ? '' : CHG_SRC.pub, got.includes('rail') ? '' : CHG_SRC.paid].filter(Boolean), [y, m] = CHG_DATA.at.split('-');
+  return [got.length ? `충전하는 곳: 공공데이터포털 ${got.map(k => `‘${CHG_SRC[k]}’`).join('·')}(${dayLabel(chgAt())} 받음).` : '',
+    app.length ? `역의 충전기: 공공데이터포털 ${app.map(k => (k === CHG_SRC.paid ? `국가철도공단 ‘${k}’` : `‘${k}’`)).join('·')}(앱에 든 목록, ${y}년 ${+m}월에 읽음).` : ''].filter(Boolean).join(' ');
 }
 function drawPower() {
   const box = document.getElementById('powerBox');
@@ -59,19 +66,19 @@ function drawPower() {
   if (dest) {
     out.push(seg([['me', '내 근처'], ['dest', '도착지 근처']], PW.at, k => { PW.at = k; loadPower(); }, '어디 근처를 볼까'));
   }
-  // 휴대폰을 충전하는 곳(공공데이터포털)
-  const free = [], bad = Object.keys(CHG.err);
-  if (!key && !chgHas()) {
-    free.push(h('div', { class: 'keyline', id: 'powerNoKey' }, h('p', { class: 'note', style: 'margin:0', text: '지하철역·주민센터에 있는 휴대폰 충전기는 설정에 공공데이터포털 키(무료)를 넣으면 나옵니다.' }),
-      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPowerKey', onclick: openPowerKey, text: '키 넣기' })));
-  } else {
-    const L = p ? nearCharge(p) : [];
-    if (L.length) free.push(list(L));
-    else if (PW.busy && !chgHas()) free.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '충전하는 곳을 받는 중…'));
-    else if (p && chgHas()) free.push(h('p', { class: 'empty', text: '3km 안에 휴대폰을 충전할 수 있다고 적힌 곳이 없습니다.' }));
-    if (bad.length && !PW.busy) free.push(h('div', { class: 'keyline', id: 'powerBad' }, h('p', { class: 'warnline', style: 'margin:0;flex:1', text: chgErrText(bad[0], CHG.err[bad[0]]) }),
-      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPowerKey, text: '키 확인' })));
-  }
+  // 휴대폰을 충전하는 곳: 역은 앱에 든 목록으로 언제나, 주민센터 등은 공공데이터포털 키가 있으면. 위 ‘타고 내릴 역’에 나온 역은 되풀이하지 않는다
+  const free = [], bad = Object.keys(CHG.err), had = !!(CHG.pub && CHG.pub.length);
+  const L = p ? nearCharge(p, { n: 6 + way.length }).filter(x => !way.some(y => samePw(x, y))).slice(0, 6) : [];
+  const seen = way.concat(L), paid = seen.some(x => x.k === 'rail' && /원/.test(x.fee + x.where));
+  if (seen.some(x => x.free)) free.push(h('p', { class: 'power__p', id: 'powerHow', text: `역에서는 ‘전동휠체어 급속충전기’에 딸린 휴대폰 칸에 꽂습니다.${paid ? ' 요금이 적힌 것은 따로 있는 유료 충전기입니다.' : ''} 충전선이 없을 수 있으니 챙겨 가세요.` }));
+  if (L.length) free.push(list(L));
+  else if (p && way.some(x => hav([p.lon, p.lat], [x.lon, x.lat]) <= 3000)) free.push(h('p', { class: 'empty', text: '3km 안에는 위에 적은 역뿐입니다.' }));
+  else if (p && !(PW.busy && key && !had)) free.push(h('p', { class: 'empty', text: `3km 안에 휴대폰을 충전할 수 있다고 적힌 ${had ? '곳' : '역'}이 없습니다.` }));
+  if (PW.busy && key && !had) free.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '주민센터 등 충전하는 곳을 받는 중…'));
+  if (!key && !had) free.push(h('div', { class: 'keyline', id: 'powerNoKey' }, h('p', { class: 'note', style: 'margin:0', text: '주민센터·도서관 등에 있는 충전기는 설정에 공공데이터포털 키(무료)를 넣으면 함께 나옵니다.' }),
+    h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPowerKey', onclick: openPowerKey, text: '키 넣기' })));
+  if (key && bad.length && !PW.busy) free.push(h('div', { class: 'keyline', id: 'powerBad' }, h('p', { class: 'warnline', style: 'margin:0;flex:1', text: chgErrText(bad[0], CHG.err[bad[0]]) }),
+    h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPowerKey, text: '키 확인' })));
   out.push(group('powerFree', '휴대폰을 충전할 수 있는 곳', ...free));
   // 편의점
   const st = [];
@@ -80,7 +87,7 @@ function drawPower() {
   else if (PW.stores.length) st.push(list(PW.stores));
   else st.push(h('p', { class: 'empty', text: PW.storeErr ? '편의점을 찾는 서버에 연결하지 못했습니다. 잠시 뒤 다시 열어 보세요.' : '지도 자료에 1km 남짓 안의 편의점이 없습니다. 실제로는 있을 수 있습니다.' }));
   out.push(group('powerStores', '가까운 편의점', h('p', { class: 'power__p', text: '충전선과 보조배터리를 팝니다. 폰을 충전해 주는지는 가게마다 다릅니다.' }), ...st));
-  out.push(h('p', { class: 'credits', id: 'powerSrc', text: ['편의점: ' + (vwKey() ? '브이월드 · ' : '') + 'OpenStreetMap(Photon·Nominatim).', chgHas() ? `충전하는 곳: 공공데이터포털 ‘${CHG_SRC.rail}’·‘${CHG_SRC.pub}’(${dayLabel(chgAt())} 받음). 고장 나거나 없어졌을 수 있습니다.` : ''].filter(Boolean).join(' ') }));
+  out.push(h('p', { class: 'credits', id: 'powerSrc', text: ['편의점: ' + (vwKey() ? '브이월드 · ' : '') + 'OpenStreetMap(Photon·Nominatim).', chgCredit(), '고장 나거나 없어졌을 수 있습니다.'].join(' ') }));
   box.replaceChildren(...out);
 }
 
@@ -148,8 +155,11 @@ function openPowerKey() {
   const el = document.getElementById('powerGroup');
   if (el) el.scrollIntoView({ block: 'start' });
 }
+// 앱에 든 역의 수(환승역은 하나로)
+const chgBuiltN = () => new Set([...chgBuilt().free, ...chgBuilt().paid].map(x => { const i = /[역)]$/.test(x.name) ? -1 : chgNode(x.name, x.lat, x.lon, 400); return i < 0 ? x.name : chgRoot(i); })).size;
 function powerGroup(st) {
-  const has = () => (chgHas() ? `받아 둔 자료: 역 ${(CHG.rail || []).length}곳, 주민센터 등 ${(CHG.pub || []).length.toLocaleString('ko-KR')}곳(${dayLabel(chgAt())}).` : '');
+  const num = k => chgList().filter(x => x.k === k).length.toLocaleString('ko-KR');
+  const has = () => (chgHas() ? `받아 둔 자료: 역 ${num('rail')}곳, 주민센터 등 ${num('pub')}곳(${dayLabel(chgAt())}).` : '');
   const msg = h('span', { class: 'muted', id: 'powerMsg', style: 'font-size:12.5px;display:block', 'aria-live': 'polite', text: has() || (bikeKey() ? '아직 받지 않았습니다.' : '') });
   const get = h('button', { class: 'btn btn--sm', type: 'button', id: 'powerGet', text: '자료 받기', onclick: async () => {
     if (!bikeKey()) { msg.textContent = '먼저 위의 ‘자전거’ 칸에 키를 넣으세요.'; return; }
@@ -164,6 +174,6 @@ function powerGroup(st) {
     row('절전 화면 저절로 켜기', '안내 중 배터리가 이만큼 남으면 지도를 끄고 검은 바탕에 다음 안내만 보여 줍니다. 음성은 그대로 나오고, 화면을 누르면 지도를 잠깐 봅니다', seg([[0, '끄기'], [10, '10%'], [15, '15%'], [20, '20%']], st.batDim, k => setS('batDim', k), '절전 화면 저절로 켜기')),
     h('div', { class: 'row' },
       h('div', { class: 'row__label' }, h('b', { text: '휴대폰 충전하는 곳 자료' }),
-        h('span', null, '‘자전거’ 칸에 넣은 공공데이터포털 키를 함께 씁니다. ', link(15151819, 'fileData.do', 'rail'), '와 ', link(15034533, 'standard.do', 'pub'), ' 화면에서 각각 ‘활용신청’을 하면 지하철역·주민센터의 충전기가 ‘충전할 곳’에 나옵니다. 한 달에 한 번 받아 두어(몇 MB) 인터넷이 없어도 보입니다. 와이파이에서 미리 받아 두세요.')),
+        h('span', null, `역 ${chgBuiltN()}곳의 충전기는 앱에 들어 있어 키 없이도 나옵니다. 주민센터·도서관 등까지 보려면 ‘자전거’ 칸에 넣은 공공데이터포털 키로 `, link(15151819, 'fileData.do', 'rail'), '와 ', link(15034533, 'standard.do', 'pub'), ' 화면에서 각각 ‘활용신청’을 하세요. 한 달에 한 번 받아 두어(몇 MB) 인터넷이 없어도 보입니다. 와이파이에서 미리 받아 두세요.')),
       get, h('div', { style: 'flex:1 1 100%;margin-top:-6px' }, msg)));
 }

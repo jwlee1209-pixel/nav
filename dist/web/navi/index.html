@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v6.5">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v6.6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -916,7 +916,7 @@ button.mrow:hover { background: var(--surface-2); }
 .power .keyline { margin: 6px 0 12px; }
 .power .empty, .power .loading { margin: 0; padding: 10px 0 14px; text-align: left; }
 .power__it.is-shut { opacity: .62; }
-.power__it .item__addr { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.power__it .item__addr { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .powernote { margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; background: rgba(184, 106, 14, .12); }
 .powernote__ic { color: var(--warn); }
 .powerhint { width: 100%; margin: 2px 0 10px; background: var(--accent-soft); border-radius: 14px; }
@@ -1128,7 +1128,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '6.5';
+const APP_VERSION = '6.6';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -4674,7 +4674,8 @@ const bikeCosting = kind => ({ cycling_speed: BIKE_KMH[kind] || BIKE_KMH.own, us
 //  \u00b7 \uc904\uc5b4\ub4dc\ub294 \ube60\ub974\uae30\ub97c \uc7ac\uba74\uc11c \ub3c4\ucc29\ud560 \ub54c \uc5bc\ub9c8\ub098 \ub0a8\uc744\uc9c0 \uc5b4\ub9bc\ud55c\ub2e4. \ucc98\uc74c\uc5d0\ub294 \uc9d0\uc791\ud55c \uac12, \uc548\ub0b4\ub97c \ubc1b\uc744\uc218\ub85d \uc774 \ud3f0\uc758 \uac12
 //  \u00b7 \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec(\ucda9\uc804\ub3fc\uc9c0\u00b7\uc644\ucda9\uc774): \uc5b4\ub290 \uac00\uac8c\uc5d0 \uae30\uacc4\uac00 \uc788\ub294\uc9c0 \ud68c\uc0ac\ub4e4\uc774 \uacf5\uac1c\ud558\uc9c0 \uc54a\uc544 \uadf8 \uc571\uc758 \uc9c0\ub3c4\uc5d0\uc11c \ucc3e\ub294\ub2e4.
 //    QR \uc744 \ucc0d\uace0 \ud3f0\uc73c\ub85c \uac12\uc744 \uce58\ub974\ubbc0\ub85c \uaebc\uc9c4 \ud3f0\uc73c\ub85c\ub294 \ube4c\ub9b4 \uc218 \uc5c6\ub2e4 \u2192 \ucf1c\uc838 \uc788\uc744 \ub54c \ubbf8\ub9ac \uc54c\ub9ac\ub294 \uac83\uc774 \uc774 \uae30\ub2a5\uc758 \ud575\uc2ec\uc774\ub2e4
-//  \u00b7 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3(\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \uc778\uc99d\ud0a4\uac00 \uc788\uc73c\uba74 \u2014 \uc790\uc804\uac70\uc640 \uac19\uc740 \ud0a4, \uc790\ub8cc\ub9c8\ub2e4 \ud65c\uc6a9\uc2e0\uccad):
+//  \u00b7 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uc5ed: \uc571\uc5d0 \ub123\uc740 \ubaa9\ub85d(07k, v6.6) \u2014 \ud0a4\ub3c4 \uc778\ud130\ub137\ub3c4 \ud544\uc694 \uc5c6\ub2e4. \uac19\uc740 \uc5ed\uc758 \ucda9\uc804\uae30\ub294 \ud55c \uc904\ub85c \ubaa8\uc740\ub2e4(chgList)
+//    \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \uc778\uc99d\ud0a4\uac00 \uc788\uc73c\uba74(\uc790\uc804\uac70\uc640 \uac19\uc740 \ud0a4, \uc790\ub8cc\ub9c8\ub2e4 \ud65c\uc6a9\uc2e0\uccad) \uc0c8 \uc790\ub8cc\ub97c \ubc1b\uc544 \uadf8 \ubaa9\ub85d \ub300\uc2e0 \uc4f0\uace0 \uc8fc\ubbfc\uc13c\ud130 \ub4f1\ub3c4 \ubcf4\uc5ec \uc900\ub2e4:
 //    \uad6d\ud1a0\uad50\ud1b5\ubd80 \u2018\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44\u2019(15151819), \uc9c0\uc790\uccb4 \u2018\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u2019(15034533) \uac00\uc6b4\ub370 \ud734\ub300\uc804\ud654\ub3c4 \ub418\ub294 \uacf3
 //  \u00b7 \uac00\uae4c\uc6b4 \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc(\ud0a4\uac00 \uc788\uc73c\uba74)\uc640 Photon, \ub418\uc9c0 \uc54a\uc73c\uba74 Nominatim
 
@@ -4773,23 +4774,33 @@ async function openPages(url, { signal, max = 40 } = {}) {
 // \ucda9\uc804\ud558\ub294 \uacf3 \ud558\ub098: { k 'rail' \uc5ed \u00b7 'pub' \uc8fc\ubbfc\uc13c\ud130 \ub4f1, name, lat, lon, where \uc5b4\ub514\uc5d0, n \uba87 \ub300, fee, h \uc5ec\ub294 \uc2dc\uac04 [\ud3c9\uc77c, \ud1a0, \ud734\uc77c], tel }
 const minOf = s => { const m = String(s || '').match(/^(\d{1,2}):?(\d{2})/); return m ? Math.min(1440, +m[1] * 60 + +m[2]) : null; };
 const chgHm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const chgWord = s => String(s || '').replace(/\s/g, '');
+// \uc790\uc815 \uc55e\ub4a4\ub97c \ub450 \uc904\ub85c \ub098\ub220 \uc801\uc740 \uc2dc\uac04(00:00~00:30 \uacfc 05:00~23:59)\uc744 \ud558\ub098\ub85c
+const chgJoin = (a, b) => (!a || !b ? a || b : a.map((x, i) => { const y = b[i]; if (!x || !y) return x || y; const [p, q] = x[0] <= y[0] ? [x, y] : [y, x]; return p[0] === 0 && p[1] > 0 && p[1] <= 180 && q[1] >= 1439 && q[0] > p[1] ? [q[0], p[1]] : x; }));
+// \ud55c \uc2dc\uc124\uc774 \uc5ec\ub7ec \uc904\uc5d0 \uc788\ub2e4: \uae30\uc900\uc77c\ub9cc \ub2e4\ub978 \uac19\uc740 \uc904, \ucda9\uc804\uae30\ub9c8\ub2e4 \ud55c \uc904. \uc790\ub9ac(\uc124\uce58\uc7a5\uc18c)\ub9c8\ub2e4 \uac00\uc7a5 \uc0c8 \uc904 \ud558\ub098\ub9cc \uc4f0\uace0,
+// \uadf8 \uc2dc\uc124\uc758 \uac00\uc7a5 \uc0c8 \uc904\ubcf4\ub2e4 1\ub144 \ub118\uac8c \uc55e\uc120 \uc904\uc740 \ubc84\ub9b0\ub2e4(\uc0c8 \uc790\ub8cc\uc5d0\uc11c \u2018\ud734\ub300\uc804\ud654 \uc548 \ub428\u2019\uc73c\ub85c \ubc14\ub010 \uacf3\uc774 \uc788\ub2e4)
 function parseChgPub(rows) {
-  const out = [], seen = new Set();
+  const span = (a, b) => { const o = minOf(a), c = minOf(b); return o == null || c == null ? null : [o, c]; };
+  const by = new Map(), all = [];
   for (const x of rows || []) {
-    if (!/^(y|\uc608|\uac00\ub2a5|o$|1$)/i.test(rowVal(x, 'moblphonChrstnYn', '\ud734\ub300\uc804\ud654\ucda9\uc804\uac00\ub2a5\uc5ec\ubd80'))) continue;
     const lat = +rowVal(x, 'latitude', '\uc704\ub3c4'), lon = +rowVal(x, 'longitude', '\uacbd\ub3c4');
     if (!(lat > 32 && lat < 40 && lon > 123 && lon < 133)) continue;
-    const name = rowVal(x, 'fcltyNm', '\uc2dc\uc124\uba85') || '\ucda9\uc804\uae30', key = name + lat.toFixed(4) + lon.toFixed(4);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const span = (a, b) => { const o = minOf(a), c = minOf(b); return o == null || c == null ? null : [o, c]; };
+    const name = rowVal(x, 'fcltyNm', '\uc2dc\uc124\uba85') || '\ucda9\uc804\uae30', k = chgWord(name), at = rowVal(x, 'referenceDate', '\ub370\uc774\ud130\uae30\uc900\uc77c\uc790').slice(0, 10), t = Date.parse(at) || 0;
+    if (!by.has(k)) by.set(k, []);
+    let g = by.get(k).find(q => Math.abs(q.lat - lat) < 0.009 && Math.abs(q.lon - lon) < 0.012);      // 1km \uc548\uc758 \uac19\uc740 \uc774\ub984
+    if (!g) { g = { lat, lon, t: 0, S: new Map() }; by.get(k).push(g); all.push(g); }
+    g.t = Math.max(g.t, t);
+    if (!/^(y|\uc608|\uac00\ub2a5|o$|1$)/i.test(rowVal(x, 'moblphonChrstnYn', '\ud734\ub300\uc804\ud654\ucda9\uc804\uac00\ub2a5\uc5ec\ubd80'))) continue;
     const hr = [span(rowVal(x, 'weekdayOperOpenHhmm', '\ud3c9\uc77c\uc6b4\uc601\uc2dc\uc791\uc2dc\uac01'), rowVal(x, 'weekdayOperColseHhmm', 'weekdayOperCloseHhmm', '\ud3c9\uc77c\uc6b4\uc601\uc885\ub8cc\uc2dc\uac01')),
       span(rowVal(x, 'satOperOperOpenHhmm', 'satOperOpenHhmm', '\ud1a0\uc694\uc77c\uc6b4\uc601\uc2dc\uc791\uc2dc\uac01'), rowVal(x, 'satOperCloseHhmm', '\ud1a0\uc694\uc77c\uc6b4\uc601\uc885\ub8cc\uc2dc\uac01')),
       span(rowVal(x, 'holidayOperOpenHhmm', '\uacf5\ud734\uc77c\uc6b4\uc601\uc2dc\uc791\uc2dc\uac01'), rowVal(x, 'holidayCloseOpenHhmm', 'holidayOperCloseHhmm', '\uacf5\ud734\uc77c\uc6b4\uc601\uc885\ub8cc\uc2dc\uac01'))];
-    out.push({ k: 'pub', name, lat, lon, where: rowVal(x, 'instlLcDesc', '\uc124\uce58\uc7a5\uc18c\uc124\uba85'), n: +rowVal(x, 'smtmUseCo', '\ub3d9\uc2dc\uc0ac\uc6a9\uac00\ub2a5\ub300\uc218') || 0, fee: '', h: hr[0] ? hr : null,
-      tel: rowVal(x, 'institutionPhoneNumber', '\uad00\ub9ac\uae30\uad00\uc804\ud654\ubc88\ud638'), addr: rowVal(x, 'rdnmadr', '\uc18c\uc7ac\uc9c0\ub3c4\ub85c\uba85\uc8fc\uc18c') || rowVal(x, 'lnmadr', '\uc18c\uc7ac\uc9c0\uc9c0\ubc88\uc8fc\uc18c') });
+    const where = rowVal(x, 'instlLcDesc', '\uc124\uce58\uc7a5\uc18c\uc124\uba85'), w = chgWord(where), had = g.S.get(w);
+    const p = { k: 'pub', name, lat, lon, where, n: +rowVal(x, 'smtmUseCo', '\ub3d9\uc2dc\uc0ac\uc6a9\uac00\ub2a5\ub300\uc218') || 0, fee: '', h: hr[0] ? hr : null,
+      tel: rowVal(x, 'institutionPhoneNumber', '\uad00\ub9ac\uae30\uad00\uc804\ud654\ubc88\ud638'), addr: rowVal(x, 'rdnmadr', '\uc18c\uc7ac\uc9c0\ub3c4\ub85c\uba85\uc8fc\uc18c') || rowVal(x, 'lnmadr', '\uc18c\uc7ac\uc9c0\uc9c0\ubc88\uc8fc\uc18c'), at };
+    if (!had || t > had.t) g.S.set(w, { t, p });
+    else if (t === had.t) had.p.h = chgJoin(had.p.h, p.h);
   }
-  return out;
+  return all.flatMap(g => [...g.S.values()].filter(v => !v.t || g.t - v.t < 366 * 864e5).map(v => v.p));
 }
 
 // \uc5ed \uc790\ub8cc\uc5d0\ub294 \uc790\ub9ac(\uc88c\ud45c)\uac00 \uc5c6\ub2e4 \u2192 \uc571\uc5d0 \ub4e0 \uc9c0\ud558\ucca0\uc5ed \uc790\ub8cc(07g)\uc5d0\uc11c \uc774\ub984\uc73c\ub85c \ucc3e\ub294\ub2e4. \uac19\uc740 \uc774\ub984\uc774 \uc5ec\ub7ec \uacf3\uc774\uba74 \uc6b4\uc601\uae30\uad00\uc758 \uc9c0\uc5ed\uacfc \ub178\uc120\uc73c\ub85c
@@ -4797,9 +4808,12 @@ const CHG_AREA = [[/\ubd80\uc0b0|\uae40\ud574/, '\ubd80\uc0b0'], [/\ub300\uad6c/
 const chgStKey = s => String(s || '').replace(/\([^)]*\)/g, '').replace(/[\s.,\u00b7\u318d-]/g, '').replace(/(.)\uc5ed$/, '$1');
 const chgLnKey = s => String(s || '').replace(/\s|\ub3c4\uc2dc\ucca0\ub3c4|\uc218\ub3c4\uad8c|\uc804\ucca0/g, '').replace(/^(\uc11c\uc6b8|\ubd80\uc0b0|\ub300\uad6c|\ub300\uc804|\uad11\uc8fc|\uc778\ucc9c)(?=\d)/, '');
 let _chgSt = null;
-function railStation(name, line, org) {
+function chgStMap() {
   if (!_chgSt) { _chgSt = new Map(); SUBWAY_DATA.st.forEach((s, i) => { const k = chgStKey(s[0]); if (_chgSt.has(k)) _chgSt.get(k).push(i); else _chgSt.set(k, [i]); }); }
-  const L = _chgSt.get(chgStKey(name)) || [], area = (CHG_AREA.find(x => x[0].test(org)) || [])[1], lk = chgLnKey(line);
+  return _chgSt;
+}
+function railStation(name, line, org) {
+  const L = chgStMap().get(chgStKey(name)) || [], area = (CHG_AREA.find(x => x[0].test(org)) || [])[1], lk = chgLnKey(line);
   const lines = i => SUBWAY_DATA.st[i][3].map(li => SUBWAY_DATA.lines[li]);
   const pts = i => Math.max(...lines(i).map(l => { const a = chgLnKey(l[0]); return a === lk ? 4 : lk && (a.includes(lk) || lk.includes(a)) ? 2 : 0; })) + (lines(i)[0][3] === '\uc218\ub3c4\uad8c' ? 1 : 0);
   const C = area ? L.filter(i => lines(i)[0][3] === area) : L;
@@ -4824,14 +4838,16 @@ function parseChgRail(rows) {
 }
 
 // \uc9c0\uae08 \uc4f8 \uc218 \uc788\ub098 \u2192 { open true\u00b7false\u00b7null(\ubaa8\ub984), text }. \ud734\uc77c \uc2dc\uac04\uc5d0 \uc2dc\uc791\uacfc \ub05d\uc774 \uac19\uc73c\uba74(00:00~00:00) \uadf8\ub0a0\uc740 \ub2eb\ub294 \uacf3\uc73c\ub85c \uc801\uc740 \uac83\uc774\ub2e4
+// \uc5ed\uc5d0 \u201824\uc2dc\uac04\u2019\uc73c\ub85c \uc801\ud78c \uac83\uc740 \uc5ed\uc774 \ub2eb\ud788\uba74 \ub4e4\uc5b4\uac08 \uc218 \uc5c6\uc73c\ubbc0\ub85c \u2018\uc5ed\uc774 \uc5f4\ub824 \uc788\ub294 \ub3d9\uc548\u2019\uc73c\ub85c
 function chgOpen(p, now = new Date()) {
-  if (!p.h) return { open: null, text: p.k === 'rail' ? '\uc5ed\uc774 \uc5f4\ub824 \uc788\ub294 \ub3d9\uc548' : '' };
+  const st = { open: null, text: '\uc5ed\uc774 \uc5f4\ub824 \uc788\ub294 \ub3d9\uc548' };
+  if (!p.h) return p.k === 'rail' ? st : { open: null, text: '' };
   const [wd] = p.h, h = p.h[{ ord: 0, sat: 1, sun: 2 }[dayKindOf(now)]], m = now.getHours() * 60 + now.getMinutes();
   if (wd[0] === wd[1]) return { open: null, text: '' };                       // \ud3c9\uc77c\ub3c4 \ube44\uc5b4 \uc788\uc73c\uba74 \uc801\uc9c0 \uc54a\uc740 \uac83
   const days = `\ud3c9\uc77c ${chgHm(wd[0])}~${chgHm(wd[1])}`;
   if (!h) return { open: null, text: days };
   if (h[0] === h[1]) return { open: false, text: `\uc624\ub298\uc740 \ub2eb\uc74c \u00b7 ${days}` };
-  if (h[0] === 0 && h[1] >= 1439) return { open: true, text: '24\uc2dc\uac04' };
+  if (h[0] === 0 && h[1] >= 1439) return p.k === 'rail' ? st : { open: true, text: '24\uc2dc\uac04' };
   const open = h[0] < h[1] ? m >= h[0] && m < h[1] : m >= h[0] || m < h[1];
   return { open, text: open ? `${chgHm(h[1])}\uae4c\uc9c0` : `\uc9c0\uae08 \ub2eb\ud798 \u00b7 ${chgHm(h[0])}~${chgHm(h[1])}` };
 }
@@ -4879,21 +4895,122 @@ function loadCharge({ fresh = false } = {}) {
   };
   return (CHG.busy = run().finally(() => { CHG.busy = null; }));
 }
-const CHG_SRC = { rail: '\uad6d\ud1a0\uad50\ud1b5\ubd80_\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44', pub: '\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130' };
+const CHG_SRC = { rail: '\uad6d\ud1a0\uad50\ud1b5\ubd80_\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44', pub: '\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130', paid: '\ud734\ub300\ud3f0\ucda9\uc804\uc124\ube44' };
 function chgErrText(k, e) {
   const c = e && e.kind === 'api' ? +e.code : 0;
   if (c === 20 || c === 30) return `\uc774 \ud0a4\ub85c\ub294 \u2018${CHG_SRC[k]}\u2019${josa(CHG_SRC[k], '\uc744/\ub97c').slice(CHG_SRC[k].length)} \ubc1b\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \uadf8 \uc790\ub8cc \ud654\uba74\uc5d0\uc11c \u2018\ud65c\uc6a9\uc2e0\uccad\u2019\uc744 \ub20c\ub800\ub294\uc9c0, \ud0a4\uac00 \ub9de\ub294\uc9c0 \ud655\uc778\ud558\uc138\uc694. \ubc29\uae08 \uc2e0\uccad\ud588\ub2e4\uba74 \ud55c\ub450 \uc2dc\uac04 \ub4a4\uc5d0 \ub420 \uc218 \uc788\uc2b5\ub2c8\ub2e4.`;
   return bikeErrText(e);
 }
+
+// \u2500\u2500 \uc5ed\ub9c8\ub2e4 \ud55c \uc904\ub85c(v6.6) \u2500\u2500
+// \uac19\uc740 \uc5ed\uc758 \ucda9\uc804\uae30\uac00 \uc5ec\ub7ec \uc904\uc5d0 \uc788\ub2e4: \ud658\uc2b9\uc5ed\uc740 \ub178\uc120\ub9c8\ub2e4, \uc9c0\uc790\uccb4 \uc790\ub8cc\ub294 \ucda9\uc804\uae30\ub9c8\ub2e4, \ubd80\uc0b0\u00b7\ub300\uad6c\u00b7\ub300\uc804\uc740 \uc720\ub8cc \ucda9\uc804\uae30\uae4c\uc9c0 \ub530\ub85c.
+// \uc774\ub984\uc774 \uac19\uace0 600m \uc548\uc774\uba74 \uac19\uc740 \uc5ed\uc73c\ub85c \ubaa8\uc740\ub2e4. \uc790\ub9ac\ub294 \ub178\uc120\ub3c4(07g)\uc758 \uac83 \u2014 \uc9c0\uc790\uccb4 \uc790\ub8cc\uc758 \uc88c\ud45c\ub294 \uba87 km \uc529 \ud2c0\ub9b0 \uc5ed\uc774 \uc788\ub2e4
+const CHG_NEAR = 600, CHG_OLD = 1096 * 864e5;           // \uae30\uc900\uc77c\uc774 3\ub144 \ub118\uac8c \uc9c0\ub09c \uc904\uc740 \uc5ed\uc5d0 \uc4f0\uc9c0 \uc54a\ub294\ub2e4
+const CHG_ALIAS = { \uc774\uc218: '\ucd1d\uc2e0\ub300\uc785\uad6c', \uc11c\ud574\uad6c\uccad: '\uc11c\uad6c\uccad', \ud559\ub3d9\uc99d\uc2ec\uc0ac: '\ud559\ub3d9\uc99d\uc2ec\uc0ac\uc785\uad6c' };
+const chgStAt = i => [SUBWAY_DATA.st[i][1], SUBWAY_DATA.st[i][2]];
+// \ub178\uc120\ub3c4\uc5d0\uc11c \uc774\ub984\uc774 \uac19\uc740 \uc5ed \uac00\uc6b4\ub370 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uac83(max m \uc548). \uc5c6\uc73c\uba74 -1
+function chgNode(name, lat, lon, max) {
+  const k = chgStKey(name);
+  let best = -1, bd = max;
+  for (const i of chgStMap().get(CHG_ALIAS[k] || k) || []) { const d = hav(chgStAt(i), [lon, lat]); if (d <= bd) { best = i; bd = d; } }
+  return best;
+}
+// \ub178\uc120\ub9c8\ub2e4 \ub530\ub85c \uadf8\ub824\uc9c4 \ud658\uc2b9\uc5ed(\ub3d9\ub300\ubb38\uc5ed\uc0ac\ubb38\ud654\uacf5\uc6d0\u00b7\ub178\uc6d0\u00b7\ubca1\uc2a4\ucf54 \u2026)\uc740 \uc55e\uc758 \uac83 \ud558\ub098\ub85c
+const chgSame = i => (chgStMap().get(chgStKey(SUBWAY_DATA.st[i][0])) || [i]).filter(j => hav(chgStAt(i), chgStAt(j)) < CHG_NEAR);
+const chgRoot = i => chgSame(i)[0], chgLines = i => chgSame(i).reduce((a, j) => a + SUBWAY_DATA.st[j][3].length, 0);
+// \uc2dc\uc124 \uc774\ub984\uc5d0 \ub4e0 \uc5ed: \u2018\uc7a0\uc6d0\uc5ed 3\ud638\uc120\u2019 \u2018\uc9c0\ud558\ucca0 1\ud638\uc120 \uc11c\uba74\uc5ed\u2019 \u2018\uc9c0\ud558\ucca0\uc5ed\uc0ac (\uc2e0\ud765\uc5ed)\u2019 \u2018\uc0ac\uc6b0(\uae40\ud3ec\uc2dc\uccad)\uc5ed\u2019 \u2018\uc624\uc0b0\uc5ed \ud658\uc2b9\uc13c\ud130\u2019
+//  \u2192 { i \ub178\uc120\ub3c4\uc758 \uc5ed(\ub178\uc120\ub3c4\uc5d0 \uc5c6\ub294 \uae30\ucc28\uc5ed\uc740 -1), name \u2018\uc5ed\u2019\uc744 \ube80 \uc774\ub984, rest \uc5ed \uc774\ub984 \ub4a4\uc5d0 \ub0a8\uc740 \ub9d0, line \uc774\ub984\uc5d0 \uc801\ud78c \ub178\uc120 } \u00b7 \uc5ed\uc774 \uc544\ub2c8\uba74 null
+const CHG_PRE = /(\uc120|\ucca0|\ucca0\ub3c4|\uacf5\uc0ac|\ub77c\uc778|\uba54\ud2b8\ub85c|\uc2dc|KTX|SRT|ITX)$/i;
+function chgStation(facility, lat, lon) {
+  const fac = String(facility || '').replace(/\ub3d9\ub300\ubb38\ubb38\ud654\uc5ed\uc0ac\uacf5\uc6d0\uc5ed?/, '\ub3d9\ub300\ubb38\uc5ed\uc0ac\ubb38\ud654\uacf5\uc6d0\uc5ed').replace(/(KTX|SRT)(?=.*\uc5ed)/gi, ' ').replace(/ +\uc5ed/g, '\uc5ed').replace(/\(\ud658\uc2b9\uc5ed\)/, '');
+  const base = fac.replace(/\(([^()]*[\uac00-\ud7a3]\uc5ed)\)/g, ' $1 ').replace(/\([^()]*\)/g, '').trim(), line = (fac.match(/\d\ud638\uc120/) || [''])[0];
+  if (/\(\uae30\ucc28/.test(fac)) return { i: -1, name: chgWord(base).replace(/\uc5ed$/, ''), full: chgWord(base) + '(\uae30\ucc28)', rest: '', line: '' };
+  for (const s of [base.replace(/\s+/g, '_'), chgWord(base)]) for (const m of s.matchAll(/([\uac00-\ud7a3A-Za-z0-9.,\u00b7\u318d]+?)\uc5ed(?=$|[^\uac00-\ud7a3]|\ud658\uc2b9|\ub300\ud569\uc2e4|\uc0ac(?![\uac00-\ud7a3]))/g)) {
+    for (let p = 0; p < m[1].length; p++) {
+      if (p && !CHG_PRE.test(m[1].slice(0, p))) continue;
+      const name = m[1].slice(p), i = chgNode(name, lat, lon, 15000), rest = s.slice(m.index + m[0].length).replace(/_/g, ' ').replace(/(\uc11c\uc6b8|\ubd80\uc0b0|\ub300\uad6c|\ub300\uc804|\uad11\uc8fc|\uc778\ucc9c)? *\d\ud638\uc120|^\d+$/g, '').trim();
+      if (i >= 0 && (!rest || hav(chgStAt(i), [lon, lat]) < 800)) return { i, name, rest, line };
+    }
+  }
+  const own = chgWord(base);
+  return /^.{2,11}\uc5ed$/.test(own) && !/(\uad6c|\uc9c0|\uad8c)\uc5ed$|^(\uc9c0\ud558\ucca0|\uc804\ucca0|\uae30\ucc28|\ub3c4\uc2dc\ucca0\ub3c4)\uc5ed$/.test(own) ? { i: -1, name: own.slice(0, -1), rest: '', line: '' } : null;
+}
+// \uc790\ub9ac \uae00\uc5d0\uc11c \ub418\ud480\uc774\ub418\ub294 \uc5ed \uc774\ub984\uc744 \ube7c\uace0 \uc904\uc784\ub9d0\uc744 \ud480\uc5b4 \uc4f4\ub2e4
+function chgSpot(where, st, name) {
+  let s = chgWord(where) === chgWord(name) ? '' : String(where || '').trim();
+  if (s.startsWith(st.name + '\uc5ed')) s = s.slice(st.name.length + 1).trim();
+  s = s.replace(/^\(([^()]*)\)$/, '$1').replace(/E\/V|E\/L|\bEV\b/g, '\uc5d8\ub9ac\ubca0\uc774\ud130').replace(/E\/S/g, '\uc5d0\uc2a4\uceec\ub808\uc774\ud130').replace(/-\uac1c\ucc30\uad6c ?\ub0b4$/, '(\uac1c\ucc30\uad6c \uc548)').replace(/-\uac1c\ucc30\uad6c ?\uc678$/, '(\uac1c\ucc30\uad6c \ubc16)');
+  if (st.rest && !chgWord(s).includes(chgWord(st.rest))) s = `${st.rest} ${s}`;
+  if (st.line && !s.includes(st.line) && st.i >= 0 && chgLines(st.i) > 1) s = `${st.line} ${s}`;
+  return s.trim();
+}
+const chgAllDay = r => r[0] === 0 && r[1] >= 1439;
+// \uc5ed\uc758 \uc2dc\uac04: \uc2dc\uc791\uacfc \ub05d\uc774 \uac19\uc740 \ub0a0\uc740 \uc801\uc9c0 \uc54a\uc740 \uac83(\uc5ed\uc740 \uc8fc\ub9d0\uc5d0\ub3c4 \uc5f0\ub2e4), \ub0a0\ub9c8\ub2e4 24\uc2dc\uac04\uc774\uba74 \uc5ed\uc774 \uc5f4\ub824 \uc788\ub294 \ub3d9\uc548
+function chgStHours(h) {
+  const d = h && h.map(r => (r && r[0] !== r[1] ? r : null));
+  return !d || !d[0] || d.every(r => r && chgAllDay(r)) || (chgAllDay(d[0]) && !d[1] && !d[2]) ? null : d;
+}
+let _chgB = null, _chgL = null;
+function chgBuilt() {
+  if (_chgB) return _chgB;
+  const hm = s => { const [a, b] = s.split('-'); return s ? [+a.slice(0, 2) * 60 + +a.slice(2), +b.slice(0, 2) * 60 + +b.slice(2)] : null; };
+  const read = (t, f) => t.trim().split('\n').map(line => { const [name, at, where, ...c] = line.split('|'), [lat, lon] = at.split(',').map(Number); return { name, lat, lon, where, n: 0, fee: '', h: null, ...f(c) }; });
+  return (_chgB = {
+    free: read(CHG_DATA.free, ([t]) => { const T = t.split(';'); return { h: t ? (T.length > 1 ? T : [t, t, t]).map(hm) : null }; }),
+    paid: read(CHG_DATA.paid, ([n, fee]) => ({ n: +n, fee: feeKo(fee), paid: true })),
+  });
+}
+// \ucda9\uc804\ud558\ub294 \uacf3 \ubaa8\ub450: \uc5ed(k 'rail', \uc5ed\ub9c8\ub2e4 \ud558\ub098) + \uc8fc\ubbfc\uc13c\ud130 \ub4f1(k 'pub', \ud0a4\ub85c \ubc1b\uc740 \uc790\ub8cc\uac00 \uc788\uc744 \ub54c). \ubc1b\uc740 \uc790\ub8cc\uac00 \uc5c6\ub294 \ucabd\uc740 \uc571\uc5d0 \ub4e0 \ubaa9\ub85d\uc73c\ub85c
+//  \uc5ed: { k, i \ub178\uc120\ub3c4\uc758 \uc5ed(\uae30\ucc28\uc5ed\uc740 -1), name, lat, lon, where \uc790\ub9ac(\ub458\uae4c\uc9c0), n \uc720\ub8cc \ucda9\uc804\uae30 \uc218, fee, h, free \uc804\ub3d9\ud720\uccb4\uc5b4 \ucda9\uc804\uae30\uc758 \ud734\ub300\ud3f0 \uce78\uc774 \uc788\uc74c }
+function chgList() {
+  if (_chgL && _chgL.pub === CHG.pub && _chgL.rail === CHG.rail) return _chgL.L;
+  const G = [], byI = new Map(), etc = [], same = new Map(), old = Date.now() - CHG_OLD;
+  const put = (i, name, lat, lon, s) => {
+    const r = i >= 0 ? chgRoot(i) : -1;
+    let g = r >= 0 ? byI.get(r) : G.find(q => q.i < 0 && q.name === name && hav([q.lon, q.lat], [lon, lat]) < CHG_NEAR);
+    if (!g) { g = r >= 0 ? { i: r, name: subName(r), lat: chgStAt(r)[1], lon: chgStAt(r)[0], S: [] } : { i: -1, name, lat, lon, S: [] }; G.push(g); if (r >= 0) byI.set(r, g); }
+    if (!g.S.some(q => q.fee === s.fee && chgWord(q.where) === chgWord(s.where))) g.S.push(s);
+  };
+  const built = x => put(/[\uc5ed)]$/.test(x.name) ? -1 : chgNode(x.name, x.lat, x.lon, 400), x.name, x.lat, x.lon, x);
+  if (CHG.pub && CHG.pub.length) for (const x of CHG.pub) {
+    let st = chgStation(x.name, x.lat, x.lon), where = x.where;
+    if (!st) {      // \u2018\uad50\ud1b5\uc2dc\uc124 \u2014 \ub179\ucc9c\uc5ed(\ub0a8\ubd80, 3\u00b74\ubc88 \ucd9c\uad6c \uc548\ucabd)\u2019\ucc98\ub7fc \uc5ed \uc774\ub984\uc774 \uc790\ub9ac \uce78\uc5d0\ub9cc \uc788\ub294 \uc904
+      const m = String(where || '').match(/^([^\s(]{1,12})\uc5ed(?=[\s(])/), i = m ? chgNode(m[1], x.lat, x.lon, 700) : -1;
+      if (i >= 0) st = { i, name: m[1], rest: '', line: '' };
+    }
+    if (!st) {
+      const k = chgWord(`${x.name}|${x.where}`), had = same.get(k) || [];
+      if (!had.some(q => Math.abs(q.lat - x.lat) < 0.0015 && Math.abs(q.lon - x.lon) < 0.0015)) { etc.push(x); same.set(k, [...had, x]); }
+      continue;
+    }
+    if (x.at && Date.parse(x.at) < old) continue;
+    put(st.i, st.full || st.name + '\uc5ed', x.lat, x.lon, { where: chgSpot(where, st, x.name), n: 0, fee: '', h: chgStHours(x.h) });
+  } else chgBuilt().free.forEach(built);
+  if (CHG.rail && CHG.rail.length) for (const x of CHG.rail) put(chgNode(x.name, x.lat, x.lon, 400), x.name, x.lat, x.lon, { where: x.where, n: x.n, fee: x.fee, h: x.h, paid: true });
+  else chgBuilt().paid.forEach(built);
+  const st = G.map(({ S, ...g }) => {
+    const one = S.every(s => s.fee === S[0].fee), t = S.map(s => s.where + (!one && s.fee ? `(${s.fee})` : '')).filter(Boolean), h = JSON.stringify(S[0].h);
+    return { k: 'rail', ...g, where: t.slice(0, 2).join(' / ') + (t.length > 2 ? ` \uc678 ${t.length - 2}\uacf3` : ''), n: S.every(s => s.paid) ? S.reduce((a, s) => a + s.n, 0) : 0, fee: one ? S[0].fee : '', h: S.every(s => JSON.stringify(s.h) === h) ? S[0].h : null, free: S.some(s => !s.paid) };
+  });
+  _chgL = { pub: CHG.pub, rail: CHG.rail, L: [...st, ...etc] };
+  return _chgL.L;
+}
 // \uac00\uae4c\uc6b4 \uacf3: \ub2eb\ud78c \uacf3\uc740 \ub4a4\ub85c
 function nearCharge(p, { within = 3000, n = 6, now = new Date(), kind = '' } = {}) {
   const P = [+p.lon, +p.lat], dy = within / 110000, out = [];
-  for (const x of [...(CHG.rail || []), ...(CHG.pub || [])]) {
+  for (const x of chgList()) {
     if ((kind && x.k !== kind) || Math.abs(x.lat - P[1]) > dy) continue;
     const d = hav([x.lon, x.lat], P);
     if (d <= within) out.push({ ...x, d, o: chgOpen(x, now) });
   }
   return out.sort((a, b) => (a.o.open === false ? 1 : 0) - (b.o.open === false ? 1 : 0) || a.d - b.d).slice(0, n);
+}
+// \ud0c0\uace0 \ub0b4\ub9ac\ub294 \uacf3\uc758 \ucda9\uc804\ud558\ub294 \uc5ed. \uc9c0\ud558\ucca0\uc740 \uadf8 \uc5ed\ub9cc(\uacc1\uc5d0 \uc788\uc5b4\ub3c4 \ub2e4\ub978 \uc5ed\uc5d0\uc11c\ub294 \ucda9\uc804\ud560 \uc218 \uc5c6\ub2e4), \ubc84\uc2a4\u00b7\uae30\ucc28\ub294 350m \uc548\uc758 \uc5ed
+function chargeStop(q, sub, now = new Date()) {
+  const i = sub ? chgNode(q.name, q.lat, q.lon, 1000) : -1;
+  if (i < 0) return nearCharge(q, { within: 350, n: 99, kind: 'rail', now }).sort((a, b) => a.d - b.d)[0] || null;      // \ub2ff\ub294 \uac83\uc740 \ub098\uc911\uc774\ubbc0\ub85c \uc9c0\uae08 \ub2eb\ud600 \uc788\uc5b4\ub3c4 \uac00\uae4c\uc6b4 \uac83
+  const x = chgList().find(y => y.k === 'rail' && y.i === chgRoot(i));
+  return x ? { ...x, d: hav([x.lon, x.lat], [+q.lon, +q.lat]), o: chgOpen(x, now) } : null;
 }
 
 // \u2500\u2500 \uac00\uae4c\uc6b4 \ud3b8\uc758\uc810(\ubcf4\uc870\ubc30\ud130\ub9ac\u00b7\ucda9\uc804\uc120\uc744 \ud30c\ub294 \uacf3) \u2500\u2500 100m \uc548\uc758 \uac19\uc740 \uc790\ub9ac\uc5d0\uc11c\ub294 10\ubd84 \ub3d9\uc548 \ub2e4\uc2dc \ubb3b\uc9c0 \uc54a\ub294\ub2e4.
@@ -6828,6 +6945,512 @@ g32|\ud654\uc21c\uad70\uccad \uad6c\ub0b4\uc2dd\ub2f9|\ud654\uc21c\uad70|\uad11\
 g33|\ub2f4\uc591\uad70\uccad \uad6c\ub0b4\uc2dd\ub2f9|\ub2f4\uc591\uad70|\uad11\uc8fc\u00b7\uc804\ub0a8|\uc804\ub0a8 \ub2f4\uc591\uad70 \ub2f4\uc591\uc74d \ucd94\uc131\ub85c 1371||35.32122|126.98824||6,000\uc6d0|T|||https://www.eshare.go.kr/UserPortal/adv/unifdSearch/UnifiedSearchMainView.do?searchWrd=\ub2f4\uc591\uad70\uccad \uad6c\ub0b4\uc2dd\ub2f9
 `,
 };
+
+// ===== 07k-chgdata.js =====
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc5ed\uc758 \ud734\ub300\ud3f0 \ucda9\uc804\uae30 \uc790\ub8cc(v6.6) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \uc778\uc99d\ud0a4 \uc5c6\uc774\ub3c4 \u2018\ucda9\uc804\ud560 \uacf3\u2019\uc5d0 \ub098\uc624\uac8c \uc571\uc5d0 \ub123\uc740 \ubaa9\ub85d. \uc148\uc740 05g, \ud654\uba74\uc740 12e. \ud0a4\ub85c \uc0c8 \uc790\ub8cc\ub97c \ubc1b\uc73c\uba74 \uadf8\uac83\uc744 \uc4f0\uace0 \uc774 \ubaa9\ub85d\uc740 \uc4f0\uc9c0 \uc54a\ub294\ub2e4.
+//  \u00b7 free: \uc9c0\uc790\uccb4 \u300c\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u300d(\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 15034533)\uc5d0\uc11c \u2018\ud734\ub300\uc804\ud654\ucda9\uc804\uac00\ub2a5\uc5ec\ubd80\u2019\uac00 Y \uc778 \uc5ed \u2014 \uc804\ub3d9\ud720\uccb4\uc5b4 \ucda9\uc804\uae30\uc5d0 \ub538\ub9b0 \ud734\ub300\ud3f0 \uce78
+//    \ud45c\ub97c \uc2dc\uc124\uba85\u00b7\ud3c9\uc77c \uc2dc\uc791 \uc2dc\uac01(05:00, 05:30, 06:00, 00:00)\u00b7\uad00\ub9ac\uae30\uad00\uc73c\ub85c \ucc3e\uc544 \uc77d\uc5c8\ub2e4(\ud45c\ub294 \ud55c \ubc88\uc5d0 500\uc904\uae4c\uc9c0\ub9cc \ubcf4\uc778\ub2e4)
+//    \u2192 \ud3c9\uc77c \uc2dc\uc791 \uc2dc\uac01\uc774 \uadf8 \ubc16(09:00 \ub4f1)\uc778 \uc5ed\uc740 \ube60\uc84c\uc744 \uc218 \uc788\ub2e4. \uae30\uc900\uc77c\uc774 2024\ub144\ubcf4\ub2e4 \uc55e\uc120 \uc904\uc740 \ube90\ub2e4(\ub300\uc804\uc5d0\uc11c \uc0c8 \uc790\ub8cc\ub85c \ubc14\ub00c\uba70 \uc5ec\ub7ec \uacf3\uc774 N \uc774 \ub418\uc5c8\ub2e4)
+//  \u00b7 paid: \uad6d\uac00\ucca0\ub3c4\uacf5\ub2e8 \u300c\ud734\ub300\ud3f0\ucda9\uc804\uc124\ube44\u300d(\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 15085705\u00b715085707~15085709 \ubd80\uc0b0 1~4\ud638\uc120, 15085704\u00b715085701 \ub300\uad6c 1\u00b72\ud638\uc120, 15085703 \ub300\uc804 1\ud638\uc120, 2025-12-30) \u2014 \uc694\uae08\uc744 \ubc1b\ub294 \ucda9\uc804\uae30
+//  \u00b7 \uce78: free \uc5ed|\uc704\ub3c4,\uacbd\ub3c4|\uc790\ub9ac|\uc5ec\ub294 \uc2dc\uac04    paid \uc5ed|\uc704\ub3c4,\uacbd\ub3c4|\uc790\ub9ac|\ub300\uc218|\uc694\uae08(\uc6d0)
+//    \uc5ed: \ub178\uc120\ub3c4(07g)\uc758 \uc774\ub984. \u2018\uc5ed\u2019\uc774\ub098 \uad04\ud638\ub85c \ub05d\ub098\uba74 \ub178\uc120\ub3c4\uc5d0 \uc5c6\ub294 \uae30\ucc28\uc5ed\uc774\ub77c \uc801\ud78c \uc774\ub984\uacfc \uc790\ub9ac\ub97c \uadf8\ub300\ub85c \uc4f4\ub2e4. \uc704\ub3c4\u00b7\uacbd\ub3c4\ub294 \ub178\uc120\ub3c4\uc758 \uac83(\uc9c0\uc790\uccb4 \uc790\ub8cc\uc758 \uc88c\ud45c\ub294 \uba87 km \uc529 \ud2c0\ub9b0 \uc5ed\uc774 \uc788\ub2e4)
+//    \uc5ec\ub294 \uc2dc\uac04: \ube44\uba74 \uc5ed\uc774 \uc5f4\ub824 \uc788\ub294 \ub3d9\uc548, \u20180500-2359\u2019 \ub0a0\ub9c8\ub2e4 \uac19\uc74c, \u2018\ud3c9\uc77c;\ud1a0;\ud734\uc77c\u2019 \u2014 \ube48 \uce78\uc740 \uc801\ud600 \uc788\uc9c0 \uc54a\uc74c
+//  \u00b7 \uace0\uce60 \ub54c: \uc904\uc744 \uace0\uce58\uace0 at \uc744 \uadf8\ub0a0\ub85c \ubc14\uafbc \ub4a4 node test/unit-power.js \ub85c \uaf34\uc744 \ud655\uc778\ud55c\ub2e4
+const CHG_DATA = { at: '2026-12-24', free: `
+\uc624\uc2dc\ub9ac\uc544|35.1963,129.2083|1\uce35 \ub85c\ube44|0500-2359
+\uc6b4\uc815|37.7254,126.7671|2\uce35 2\ubc88 \ucd9c\uad6c \uc606|
+\ubb38\uc0b0|37.8546,126.7875|1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc55e|0500-0030
+\uae08\ucd0c|37.7661,126.7745|2\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc55e|0500-0030
+\uae08\ub989|37.7513,126.7654|2\uce35 \uc5ed\ubb34\uc2e4 \uc55e|0500-0030
+\uc591\ud3c9|37.4927,127.4919|1\uce35 \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc606|0600-2359
+\ub450\uc2e4|35.2569,129.0914|\ub300\ud569\uc2e4 5\ubc88 \ucd9c\uad6c \ucabd|0900-1800;0000-2359;0000-2359
+\ubd80\ud3c9\uc0bc\uac70\ub9ac|37.4783,126.7105|\uc9c0\ud558 1\uce35 \ubc1c\ub9e4\uae30 \uc55e|0530-2359
+\uac08\uc0b0|37.5171,126.7216|\uc9c0\ud558 1\uce35|0530-2359
+\ub3d9\uc218|37.4854,126.7185|\uc9c0\ud558 1\uce35 \ubc1c\ub9e4\uae30 \uc606 \uace0\uac1d\uc27c\ud130|0530-2359
+\ubd80\ud3c9|37.4900,126.7240|\uc9c0\ud558 2\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc55e|0530-2359
+\ubd80\ud3c9\uc2dc\uc7a5|37.4985,126.7223|\uc9c0\ud558 1\uce35|0530-2359
+\ubd80\ud3c9\uad6c\uccad|37.5082,126.7210|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc27c\ud130|0530-2359
+\uc0b0\uace1|37.5085,126.7035|\uc9c0\ud558 1\uce35 \uc27c\ud130|0530-2359
+\ubc31\uc6b4|37.4833,126.7072|3\ubc88 \ucd9c\uad6c \uc606 \uacf5\uc911\uc804\ud654\uae30 \uc606|0530-2359
+\ub3d9\uc554|37.4708,126.7030|\ub9de\uc774\ubc29 \uc790\ub3d9\ubc1c\ub9e4\uae30 \uc606|0530-2359
+\uc0bc\uc0b0\uccb4\uc721\uad00|37.5064,126.7421|1, 2\ubc88 \ucd9c\uad6c \ucabd \ud3b8\uc758\uc810 \uc606|0530-2359
+\uad74\ud3ec\ucc9c|37.5070,126.7315|\ub300\ud569\uc2e4 \ud604\uae08\uc778\ucd9c\uae30 \uc606|0530-2359
+\uc6d0\ub300|35.8879,128.5744|\uc9c0\uc0c1 2\uce35 \ub300\ud569\uc2e4|0600-2300
+\ub300\uad6c|35.8762,128.5965|\uae30\ucc28\uc5ed \ub300\ud569\uc2e4|
+\ub9cc\ud3c9|35.8899,128.5610|\ub300\ud569\uc2e4 \uc5d8\ub9ac\ubca0\uc774\ud130 2\ud638\uae30 \uc606|0600-2300
+\ub3d9\ucc9c|35.9377,128.5567|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4|0600-2300
+\uad6c\uc554|35.9257,128.5503|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4|0600-2300
+\ub9e4\ucc9c|35.9126,128.5434|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4|0600-2300
+\ub9e4\ucc9c\uc2dc\uc7a5|35.9044,128.5458|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4|0600-2300
+\ubbfc\ub77d|35.1672,129.1219|\uc9c0\ud558 1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 1\ud638\uae30 \uc606|0529-2359
+\ub0a8\ucc9c|35.1422,129.1080|\uc9c0\ud558 2\uce35 \uc5ed\ubb34\uc2e4 \ub9de\uc740\ud3b8|0522-2359
+\uac00\uc624\ub9ac|37.6416,127.0168|\uc9c0\ud558 1\uce35 \uc0c1\uc120 \uc2b9\uac15\uc7a5 \uc5d8\ub9ac\ubca0\uc774\ud130 3\ud638\uae30 \uc55e|0900-2300;0600-2300;0000-2300
+\ubbf8\uc544\uc0ac\uac70\ub9ac|37.6133,127.0301|1\ubc88 \ucd9c\uad6c\uc640 6\ubc88 \ucd9c\uad6c \uc0ac\uc774|0600-2300;0600-2300;0000-2300
+\uc218\uc720|37.6377,127.0254|8\ubc88 \ucd9c\uad6c \ub098\uac00\uae30 \uc804 \uc0c1\uac00 \uc606 \ubcbd\uba74|0600-2300;0600-2300;0000-2300
+\uc219\ub300\uc785\uad6c|37.5448,126.9721|\uc9c0\ud558 1\uce35 5\ubc88 \ucd9c\uad6c \ucabd|0600-2330
+\uc0bc\uac01\uc9c0|37.5353,126.9737|\uc9c0\ud558 1\uce35 2\ubc88\uacfc 3\ubc88 \ucd9c\uad6c \uc0ac\uc774|0600-2330
+\uc11c\ube59\uace0|37.5200,126.9900|2\uce35 \ub9de\uc774\ubc29 \ud1b5\ub85c|0600-2330
+\uc774\ucd0c|37.5223,126.9747|\uacbd\uc758\uc911\uc559\uc120 \uc9c0\ud558 1\uce35 \ub9de\uc774\ubc29|0600-2330
+\ub0a8\uc601|37.5406,126.9712|\ud50c\ub7ab\ud3fc \uc911\uac04|0600-2330
+\uc62c\ub9bc\ud53d\uacf5\uc6d0|37.5162,127.1306|\uc9c0\ud558 1\uce35 \ud3b8\uc758\uc810 \ubb3c\ud488\ubcf4\uad00\ud568 \uc606|0500-2300
+\uc1a1\ud30c\ub098\ub8e8|37.5106,127.1124|\uc9c0\ud558 1\uce35 \ubbfc\uc6d0\ubc1c\uae09\uae30 \uc606|0500-2300
+\uc11d\ucd0c|37.5052,127.1070|\uc9c0\ud558 1\uce35 \uc790\ub3d9\ubb38 \uc606|0500-2300
+\uc11d\ucd0c|37.5052,127.1070|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \uc606|0500-2300
+\uc11d\ucd0c\uace0\ubd84|37.5024,127.0966|\uc9c0\ud558 1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 3\ud638\uae30 \uc55e|0500-2300
+\uc0bc\uc804|37.5045,127.0872|\uc9c0\ud558 1\uce35 \uc5ed\ubb34\ucc3d\uace0 \uc606|0500-2300
+\uc57d\uc218|37.5541,127.0102|6\ud638\uc120 \ud658\uc2b9\uad6c\uac04|0500-2359
+\ub3d9\ub300\ubb38\uc5ed\uc0ac\ubb38\ud654\uacf5\uc6d0|37.5656,127.0091|2\ud638\uc120(2\ubc88 \ucd9c\uad6c \ud558\ubd80 \ube44\uc0c1\ucd9c\uc785\ubb38 \uc606)|0500-2359
+\ub3d9\ub300\ubb38\uc5ed\uc0ac\ubb38\ud654\uacf5\uc6d0|37.5647,127.0053|4\ud638\uc120 \uc9c0\ud558 1\uce35 \uc5ed\ubb34\uc2e4 \uc55e \uc5d8\ub9ac\ubca0\uc774\ud130 \ub4a4\ud3b8|0500-2359
+\uc6b4\uc5f0|37.4395,126.7596|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4|
+\ub0a8\ub3d9\uad6c\uccad|37.4482,126.7366|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4|
+\ub9cc\uc218|37.4550,126.7318|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4|
+\uc11d\ucc9c\uc0ac\uac70\ub9ac|37.4569,126.7104|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 4\ubc88 \ucd9c\uad6c \uc55e|
+\uc608\uc220\ud68c\uad00|37.4493,126.7010|\uc9c0\ud558 1\uce35 \uc0c1\ud5a5 \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc606|
+\uac04\uc11d\uc624\uac70\ub9ac|37.4669,126.7079|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4\u00b7\uc2a4\ub9c8\ud2b8\ub3c4\uc11c\uad00 \uc55e|
+\ubaa8\ub798\ub0b4\uc2dc\uc7a5|37.4558,126.7196|\uc9c0\ud558 2\uce35 \uc5ed\ubb34\uc2e4 \uc606|
+\ubd80\uc0b0\uc5ed(\uae30\ucc28)|35.1152,129.0419|2\uce35 \ucca0\ub3c4\uacbd\ucc30 \ub9de\uc740\ud3b8 \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc606|1000-1800
+\ubd80\uc0b0\uc5ed(\uae30\ucc28)|35.1152,129.0419|1\uce35 5\ubc88 \ucd9c\uc785\uad6c|1000-1800
+\ubd80\uc0b0|35.1153,129.0397|3\ubc88 \ucd9c\uad6c|1000-1800
+\ubc94\uc77c|35.1414,129.0594|1\ubc88 \ucd9c\uad6c|1000-1800
+\ubd80\uc0b0\uc9c4|35.1278,129.0478|6\ubc88 \ucd9c\uad6c|1000-1800
+\ub355\ud3ec|35.1738,128.9839|2\ubc88 \ucd9c\uad6c \ubc29\ud5a5|
+\ubaa8\ub77c|35.1897,128.9886|1\ubc88 \ucd9c\uad6c \ubc29\ud5a5|
+\uad18\ubc95\ub974\ub124\uc2dc\ub5bc|35.1633,128.9777|\uac1c\ucc30\uad6c \uc606 \uace0\uac1d\uc9c0\uc6d0\uc2e4 \uc55e|
+\uc120\ub989|37.5044,127.0486|\uc9c0\ud558 1\ubc88 \ucd9c\uad6c\uc640 \ud654\uc7a5\uc2e4 \uc0ac\uc774|0530-2359
+\uc218\uc11c|37.4874,127.1017|3\ubc88 \ucd9c\uad6c \uc9c0\ud558 \uacf5\uc911\uc804\ud654 \ubd80\uadfc|0530-2359
+\uc2dc\ubbfc\uacf5\uc6d0|37.4583,126.6810|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \ud604\uae08\uc9c0\uae09\uae30 \uc606|
+\uc11d\ubc14\uc704\uc2dc\uc7a5|37.4577,126.6924|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc2dc\uac01\uc7a5\uc560\uc778 \uc810\uc790\uc548\ub0b4\ud310 \uc606|
+\uc778\ucc9c\uac00\uc88c|37.4900,126.6753|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uad6c \ubca4\uce58 \uc606|0500-2359
+\uc11d\ub0a8|37.5072,126.6763|\uc9c0\ud558 1\uce35 \ud604\uae08\uc9c0\uae09\uae30 \uc606|0500-2359
+\uc11c\ubd80\uc5ec\uc131\ud68c\uad00|37.5003,126.6759|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uad6c \ubc29\ud5a5 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606|0500-2359
+\uac00\uc815\uc911\uc559\uc2dc\uc7a5|37.5175,126.6768|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uad6c \uc784\ub300\uc0c1\uac00 \uc606 \uae30\ub465|0500-2359
+\ub3c5\uc815|37.5849,126.6760|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uad6c \uc790\ub3d9\ubb38 \uc55e|0500-2359
+\uac80\ubc14\uc704|37.5611,126.6775|\uc9c0\uc0c1 2\uce35 \ub300\ud569\uc2e4 \uc815\uc0b0\uae30 \uc606|0500-2359
+\uc544\uc2dc\uc544\ub4dc\uacbd\uae30\uc7a5|37.5514,126.6771|\uc9c0\ud558 1\uce35 4\ubc88 \ucd9c\uad6c \uc790\ub3d9\ubb38 \uc55e|0500-2359
+\uc11c\uad6c\uccad|37.5438,126.6768|\uc9c0\ud558 1\uce35 \uac8c\uc774\ud2b8 \uc548\ucabd \uc6b4\uc5f0 \ubc29\ud5a5 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606|0500-2359
+\uac00\uc815|37.5248,126.6754|\uc9c0\ud558 1\uce35 3\ubc88 \ucd9c\uad6c \uac8c\uc774\ud2b8 \uc548\ucabd \uc6b0\uce21|0500-2359
+\uac80\uc554|37.5689,126.6746|\uc9c0\uc0c1 2\uce35 \uac8c\uc774\ud2b8 \uc88c\uce21|0500-2359
+\uac80\ub2e8\uc0ac\uac70\ub9ac|37.6017,126.6565|\uc9c0\ud558 1\uce35 \uac8c\uc774\ud2b8 \uc548\ucabd \uc6b4\uc5f0 \ubc29\ud5a5 \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc606|0500-2359
+\uac80\ub2e8\uc624\ub958|37.5950,126.6280|\uc9c0\uc0c1 2\uce35 \uac8c\uc774\ud2b8 \uc548\ucabd \uac00\uc6b4\ub370 \ubcbd\uba74|0500-2359
+\uc644\uc815|37.5929,126.6730|\uc9c0\ud558 1\uce35 \uac8c\uc774\ud2b8 \uc548\ucabd \uc218\uc720\uc2e4 \uc606|0500-2359
+\ub9c8\uc804|37.5978,126.6672|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uad6c \uc784\ub300\uc0c1\uac00 \uc55e|0500-2359
+\uac00\uc7ac\uc6b8|37.4841,126.6839|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \ubc1c\ub9e4\uae30 \uc606|0500-2359
+\uc655\uae38|37.5950,126.6423|\uc9c0\uc0c1 1\uce35 \uac8c\uc774\ud2b8 \uc548\ucabd \ucc3d\uace0 \uc606|0500-2359
+\ubc15\ucd0c|37.5535,126.7450|\uc9c0\ud558 1\uce35 \uc5ed\ubb34\uc2e4 \ub9de\uc740\ud3b8|0530-2359
+\uade4\ud604|37.5664,126.7425|\uc9c0\uc0c1 2\uce35 \uac8c\uc774\ud2b8 \ubc16|0530-2359
+\uacc4\uc591|37.5716,126.7363|\uc9c0\uc0c1 1\uce35 \ud654\uc7a5\uc2e4 \uc785\uad6c|0530-2359
+\uacbd\uc778\uad50\ub300\uc785\uad6c|37.5383,126.7226|\uc9c0\ud558 2\uce35 \uc5ed\ubb34\uc2e4 \uc606|0530-2359
+\uacc4\uc0b0|37.5432,126.7284|\uc9c0\ud558 1\uce35 3\u00b74\ubc88 \ucd9c\uad6c \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc606|0530-2359
+\ub3d9\ud0c4|37.2001,127.0957|\ub9de\uc774\ubc29|0510-2359;;
+\ubcd1\uc810|37.2068,127.0333|\ub9de\uc774\ubc29|0900-2359;;
+\uc131\ud658|36.9158,127.1270|2\uce35 \uace0\uac1d\ub9de\uc774\ubc29|0600-2200
+\ubd09\uba85|36.8016,127.1363|2\uce35 \ub9e4\ud45c\uc18c \uc606|0600-2200
+\ub450\uc815|36.8338,127.1489|2\uce35 \ub9e4\uc810 \uc606|0600-2200
+\uc30d\uc6a9|36.7938,127.1214|1\uce35 \ub9e4\ud45c\uc18c \uc606|0600-2200
+\ubd80\ubc1c|37.2604,127.4903|\uc5ed \uc548|0500-2320
+\uc774\ucc9c|37.2642,127.4421|\uc5ed \uc548|0500-2320
+\uacfc\ucc9c|37.4328,126.9964|4\ubc88 \ucd9c\uad6c \ubc29\ud5a5 \ubd81\ucabd \uace0\uac1d\uc9c0\uc6d0\uc2e4 \uc55e|0500-2359
+\uc22d\uc758|37.4609,126.6380|\ub9de\uc774\ubc29 1\ubc88 \ucd9c\uad6c \ubc29\ud48d\ubb38 \ubc14\uae65\ucabd|0500-2359
+\uc11c\ub300\uad6c|35.8817,128.5401|3\uce35 \uace0\uac1d\ub300\uae30\uc2e4|0540-2359
+\uac70\uc81c|35.1891,129.0742|3\ud638\uc120 2\ubc88\u00b74\ubc88 \ucd9c\uad6c|0600-2300
+\uac70\uc81c\ud574\ub9de\uc774|35.1812,129.0690|1\uce35 \uc77c\uad11\ud589 \uc5f4\ucc28 \uac8c\uc774\ud2b8 \uc606|0600-2300
+\uac70\uc81c|35.1891,129.0742|\ub3d9\ud574\uc120 3\uce35 \uc911\uc559 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc55e|0600-2300
+\ub300\uc800|35.2133,128.9606|1\ubc88 \ucd9c\uad6c|0516-2340
+\ub355\ub450|35.1820,128.9542|2\ubc88 \ucd9c\uad6c \uad50\ud1b5\uce74\ub4dc \ucda9\uc804\uae30 \uc606|0500-2359
+\uc2e0\ud48d|37.5001,126.9098|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4|0500-2330
+\uc6d4\uace1|37.6019,127.0415|\uc9c0\ud558 2\uce35 \uc2b9\uac15\uae30 \uc55e|0600-2300;0630-2300;0600-2300
+\ub3cc\uacf6\uc774|37.6105,127.0564|\uc9c0\ud558 1\uce35 \ud3b8\uc758\uc810 \uc606|0600-2300
+\ubcf4\ubb38|37.5854,127.0197|\uc9c0\ud558 2\uce35 6\ud638\uc120 \ub300\ud569\uc2e4|0535-2350
+\uc131\uc2e0\uc5ec\ub300\uc785\uad6c|37.5927,127.0167|\uc6b0\uc774\uc2e0\uc124\uc120 \uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uad6c \uc5d8\ub9ac\ubca0\uc774\ud130 \uc55e|0545-2359;0545-2345;0545-2345
+\uc548\uc554|37.5863,127.0290|\uc9c0\ud558 2\uce35 \ubcf4\uad00\ud568\uacfc \uac8c\uc774\ud2b8 \uc0ac\uc774|0530-2359;0530-2354;0530-2354
+\uae38\uc74c|37.6034,127.0250|\uc9c0\ud558 1\uce35 1~4\ubc88 \ucd9c\uad6c\ub85c \ub0b4\ub824\uc640 \uc0c1\uac00 \uc67c\ud3b8|0535-2359;0552-2350;0544-2343
+\ub2f5\uc2ed\ub9ac|37.5668,127.0527|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4|0530-2359
+\uace0\ub824\ub300|37.5903,127.0363|\uac1c\ucc30\uad6c \uc548|0530-2359
+\uae40\ucc9c\uad6c\ubbf8\uc5ed|36.1135,128.1812|\uc815\ubb38 \uc548 \uc67c\ucabd \ubcbd|0530-2359;0900-2200;0900-2200
+\ub2ec\uc131\uacf5\uc6d0|35.8757,128.5821|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4 \uc55e|0530-2330
+\uc11c\ubb38\uc2dc\uc7a5|35.8697,128.5822|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4 \uc55e|0530-2330
+\ub0a8\uc0b0|35.8567,128.5835|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4 \uc55e|0530-2330
+\uacbd\ub300\ubcd1\uc6d0|35.8631,128.6032|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc55e|0530-2330
+\uba85\ub355|35.8572,128.5905|1\ud638\uc120 \uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc55e|0530-2330
+\ubc18\uc6d4\ub2f9|35.8647,128.5933|\ud658\uc2b9\ud1b5\ub85c \ub300\ud569\uc2e4(2\ub300)|0530-2330
+\uc911\uc559\ub85c|35.8709,128.5939|\uc9c0\ud558 2\uce35 \ud654\uc7a5\uc2e4 \uc606(1, 2\ubc88 \ucd9c\uad6c \ucabd)|0530-2330
+\uc11c\uc6d0\uc8fc\uc5ed|37.3486,127.8399|1\uce35 \uc815\ubb38 \ud2f0\ucf13\ubc1c\ub9e4\uae30 \uc67c\ucabd|0900-1800;;
+\uc6d0\uc8fc\uc5ed|37.3160,127.9216|1\uce35 \ub9e4\ud45c\uc18c \uc606|0900-1800;;
+\ub9cc\uc885\uc5ed|37.3537,127.8931|2\uce35 \uc8fc\ucd9c\uc785\uad6c|0900-1800;;
+\uac10\uc0bc|35.8543,128.5479|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \ud654\uc7a5\uc2e4 \uc55e|0500-2300
+\ub450\ub958|35.8572,128.5555|2\ud638\uc120 \uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \ud654\uc7a5\uc2e4 \uc55e|0500-2300
+\ub300\uace1|35.8096,128.5126|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \ud654\uc7a5\uc2e4 \uc55e|0500-2300
+\uad34\uc815|35.1000,128.9925|\uace0\uac1d\uc11c\ube44\uc2a4\uc13c\ud130 \ub9de\uc740\ud3b8|
+\ub2f9\ub9ac|35.1033,128.9742|\uace0\uac1d\uc11c\ube44\uc2a4\uc13c\ud130 \ub9de\uc740\ud3b8|
+\uc2e0\ud3c9|35.0956,128.9606|1\ubc88 \ucd9c\uad6c|
+\ub2e4\ub300\ud3ec\ud574\uc218\uc695\uc7a5|35.0482,128.9659|2\ubc88 \ucd9c\uad6c \ubcf4\uad00\ud568 \uc606|
+\ub2e4\ub300\ud3ec\ud56d|35.0573,128.9711|\ub9cc\ub0a8\uc758 \uc7a5\uc18c \uc54c\ub9bc\ud310 \uc606|
+\ub0ab\uac1c|35.0652,128.9797|\ub9cc\ub0a8\uc758 \uc7a5\uc18c \uc67c\ucabd|
+\uc2e0\uc7a5\ub9bc|35.0742,128.9765|3\ubc88 \ucd9c\uad6c \uadfc\ucc98 \uc54c\ub9bc\ud310 \uc606|
+\ub3d9\ub9e4|35.0898,128.9740|4\ubc88 \ucd9c\uad6c \uc88c\uce21|
+\uc0ac\ud558|35.0997,128.9833|\uace0\uac1d\uc11c\ube44\uc2a4\uc13c\ud130 \uc88c\uce21|
+\uad6d\uc81c\uae08\uc735\uc13c\ud130.\ubd80\uc0b0\uc740\ud589|35.1458,129.0667|\uc9c0\ud558 \uc804\uae30\uc2e4 \ub9de\uc740\ud3b8|0600-2359
+\ubabb\uace8|35.1347,129.0844|\uc9c0\ud558 4\ubc88 \ucd9c\uad6c \ucabd|0600-2359
+\ubb38\ud604|35.1391,129.0674|\uc9c0\ud558 1\ubc88 \ucd9c\uad6c \ucabd|0600-2359
+\ub300\uc5f0|35.1351,129.0922|\uc9c0\ud558 1\ubc88 \ucd9c\uad6c \ucabd|0600-2359
+\ub179\uc591|37.7594,127.0423|\uacf5\uc911\uc804\ud654\ubd80\uc2a4 \uc606|0530-2359
+\uad6c\uc758|37.5372,127.0862|4\ubc88 \ucd9c\uad6c \uac1c\ucc30\uad6c \ubc29\ud5a5|0500-2359
+\uc5b4\ub9b0\uc774\ub300\uacf5\uc6d0|37.5480,127.0747|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uad6c \ubd80\uadfc|0530-2359
+\uad11\ub098\ub8e8|37.5453,127.1035|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \uac8c\uc774\ud2b8 \uc606|0530-2359
+\uc544\ucc28\uc0b0|37.5520,127.0896|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606|0530-2359
+\uad70\uc790|37.5571,127.0795|5\ud638\uc120 7\ubc88 \ucd9c\uad6c \uc9c0\uc0c1\uc6a9 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc9c0\ud558 \ucd9c\uc785\uad6c|0530-2359
+\uad11\uad50\uc911\uc559|37.2877,127.0526|\ud658\uc2b9\uc13c\ud130 \ud558\ud589 \ub300\ud569\uc2e4 \uc911\uc559|
+\uad11\uad50\uc911\uc559|37.2877,127.0526|\ud658\uc2b9\uc13c\ud130 \uc0c1\ud589 \ub300\ud569\uc2e4 \uc911\uc559|
+\uc218\uc6d0|37.2662,126.9999|\ud658\uc2b9\uc13c\ud130 \uc9c0\ud558 1\uce35 \ub9cc\ub0a8\uc758 \uad11\uc7a5|
+\uace0\uc18d\ud130\ubbf8\ub110|37.5048,127.0047|7\ud638\uc120 \uc9c0\ud558 2\uce35 3, 4\ubc88 \ucd9c\uad6c \ubc29\ud5a5 \ub300\ud569\uc2e4 \uad6c\ud638\uc6a9\ud488\ubcf4\uad00\ud568 \uc606(\uac1c\ucc30\uad6c \uc548)|0500-2359
+\ub17c\ud604|37.5111,127.0214|7\ud638\uc120 \uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \uac1c\ucc30\uad6c \uc55e \uae30\ub465(\uac1c\ucc30\uad6c \ubc16)|0500-2359
+\ubc18\ud3ec|37.5082,127.0117|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \uc790\ub3d9\uc0ac\uc9c4\uae30 \uc606(\uac1c\ucc30\uad6c \ubc16)|0500-2359
+\ub0b4\ubc29|37.4876,126.9935|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \uae30\uc220\uc9c0\uc6d0\ubc18 \uc785\uad6c(\uac1c\ucc30\uad6c \uc548)|0500-2359
+\ucd1d\uc2e0\ub300\uc785\uad6c|37.4864,126.9820|7\ud638\uc120 \uc774\uc218\uc5ed \uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc606(\uac1c\ucc30\uad6c \ubc16)|0500-2359
+\uc0ac\ub2f9|37.4764,126.9816|2\ud638\uc120 \uc9c0\ud558 1\uce35 14\ubc88 \ucd9c\uad6c \ud604\uae08\uc778\ucd9c\uae30 \uc606(\uac1c\ucc30\uad6c \ubc16)|0500-2359
+\uc11c\ucd08|37.4919,127.0077|\uc9c0\ud558 1\uce35 3, 4\ubc88 \ucd9c\uad6c \ubaa8\ub798\ud568 \uc606(\uac1c\ucc30\uad6c \ubc16)|0500-2359
+\uace0\uc18d\ud130\ubbf8\ub110|37.5048,127.0047|9\ud638\uc120 \uc9c0\ud558 1\uce35 8-1, 8-2 \ucd9c\uad6c \ubc29\ud5a5 \uac1c\ucc30\uad6c \ubc14\ub85c \uc55e(\uac1c\ucc30\uad6c \ubc16)|0500-2359
+\uace1\uc131\uc5ed|35.2836,127.3037|\uc5ed\uc0ac \ucd9c\uc785\uad6c \uc6b0\uce21|
+\uc5ec\ucc9c\uc5ed|34.7793,127.6638|\ub9e4\ud45c\uc18c \uc606|
+\uc5ec\uc218\uc5d1\uc2a4\ud3ec\uc5ed|34.7530,127.7485|1\uce35 \ub300\ud569\uc2e4 \uc548\ucabd|
+\uc601\ub355\uc5ed|36.4103,129.3773|1\uce35 \ud604\uad00 \uadfc\ucc98|0900-1800
+\uc804\ub300.\uc5d0\ubc84\ub79c\ub4dc|37.2854,127.2195|\ub85c\ube44|0530-2330
+\uae30\ud765|37.2756,127.1165|\uc5d0\ubc84\ub77c\uc778 \ub85c\ube44|0530-2330
+\uc624\uc0b0|37.1455,127.0667|\ud658\uc2b9\uc13c\ud130 \ub85c\ube44 \uc548 ATM \uc606|0900-1800;;
+\ub3d9\uc791|37.5032,126.9792|9\ud638\uc120 2\uce35 \ub300\ud569\uc2e4 7\ubc88 \uae30\ub465|0900-2359
+\uc2e0\uae08\ud638|37.5545,127.0204|\uc9c0\ud558 1\uce35 \ud3b8\uc758\uc810 \uc606|0500-2300
+\ub9c8\uc7a5|37.5661,127.0429|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \ud654\uc7a5\uc2e4 \uc790\ud310\uae30 \uc606|0500-2300
+\uc0c1\uc655\uc2ed\ub9ac|37.5644,127.0293|1-1\ubc88 \ucd9c\uad6c \uc55e|0500-2300
+\ub9c8\uc0b0\uc5ed(\ucc3d\uc6d0)|35.2361,128.5772|3\uce35|0400-2359;0430-2359;0430-2359
+\uad6c\ubbf8|36.1283,128.3311|2\uce35 \ub300\ud569\uc2e4|0900-1800;;
+\uc0ac\uace1|36.0985,128.3564|1\uce35 \ub300\ud569\uc2e4|0900-1800;;
+\ub0a8\uc6d0\uc5ed|35.4112,127.3614|1\uce35 \ub85c\ube44|
+\uac15\ub989\uc5ed|37.7657,128.9007|\uc5ed \uc785\uad6c|0900-2359
+\uc591\ucd0c|37.6416,126.6147|\uc785\uad6c \uc55e|0600-2359
+\uad6c\ub798|37.6454,126.6285|\uc785\uad6c \uc55e|0600-2359
+\ub9c8\uc0b0|37.6406,126.6439|\uc785\uad6c \uc55e|0600-2359
+\uc6b4\uc591|37.6539,126.6838|\uc785\uad6c \uc55e|0600-2359
+\uac78\ud3ec\ubd81\ubcc0|37.6316,126.7057|\uc785\uad6c \uc55e|0600-2359
+\uc0ac\uc6b0|37.6204,126.7197|\uc785\uad6c \uc55e|0600-2359
+\uace0\ucd0c|37.6013,126.7704|\uc785\uad6c \uc55e|0600-2359
+\uae40\ud3ec\uacf5\ud56d|37.5668,126.8025|\uae40\ud3ec\uace8\ub4dc\ub77c\uc778 \uc810\uc790 \uc548\ub0b4\ub3c4 \uc55e|0600-2359
+\uac08\ub9e4|37.6341,127.1148|1\ubc88 \ucd9c\uad6c \uc606|0500-2359;;
+\uad6c\ub9ac|37.6026,127.1407|\ub86f\ub370\ubc31\ud654\uc810 \uc5f0\uacb0\ud1b5\ub85c \uc785\uad6c \uce74\ud398 \uc606|0500-2359;;
+\uad11\uba85|37.4160,126.8845|\ub3d9\ud3b8 1\ubc88\u00b7\uc11c\ud3b8 5\ubc88 \ucd9c\uad6c \ucabd|0500-2359
+\uc548\uc591|37.4019,126.9227|2\uce35 \ub85c\ube44 \uc790\ud310\uae30 \uc606|0900-1800
+\uc6b8\uc0b0\uc5ed(KTX)|35.5515,129.1387|1\uce35 \ub9e4\ud45c\uc18c \uc606|
+\uc2e0\ud0c4\uc9c4\uc5ed|36.4506,127.4284|2\uce35 \ub300\uae30\uc2e4|0900-1800
+\ub300\uc804|36.3316,127.4331|\uae30\ucc28\uc5ed \uc11c\uad11\uc7a5 \uc8fc\ucd9c\uc785\uad6c \ucabd \ub0a8\uc790\ud654\uc7a5\uc2e4 \uc55e|
+\ubca1\uc2a4\ucf54|35.1717,129.1360|\ub3d9\ud574\uc120 \ub300\ud569\uc2e4 1\ubc88 \ucd9c\uad6c \uc606|0500-2359;0540-2359;0540-2359
+\uc13c\ud140\uc2dc\ud2f0|35.1689,129.1318|11\ubc88 \ucd9c\uad6c \uadfc\ucc98|0500-2359
+\ubca1\uc2a4\ucf54|35.1688,129.1389|2\ud638\uc120 \uace0\uac1d\uc11c\ube44\uc2a4\uc13c\ud130\uc5d0\uc11c 8\ubc88 \ucd9c\uad6c \ubc29\ud5a5|0500-2359
+\ubc18\uc5ec\ub18d\uc0b0\ubb3c\uc2dc\uc7a5|35.2178,129.1240|1\ubc88 \ucd9c\uad6c \uc624\ub978\ucabd \uae30\ub465 \uc606|0500-2359
+\ubd80\uc804|35.1647,129.0601|\ub3d9\ud574\uc120 \ub300\ud569\uc2e4 \ub9de\uc774\ubc29|0600-2300
+\ub454\ucd0c\ub3d9|37.5278,127.1362|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4(\ud558\uc120 \uc2b9\uac15\uc7a5 \uacc4\ub2e8 \uc704)|0500-2359
+\uac15\ub3d9\uad6c\uccad|37.5303,127.1205|\uc548\ub0b4\ub370\uc2a4\ud06c \ub9de\uc740\ud3b8|0500-2359
+\ubc1c\uc0b0|37.5587,126.8376|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uad6c \uc9c4\uc785\ub85c|0500-2359
+\uc2e0\ubc29\ud654|37.5675,126.8167|\uc9c0\ud558 1\uce35 3\ubc88 \ucd9c\uad6c \ub2e4\uc774\uc18c \uc55e|0500-2359
+\uac00\uc591|37.5611,126.8551|\uc9c0\ud558 1\uce35 \uc911\uac04\uacc4\ub2e8\ubd80 \uc6a9\uc5ed\ub300\uae30\uc2e4 \uc55e|0500-2359
+\uac00\uc591|37.5611,126.8551|\uc9c0\ud558 1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606|0500-2359
+\uc591\ucc9c\ud5a5\uad50|37.5683,126.8414|\uc9c0\ud558 1\uce35 \ubcc0\uc804\uc2e4 \uc55e|0500-2359
+\ub9c8\uace1\ub098\ub8e8|37.5663,126.8276|\uc9c0\ud558 1\uce35 \ud734\uac8c\uacf5\uac04|0500-2359
+\uae40\ud3ec\uacf5\ud56d|37.5668,126.8025|9\ud638\uc120 \uc9c0\ud558 1\uce35 \uc790\ub3d9\ubc1c\ub9e4\uae30 \uc55e \uacf5\uac04|0500-2359
+\uac1c\ud654\uc0b0|37.5725,126.8068|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \ub9cc\ub0a8\uc758\uc7a5\uc18c \uc758\uc790 \uc606|0500-2359
+\ubc29\ud654|37.5777,126.8128|\uc9c0\ud558 1\uce35 \uacc4\ub2e8 \uc606|0500-2359
+\uc751\uc554|37.5986,126.9156|\uc9c0\ud558 1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc6b0\uce21 \uc804\uc2e4 \uc55e|0600-2300
+\uc5f0\uc2e0\ub0b4|37.6187,126.9206|\ub300\ud569\uc2e4 \uacf5\uacf5\uc804\ud654\ubc15\uc2a4 \uc606|0600-2300
+\uc5ed\ucd0c|37.6061,126.9228|\uc9c0\ud558 1\uce35 4\ubc88 \ucd9c\uad6c\uc640 \uc5d8\ub9ac\ubca0\uc774\ud130 2\ud638\uae30 \uc0ac\uc774|0600-2300
+\uc0c8\uc808|37.5911,126.9136|\ub300\ud569\uc2e4 \uc544\uc774\uc13c\ud130 \uc606|0600-2300
+\ubd88\uad11|37.6105,126.9298|\uace0\uac1d\uc11c\ube44\uc2a4\uc13c\ud130 \uc55e|0600-2300
+\ub3c5\ubc14\uc704|37.6184,126.9330|\uc9c0\ud558 1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606|0600-2300
+\uc548\uad6d|37.5766,126.9855|1, 6\ubc88 \ucd9c\uad6c \ucabd \uad50\ud1b5\uce74\ub4dc \ucda9\uc804\uae30 \uc606|0500-2359
+\ub3d9\ub300\ubb38|37.5710,127.0090|8\ubc88 \ucd9c\uad6c \ubaa8\ub798\ud568 \uc606|0500-2359
+\uad11\ud654\ubb38|37.5716,126.9766|1\uce35 8\ubc88 \ucd9c\uad6c \ucabd \uc18c\ud654\uc804 \uc606|0500-2359
+\ub3d9\ub300\uad6c|35.8785,128.6280|\uacbd\ubd80\uc120 2\ub9de\uc774\ubc29, 2\ubc88 \ucd9c\uc785\uad6c \uc55e|0900-1800;0900-1800;
+\ub9c8\ub4e4|37.6650,127.0577|6\ubc88 \ucd9c\uad6c \uc9c0\ud558 1\uce35|0500-2300;0500-2000;0500-2000
+\uacf5\ub989|37.6256,127.0730|\uc9c0\ud558 1\uce35 \uacc4\ub2e8 \uc606|0500-2300;0500-2000;0500-2000
+\ub178\uc6d0|37.6545,127.0606|7\ud638\uc120 \uc9c0\ud558 1\uce35 4\ubc88 \ucd9c\uad6c \ud558\ub2e8\uacc4\ub2e8 \ubc14\ub85c \uc606|0500-2300
+\uae08\ub0a8\ub85c5\uac00|35.1537,126.9100|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4|0500-2330
+\ub17c\uc0b0\uc5ed|36.2076,127.0930|1\uce35 \ub85c\ube44|0500-2359
+\ub0a8\uad11\uc8fc|35.1390,126.9232|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4|0500-2330
+\uae08\ub0a8\ub85c4\uac00|35.1510,126.9145|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4|0500-2330
+\uacbd\uc8fc\uc5ed|35.7981,129.1394|1\uce35 \ud604\uad00|0900-1800;;
+\ucda9\ubb34\ub85c|37.5614,126.9944|4\ud638\uc120 \uc9c0\ud558 1\uce35 \uc720\uc2e4\ubb3c\uc13c\ud130 \uc55e|0500-2359
+\uc778\ucc9c\uc2dc\uccad|37.4573,126.7019|2\ud638\uc120 \uc9c0\ud558 1\uce35 \uc5ed\ubb34\uc2e4 \uc67c\ud3b8|
+\uc778\ucc9c\uc2dc\uccad|37.4573,126.7019|1\ud638\uc120 \uc9c0\ud558 3\uce35 \uac1c\ucc30\uad6c \uc1a1\ub3c4 \ubc29\uba74|
+\uc778\ucc9c\ub300\uacf5\uc6d0|37.4485,126.7531|\uc9c0\ud558 2\uce35 \uc5ed\ubb34\uc2e4 \uc606|
+\uc784\ud559|37.5451,126.7386|\uc9c0\ud558 1\uce35 \uac8c\uc774\ud2b8 \uc6b0\uce21 \ub9e4\ud45c\uc18c \ub9de\uc740\ud3b8|0530-2359
+\uc791\uc804|37.5303,126.7225|\uc9c0\ud558 1\uce35 \uc5ed\ubb34\uc2e4 \ubd80\uadfc|0530-2359
+\uc790\uac08\uce58|35.0975,129.0269|3\ubc88 \ucd9c\uad6c|
+\uc911\uc559|35.1039,129.0364|12\ubc88 \ucd9c\uad6c|
+\ucd08\uc6d4|37.3734,127.3000|2\ubc88 \ucd9c\uad6c \ucc3d\uac00|0530-2355
+\uc77c\uad11|35.2676,129.2330|2\uce35 \ub85c\ube44|0500-2359
+\ud55c\uc131\ubc31\uc81c|37.5120,127.1184|\uc9c0\ud558 1\uce35 \ud3b8\uc758\uc810 \uc606|0500-2300
+\uc7a5\uc9c0|37.4786,127.1262|\uc9c0\ud558 1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 4\ud638\uae30 \uc55e|0500-2300
+\uc8fc\uc548\uad6d\uac00\uc0b0\ub2e8|37.4736,126.6811|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uad6c \ubc29\uba74 \ubcbd\uba74|0500-2359
+\uc7a0\uc6d0|37.5130,127.0116|\uc9c0\ud558 1\uce35 4\ubc88 \ucd9c\uad6c \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc606(\uac1c\ucc30\uad6c \ubc16)|0500-2359
+\uc911\ub3d9|35.1667,129.1689|\ub9cc\ub0a8\uc758 \uad11\uc7a5|0500-2310
+\uc7a5\uc0b0|35.1700,129.1769|\uace0\uac1d\uc11c\ube44\uc2a4\uc13c\ud130\uc5d0\uc11c 9\ubc88 \ucd9c\uad6c \ubc29\ud5a5|0500-2359
+\ucc9c\ud638|37.5382,127.1234|5~8\ubc88 \ucd9c\uad6c \uac08\ub9bc\uae38|0500-2359
+\uc911\uc559\ubcf4\ud6c8\ubcd1\uc6d0|37.5288,127.1485|\uc9c0\ud558 1\uce35 \uc2e0\ud638\uae30\uacc4\uc2e4 \uc88c\uce21 \ubcbd\uba74|0500-2359
+\uc885\uac01|37.5702,126.9831|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uad6c \ucabd \ub300\ud569\uc2e4 \uac8c\uc774\ud2b8 \uc606|0500-2359
+\uc885\ub85c3\uac00|37.5715,126.9915|\uc9c0\ud558 1\uce35 12\ubc88 \ucd9c\uad6c \ucabd \uad50\ud1b5\uce74\ub4dc \ucda9\uc804\uae30 \uc606|0500-2359
+\ud61c\ud654|37.5821,127.0019|2\ubc88 \ucd9c\uad6c \ucabd \uc2b9\ucc28\uad8c \ud310\ub9e4\uae30 \uc606|0500-2359
+\uc911\uacc4|37.6450,127.0641|7\ud638\uc120 \uc9c0\ud558 2\uce35 \ube44\uc0c1\uac8c\uc774\ud2b8 \ub9de\uc740\ud3b8|0500-2300
+\ud558\uacc4|37.6364,127.0680|7\ud638\uc120 \uc9c0\ud558 1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 2\ud638\uae30 \ub9de\uc740\ud3b8|0500-2300
+\uc2e0\ud765|36.3197,127.4488|\uc9c0\ud558 2\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 2\ud638\uae30 \uc624\ub978\ucabd|0500-2359
+\ud559\ub3d9\uc99d\uc2ec\uc0ac\uc785\uad6c|35.1330,126.9284|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4|0500-2330
+\ud68c\uae30|37.5897,127.0580|2\ubc88 \ucd9c\uad6c \uc55e|0530-2359
+\uccad\ub7c9\ub9ac|37.5802,127.0461|\uacbd\uc758\uc911\uc559\uc120 3\ubc88 \ucd9c\uad6c \uc55e|0530-2359
+\uc81c\uae30\ub3d9|37.5781,127.0349|\uc9c0\ud558 1\uce35 5, 6\ubc88 \ucd9c\uad6c \ubc29\ud5a5 \ub9e4\ud45c\uc18c \uc606|0530-2359
+\uc7a5\ud55c\ud3c9|37.5614,127.0646|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4(\uac1c\ucc30\uad6c \uc548)|0530-2359
+\uccad\ub77c\uc5b8\ub355|35.8642,128.5824|2\uce35 \ud658\uc2b9 \uc5d0\uc2a4\uceec\ub808\uc774\ud130|0530-2330
+\ud558\uc591|35.9094,128.8175|1\uce35 \ub300\ud569\uc2e4|0530-2359
+\uc9c0\ud589|37.8924,127.0557|2\ubc88 \ucd9c\uad6c \ubcbd\uba74|0530-2359
+\uc911\uace1|37.5659,127.0843|\uc9c0\ud558 2\uce35 \uacc4\ub2e8\ubd80 \ubcbd\uba74|0530-2359
+\uccad\ud3c9|37.7355,127.4265|\uac1c\ucc30\uad6c \uc548\ucabd \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc606|0530-2359
+\uc6d4\ud3c9|36.3583,127.3644|\uc9c0\ud558\ucca0 \ub9e4\ud45c\uc18c \ubd80\uadfc|0530-2330
+\uac11\ucc9c|36.3546,127.3545|\uc9c0\ud558\ucca0 \ub9e4\ud45c\uc18c \ubd80\uadfc|0530-2330
+\ud314\ub2ec|35.8978,128.5468|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4|0600-2300
+\ud314\ub2ec\uc2dc\uc7a5|35.8888,128.5679|\uc9c0\uc0c1 2\uce35 \ub300\ud569\uc2e4|0600-2300
+\uce60\uc131\uc2dc\uc7a5|35.8762,128.6049|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4|0600-2300
+\uce60\uace1\uacbd\ub300\ubcd1\uc6d0|35.9584,128.5599|\uc9c0\uc0c1 2\uce35 \ub300\ud569\uc2e4|0600-2300
+\ud559\uc815|35.9515,128.5592|\uc9c0\uc0c1 2\uce35 \ub300\ud569\uc2e4|0600-2300
+\ud314\uac70|35.9440,128.5583|\uc9c0\uc0c1 2\uce35 \ub300\ud569\uc2e4|0600-2300
+\uce60\uace1\uc6b4\uc554|35.9314,128.5545|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4|0600-2300
+\ud0dc\uc804|35.9196,128.5474|\uc9c0\uc0c1 1\uce35 \ub300\ud569\uc2e4|0600-2300
+\ud55c\uac15\uc9c4|37.5396,127.0017|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4|0600-2330
+\ud55c\ub0a8|37.5294,127.0090|1\uce35 \ub9de\uc774\ubc29|0600-2330
+\ud6a8\ucc3d\uacf5\uc6d0\uc55e|37.5390,126.9621|\uc9c0\ud558 1\uce35 5\ubc88 \ucd9c\uad6c \ucabd|0600-2330
+\uc99d\uc0b0|37.5840,126.9098|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc5ec\uc9c1\uc6d0\ud734\uac8c\uc2e4 \uc606|0600-2300
+\ud0dc\ubc31\uc5ed|37.1763,128.9834|\uc5ed \uc785\uad6c|0600-2300
+\uc9c1\uc0b0|36.8709,127.1438|2\uce35 \ub9e4\ud45c\uc18c \uc606|0600-2200
+\ucc9c\uc548|36.8102,127.1464|\uc11c\ubd80\uc5ed\uc0ac \uc548|0600-2200
+\uc885\ud569\uc6b4\ub3d9\uc7a5|35.1912,129.0675|\ub300\ud569\uc2e4 1, 3\ubc88 \ucd9c\uad6c \uadfc\ucc98|0600-2300
+\uc9c0\uac8c\uace8|35.1356,129.0744|\uc9c0\ud558 \uad50\ud1b5\uce74\ub4dc \ucda9\uc804\uae30 \uc606|0600-2359
+\uc804\ud3ec|35.1531,129.0653|\uc5d8\ub9ac\ubca0\uc774\ud130 1\ud638\uae30 \uc606|0600-2300
+\uac1c\uae08|35.1532,129.0206|2\ubc88 \ucd9c\uad6c \uc778\uadfc|0600-2300
+\uac00\uc57c|35.1559,129.0428|\ub9e4\uc810 \uc606|0600-2300
+\uc11c\uba74|35.1577,129.0588|1\ud638\uc120 15\ubc88 \ucd9c\uad6c \uc778\uadfc|0600-2300
+\uc591\uc815|35.1730,129.0712|\ud654\uc7a5\uc2e4 \ub9de\uc740\ud3b8|0600-2300
+\ubc94\ub0b4\uace8|35.1472,129.0592|2\ubc88 \ucd9c\uad6c \uc778\uadfc|0600-2300
+\uc7a5\uae30|37.6440,126.6690|\uc785\uad6c \uc55e|0600-2359
+\ud48d\ubb34|37.6123,126.7326|\uc785\uad6c \uc55e|0600-2359
+\uc778\ucc9c\ud130\ubbf8\ub110|37.4419,126.6997|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc606|
+\uc8fc\uc548|37.4651,126.6799|2\ud638\uc120 \uc9c0\ud558 1\uce35 \uac8c\uc774\ud2b8 \uc548 \uc6b4\uc5f0 \ubc29\ud5a5 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606|
+\uc8fc\ub840|35.1505,129.0031|6\ubc88 \ucd9c\uad6c \ubc29\ud5a5|
+\ud558\ub2e8|35.1061,128.9667|\uace0\uac1d\uc11c\ube44\uc2a4\uc13c\ud130 \uc6b0\uce21|
+\uc7a5\ub9bc|35.0816,128.9773|1\ubc88 \ucd9c\uad6c \uac8c\uc2dc\ud310 \uc606|
+\uc99d\uc0b0|35.3083,129.0103|1\uce35 \uc5ed\ubb34\uc548\uc804\uc2e4 \uc88c\uce21\ud3b8|
+\ub0a8\uc591\uc0b0|35.3253,129.0194|3\ubc88 \ucd9c\uad6c \ubd80\uadfc|
+\uc591\uc0b0|35.3385,129.0264|\ub300\ud569\uc2e4 2\uce35|
+\uad11\uc8fc\uc1a1\uc815|35.1375,126.7915|2\uce35 \ubb3c\ud488\ubcf4\uad00\uc18c|
+\uc778\ud558\ub300|37.4482,126.6498|\uc9c0\ud558 \ub9de\uc774\ubc29 \ub3c4\uc11c\uad00 \uc606|0500-2359
+\uc8fd\uc804|35.8503,128.5371|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \uc5d8\ub9ac\ubca0\uc774\ud130 2\ud638\uae30 \uc606|0500-2300
+\uc9c4\ucc9c|35.8138,128.5224|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uace0\uac1d\uc27c\ud130 \uc606|0500-2300
+`, paid: `
+\uad34\uc815|35.1000,128.9925|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \uadfc\ucc98 \ub300\ud569\uc2e4 \uace0\uac1d\uc13c\ud130 \ub9de\uc740\ud3b8|1|1600
+\uad50\ub300|35.1958,129.0800|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc13c\ud130 \uc606|1|1600
+\uad6c\uc11c|35.2474,129.0913|2\uce35 \ud45c\ub0b4\ub294 \uacf3 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub0a8\uc0b0|35.2653,129.0925|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uace0\uac1d\uc13c\ud130 \ub9de\uc740\ud3b8|1|1600
+\ub0a8\ud3ec|35.0978,129.0347|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3 \uc778\uadfc 1\ubc88 \ub0b4\ubd80 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606|2|1600
+\ub178\ud3ec|35.2836,129.0950|1\uce35 \ub300\ud569\uc2e4 \uace0\uac1d\uc13c\ud130 \uc606|2|1600
+\ub2f9\ub9ac|35.1033,128.9742|\uc9c0\ud558 1\uce35 6\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub300\ud2f0|35.1031,128.9997|\uc9c0\ud558 1\uce35 \ub0b4\ubd80 1\ubc88 \uc5d8\ub9ac\ubca0\uc774\ud130 \uadfc\ucc98 2\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub3d9\ub300\uc2e0|35.1106,129.0176|\uc9c0\ud558 1\uce35 7\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub3d9\ub798|35.2053,129.0780|1\uce35 \ud45c\ub0b4\ub294 \uacf3 4\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|2|1600
+\ubc94\ub0b4\uace8|35.1472,129.0592|\uc9c0\ud558 1\uce35 8\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ubc94\uc5b4\uc0ac|35.2733,129.0927|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ubc94\uc77c|35.1414,129.0594|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uace0\uac1d\uc13c\ud130 \uc606|1|1600
+\ubd80\uc0b0|35.1153,129.0397|\uc9c0\ud558 1\uce35 5\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5 \ub300\ud569\uc2e4 \uace0\uac1d\uc13c\ud130 \uc778\uadfc|2|1600
+\ubd80\uc0b0\ub300|35.2300,129.0894|1\uce35 4\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|2|1600
+\ubd80\uc0b0\uc9c4|35.1278,129.0478|\uc9c0\ud558 1\uce35 6\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ubd80\uc804|35.1625,129.0628|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3 \ub9cc\ub0a8\uc758 \uc7a5\uc18c \ub9de\uc740\ud3b8|1|1600
+\uc0ac\ud558|35.0997,128.9833|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \uc606 \ub0b4\ubd80 1\ubc88 \uc5d8\ub9ac\ubca0\uc774\ud130 \uadfc\ucc98|1|1600
+\uc11c\ub300\uc2e0|35.1108,129.0119|\uc9c0\ud558 1\uce35 4\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc11c\uba74|35.1577,129.0588|\uc9c0\ud558 1\uce35 13\ubc88 \ucd9c\uc785\uad6c \ucabd\u00b7\uc5ed\ubb34\uc2e4 \uc55e \ub4f1|7|1600
+\uc2dc\uccad|35.1797,129.0767|\uc9c0\ud558 1\uce35 3\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc2e0\ud3c9|35.0956,128.9606|1\uce35 \ud45c\ub0b4\ub294 \uacf3 \uc606 2\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc591\uc815|35.1730,129.0712|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3 8\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc5f0\uc0b0|35.1861,129.0815|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3 \uc606 7\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|2|1600
+\uc628\ucc9c\uc7a5|35.2206,129.0867|1\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc790\uac08\uce58|35.0975,129.0269|\uc9c0\ud558 1\uce35 3\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5 \ub300\ud569\uc2e4 \uace0\uac1d\uc13c\ud130 \ub9de\uc740\ud3b8|2|1600
+\uc7a5\uc804|35.2381,129.0881|1\uce35 4\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|2|1600
+\uc88c\ucc9c|35.1342,129.0542|\uc9c0\ud558 1\uce35 5\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc911\uc559|35.1039,129.0364|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3 \uc778\uadfc 13\ubc88 \ub0b4\ubd80 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606|1|1600
+\ucd08\ub7c9|35.1211,129.0430|\uc9c0\ud558 1\uce35 7\ubc88 9\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ud1a0\uc131|35.1008,129.0197|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ud558\ub2e8|35.1061,128.9667|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5 \uc678\ubd80 1\ubc88 \uc5d8\ub9ac\ubca0\uc774\ud130 \uadfc\ucc98|2|1600
+\ub0ab\uac1c|35.0652,128.9797|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \uadfc\ucc98|1|1600
+\ub2e4\ub300\ud3ec\ud56d|35.0573,128.9711|\uc9c0\ud558 1\uce35 3\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub2e4\ub300\ud3ec\ud574\uc218\uc695\uc7a5|35.0482,128.9659|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3\u00b7\ud654\uc7a5\uc2e4 \uadfc\ucc98|1|1600
+\ub3d9\ub9e4|35.0898,128.9740|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc2e0\uc7a5\ub9bc|35.0742,128.9765|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc7a5\ub9bc|35.0816,128.9773|\uc9c0\ud558 1\uce35 2\ubc88 4\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub450\uc2e4|35.2569,129.0914|1\uce35 \ub300\ud569\uc2e4 \uace0\uac1d\uc13c\ud130 \uc606|1|1600
+\uba85\ub95c|35.2122,129.0794|1\uce35 2\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uac00\uc57c|35.1559,129.0428|\uc9c0\ud558 1\uce35 ATM \uc606|1|1600
+\uac10\uc804|35.1555,128.9911|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uac1c\uae08|35.1532,129.0206|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \uc785\uad6c \ubc29\ud5a5|1|1600
+\uacbd\uc131\ub300.\ubd80\uacbd\ub300|35.1376,129.1005|\uc9c0\ud558 1\uce35 \ubb3c\ud488\ubcf4\uad00\ud568 \uc606|2|1600
+\uad11\uc548|35.1579,129.1132|\uc9c0\ud558 1\uce35 ATM \uc606|2|1600
+\uad6c\ub0a8|35.1968,128.9949|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uad6c\uba85|35.2025,128.9993|\uc9c0\ud558 1\uce35 4\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uad6d\uc81c\uae08\uc735\uc13c\ud130.\ubd80\uc0b0\uc740\ud589|35.1458,129.0667|\uc9c0\ud558 1\uce35 \ub9cc\ub0a8\uc758 \uc7a5\uc18c \uc606|1|1600
+\uae08\uace1|35.2673,129.0169|\uc9c0\ud558 1\uce35 \uc2b9\ucc28\uad8c \ubc1c\ub9e4\uae30 \uc606|1|1600
+\uae08\ub828\uc0b0|35.1499,129.1110|\uc9c0\ud558 1\uce35 \uc88b\uc740\uac15\uc548\ubcd1\uc6d0 \uc5f0\uacb0\ud1b5\ub85c \ubc29\ud5a5|2|1600
+\ub0a8\uc591\uc0b0|35.3253,129.0194|2\uce35 \uacf5\uc911\uc804\ud654\uae30 \uc606|1|1600
+\ub0a8\ucc9c|35.1422,129.1080|\uc9c0\ud558 1\uce35 3\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub0c9\uc815|35.1512,129.0123|\uc9c0\ud558 1\uce35 5, 6\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub300\uc5f0|35.1351,129.0922|\uc9c0\ud558 1\uce35 \uc810\uc790\uc548\ub0b4\ud310 \uc606|1|1600
+\ub355\ucc9c|35.2101,129.0054|\uc9c0\ud558 1\uce35 CU \ud3b8\uc758\uc810 \ub9de\uc740\ud3b8|1|1600
+\ub355\ud3ec|35.1738,128.9839|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub3d9\ubc31|35.1615,129.1479|\uc9c0\ud558 1\uce35 \uc810\uc790\uc548\ub0b4\ud310 \uc606|1|1600
+\ub3d9\uc6d0|35.2586,129.0124|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc13c\ud130 \uc55e\ucabd|1|1600
+\ub3d9\uc758\ub300|35.1541,129.0325|\uc9c0\ud558 1\uce35 \ub9cc\ub0a8\uc758 \uc7a5\uc18c \uc606|1|1600
+\ubaa8\ub355|35.1804,128.9856|\uc9c0\ud558 1\uce35 4\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ubaa8\ub77c|35.1897,128.9886|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ubabb\uace8|35.1347,129.0844|\uc9c0\ud558 1\uce35 4\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ubb38\ud604|35.1391,129.0674|\uc9c0\ud558 1\uce35 \uc810\uc790\uc548\ub0b4\ud310 \uc606|1|1600
+\ubbfc\ub77d|35.1672,129.1219|\uc9c0\ud558 1\uce35 \uc810\uc790\uc548\ub0b4\ud310 \uc606|1|1600
+\ubca1\uc2a4\ucf54|35.1688,129.1389|\uc9c0\ud558 1\uce35 \uc810\uc790\uc548\ub0b4\ud310 \uc606|1|1600
+\ubd80\uc0b0\ub300\uc591\uc0b0\ucea0\ud37c\uc2a4|35.3170,129.0138|2\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ubd80\uc554|35.1574,129.0502|\uc9c0\ud558 1\uce35 5\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc0ac\uc0c1|35.1622,128.9853|\uc9c0\ud558 1\uce35 \ubb34\uc778\ubbfc\uc6d0\ubc1c\uae09\uae30 \uc67c\ucabd \ub4f1|2|1600
+\uc13c\ud140\uc2dc\ud2f0|35.1689,129.1318|\uc9c0\ud558 1\uce35 6\u00b78\ubc88, 13\ubc88 \ucd9c\uad6c \ubc29\ud5a5|2|1600
+\uc218\uc601|35.1668,129.1147|\uc9c0\ud558 1\uce35 \uc810\uc790\uc548\ub0b4\ud310 \uc606 \ub4f1|2|1600
+\uc218\uc815|35.2234,129.0092|\uc9c0\ud558 1\uce35 \uc804\ub3d9\ud720\uccb4\uc5b4 \ucda9\uc804\uae30 \uc624\ub978\ucabd|1|1600
+\uc591\uc0b0|35.3385,129.0264|2\uce35 ATM \uc606|1|1600
+\uc728\ub9ac|35.2467,129.0129|\uc9c0\ud558 1\uce35 \uc804\ub3d9\ud720\uccb4\uc5b4 \ucda9\uc804\uae30 \uc67c\ucabd|1|1600
+\uc7a5\uc0b0|35.1700,129.1769|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc13c\ud130 \ub9de\uc740\ud3b8 \ub9cc\ub0a8\uc758 \uad11\uc7a5|2|1600
+\uc804\ud3ec|35.1531,129.0653|\uc9c0\ud558 1\uce35 \ubb3c\ud488\ubcf4\uad00\ud568 \uc606|2|1600
+\uc8fc\ub840|35.1505,129.0031|\uc9c0\ud558 1\uce35 1, 2\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc911\ub3d9|35.1667,129.1689|\uc9c0\ud558 1\uce35 7\ubc88 \ucd9c\uc785\uad6c \ucabd|1|1600
+\uc99d\uc0b0|35.3083,129.0103|1\uce35 \ub9de\uc774\ubc29 \ub0b4 \uadfc\ucc98|1|1600
+\uc9c0\uac8c\uace8|35.1356,129.0744|\uc9c0\ud558 1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 \ucd9c\uc785\uad6c \uc55e\ucabd|1|1600
+\ud574\uc6b4\ub300|35.1635,129.1586|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc13c\ud130 \uc606|2|1600
+\ud638\ud3ec|35.2810,129.0175|2\uce35 \uc2b9\ucc28\uad8c \ubc1c\ub9e4\uae30 \uc606|1|1600
+\ud654\uba85|35.2358,129.0139|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc13c\ud130 \ub9de\uc740\ud3b8|2|1600
+\uac15\uc11c\uad6c\uccad|35.2112,128.9818|3\uce35 \uace0\uac1d\uc13c\ud130 \ub9de\uc740\ud3b8 \uae30\ub465 \uc606|1|1600
+\uac70\uc81c|35.1891,129.0742|\uc9c0\ud558 1\uce35 3, 5, 7\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uad6c\ud3ec|35.2064,128.9963|2\uce35 \uce74\ub4dc\ubcf4\ucda9\uae30 \uc606|1|1600
+\ub0a8\uc0b0\uc815|35.2133,129.0239|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc13c\ud130 \ub9de\uc740\ud3b8|1|1600
+\ub300\uc800|35.2133,128.9606|1\uce35 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub355\ucc9c|35.2101,129.0054|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \ub4e4\uc5b4\uac00\ub294 \ubc29\ud5a5|1|1600
+\ub9cc\ub355|35.2130,129.0365|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ub9dd\ubbf8|35.1715,129.1082|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc13c\ud130 \ub9de\uc740\ud3b8|1|1600
+\ubb3c\ub9cc\uace8|35.1768,129.0857|\uc9c0\ud558 1\uce35 \ud654\ud3d0\uad50\ud658\uae30 \uc606|1|1600
+\ubbf8\ub0a8|35.2060,129.0684|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc13c\ud130 \ub9de\uc740\ud3b8|1|1600
+\ubc30\uc0b0|35.1735,129.0955|\uc9c0\ud558 1\uce35 5\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc0ac\uc9c1|35.1990,129.0650|\uc9c0\ud558 1\uce35 3\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|2|1600
+\uc218\uc601|35.1668,129.1147|\uc9c0\ud558 1\uce35 \ubb3c\ud488\ubcf4\uad00\ud568 \uc606 10\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc219\ub4f1|35.2120,129.0128|\uc9c0\ud558 1\uce35 \ubb3c\ud488\ubcf4\uad00\ud568 \uc624\ub978\ucabd \ubc29\ud5a5|1|1600
+\uc5f0\uc0b0|35.1861,129.0815|\uc9c0\ud558 1\uce35 \uae08\uc740\uac70\ub798\uc18c \uc624\ub978\ucabd \ubc29\ud5a5 \ud45c\ub0b4\ub294 \uacf3 \uadfc\ucc98|1|1600
+\uc885\ud569\uc6b4\ub3d9\uc7a5|35.1912,129.0675|\uc9c0\ud558 1\uce35 ATM \uc606|1|1600
+\uccb4\uc721\uacf5\uc6d0|35.2126,128.9689|2\uce35 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uace0\ucd0c|35.2360,129.1605|2\uce35 1, 3\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uae08\uc0ac|35.2158,129.1152|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3 \ubc29\ud5a5 \ubc14\ub85c \uc55e \uae30\ub465|1|1600
+\ub099\ubbfc|35.2002,129.0908|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3 \ubc29\ud5a5 \ubc14\ub85c \uc55e \uae30\ub465|1|1600
+\ub3d9\ub798|35.2053,129.0780|\uc9c0\ud558 1\uce35 4\ubc88 \ucd9c\uc785\uad6c \ub098\uac00\ub294 \ubc29\ud5a5 \ud654\uc7a5\uc2e4 \uadfc\ucc98|1|1600
+\uc717\ubc18\uc1a1|35.2325,129.1540|2\uce35 \ubb3c\ud488\ubcf4\uad00\ud568 \uc606|1|1600
+\uba85\uc7a5|35.2050,129.1016|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3 \ubc29\ud5a5 \ubc14\ub85c \uc55e \uae30\ub465|1|1600
+\ubbf8\ub0a8|35.2060,129.0684|\uc9c0\ud558 1\uce35 8\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\ubc18\uc5ec\ub18d\uc0b0\ubb3c\uc2dc\uc7a5|35.2178,129.1240|1\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5 \uace0\uac1d\uc27c\ud130 \uc606|1|1600
+\uc11c\ub3d9|35.2133,129.1077|\uc9c0\ud558 1\uce35 \ud45c\ub0b4\ub294 \uacf3 \ubc29\ud5a5 \ubc14\ub85c \uc55e \uae30\ub465|1|1600
+\uc11d\ub300|35.2182,129.1372|1\uce35 1\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc218\uc548|35.2018,129.0838|\uc9c0\ud558 1\uce35 1, 3\ubc88 \ucd9c\uc785\uad6c \ubc29\ud5a5|1|1600
+\uc548\ud3c9|35.2373,129.1718|2\uce35 \ubb3c\ud488\ubcf4\uad00\ud568 \uc606|1|1600
+\uc601\uc0b0\ub300|35.2258,129.1462|2\uce35 \ubb3c\ud488\ubcf4\uad00\ud568 \uc606|1|1600
+\ucda9\ub82c\uc0ac|35.1999,129.0976|\uc9c0\ud558 1\uce35 \ubb3c\ud488\ubcf4\uad00\ud568 \uc606|1|1600
+\uac08\ub9c8|36.3575,127.3726|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 1, 2\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\uac11\ucc9c|36.3546,127.3545|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc5ed\ubb34\uc2e4 \uc55e|1|1000
+\uad6c\uc554|36.3566,127.3308|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 1, 2\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\ub178\uc740|36.3742,127.3178|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc911\uc559|1|1000
+\ub300\ub3d9|36.3295,127.4429|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 3, 4\ubc88 \ucd9c\uad6c \ubc29\ud5a5 \uc624\ub978\ud3b8|1|1000
+\ub300\uc804|36.3316,127.4331|\uc9c0\ud558 3\uce35 \ub300\ud569\uc2e4 1, 2, 3\ubc88 \ucd9c\uad6c \ubc29\ud5a5 \uc5d0\uc2a4\uceec\ub808\uc774\ud130|1|1000
+\ub300\uc804|36.3316,127.4331|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 4\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\ubc18\uc11d|36.3921,127.3146|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 3\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\uc11c\ub300\uc804\ub124\uac70\ub9ac|36.3224,127.4125|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \ud0c1\uad6c\uc7a5 \uc785\uad6c|1|1000
+\uc11c\ub300\uc804\ub124\uac70\ub9ac|36.3224,127.4125|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 3, 4\ubc88 \ucd9c\uad6c \ubc29\ud5a5 \uc5d0\uc2a4\uceec\ub808\uc774\ud130|1|1000
+\uc2dc\uccad|36.3517,127.3867|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 2\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\uc2e0\ud765|36.3197,127.4488|\uc9c0\ud558 2\uce35 \uc2b9\uac15\uc7a5 \uc591\ucabd \uc5d8\ub9ac\ubca0\uc774\ud130 \uc0ac\uc774|1|1000
+\uc624\ub8e1|36.3286,127.4051|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 4\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\uc6a9\ubb38|36.3383,127.3933|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc5ed\ubb34\uc2e4 \uadfc\ucc98 \ubc1c\ub9e4\uae30 \uc55e|1|1000
+\uc6d4\ub4dc\ucef5\uacbd\uae30\uc7a5|36.3668,127.3179|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc911\uc559|1|1000
+\uc6d4\ud3c9|36.3583,127.3644|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 3\ubc88 \ucd9c\uad6c \ubc29\ud5a5 \uc0c1\uac00 \uc55e|1|1000
+\uc720\uc131\uc628\ucc9c|36.3537,127.3415|\uc9c0\ud558 1\uce35 7, 8\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\uc815\ubd80\uccad\uc0ac|36.3577,127.3811|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 1, 2\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\uc911\uad6c\uccad|36.3248,127.4196|\uc9c0\ud558 2\uce35 \ub300\ud569\uc2e4 \uc5ed\ubb34\uc2e4 \uc55e|1|1000
+\uc911\uc559\ub85c|36.3287,127.4258|\uc9c0\ud558 3\uce35 \ub300\ud569\uc2e4 \uac1c\uc9d1\ud45c\uae30 \uc55e|1|1000
+\uc9c0\uc871|36.3841,127.3195|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 2\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\ud0c4\ubc29|36.3454,127.3846|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 2\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\ud310\uc554|36.3169,127.4583|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc911\uc559 3, 4\ubc88 \ucd9c\uad6c \ubc29\ud5a5|1|1000
+\ud604\ucda9\uc6d0|36.3590,127.3215|\uc9c0\ud558 1\uce35 \ub300\ud569\uc2e4 \uc5ed\ubb34\uc2e4 \uc55e|1|1000
+\uac01\uc0b0|35.8678,128.7238|\uc9c0\ud558 1\uce35 \uc5d8\ub9ac\ubca0\uc774\ud130 \uac8c\uc774\ud2b8 \uc55e|1|1000
+\uad50\ub300|35.8511,128.5906|\uc9c0\ud558 2\uce35 \ub9e4\ud45c\uc2e4 \uc55e|1|1000
+\ub300\uace1|35.8096,128.5126|\uc9c0\ud558 2\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc55e|1|1000
+\ub300\uad6c|35.8762,128.5965|\uc9c0\ud558 2\uce35 \uac8c\uc774\ud2b8 \uc55e|1|1000
+\ub300\uba85|35.8393,128.5653|\uc9c0\ud558 1\uce35 \uc548\uc2ec \ubc29\uba74 \uc5d8\ub9ac\ubca0\uc774\ud130 \uac8c\uc774\ud2b8 \uc606|1|1000
+\ub3d9\ub300\uad6c|35.8785,128.6280|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc606|1|1000
+\ub3d9\ucd0c|35.8860,128.6505|\uc9c0\ud558 3\uce35 3\ubc88 \ucd9c\uad6c \uacc4\ub2e8 \uc55e|1|1000
+\uba85\ub355|35.8572,128.5905|\uc9c0\ud558 1\uce35 \ub9e4\ud45c\uc2e4 \uc55e|1|1000
+\ubc18\uc57c\uc6d4|35.8659,128.7137|\uc9c0\ud558 1\uce35 \ub9e4\ud45c\uc2e4 \ub9de\uc740\ud3b8 \uae30\ub465|1|1000
+\ubc18\uc6d4\ub2f9|35.8647,128.5933|\uc9c0\ud558 2\uce35 2\ubc88 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606 \ubcbd\uba74|1|1000
+\ubc29\ucd0c|35.8799,128.6698|\uc9c0\ud558 1\uce35 \ub9e4\ud45c\uc2e4 \uc55e|1|1000
+\uc0c1\uc778|35.8189,128.5376|\uc9c0\ud558 1\uce35 \uc124\ud654\uba85\uace1 \ubc29\uba74 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc606|1|1000
+\uc124\ud654\uba85\uace1|35.7986,128.4894|\uc9c0\ud558 1\uce35 \ud1b5\ub85c|1|1000
+\uc11c\ubd80\uc815\ub958\uc7a5|35.8373,128.5571|\uc9c0\ud558 1\uce35 2, 3\ubc88 \ucd9c\uad6c \uacc4\ub2e8 \uc606|1|1000
+\uc1a1\ud604|35.8311,128.5518|\uc9c0\ud558 2\uce35 \uacc4\ub2e8 \uc606 \ubcbd\uba74|1|1000
+\uc2e0\uae30|35.8668,128.7017|\uc9c0\ud558 1\uce35 \ub9e4\ud45c\uc2e4 \uc55e|1|1000
+\uc2e0\ucc9c|35.8745,128.6172|\uc9c0\ud558 1\uce35 \ub9e4\ud45c\uc2e4 \uc55e|1|1000
+\uc544\uc591\uad50|35.8872,128.6396|\uc9c0\ud558 3\uce35 \uc790\ub3d9\ubc1c\ub9e4\uae30\uc2e4 \uc606|1|1000
+\uc548\uc2ec|35.8712,128.7338|\uc9c0\ud558 1\uce35 1\ubc88 \ucd9c\uad6c \uacc4\ub2e8 \ud1b5\ub85c|1|1000
+\uc548\uc9c0\ub791|35.8392,128.5740|\uc9c0\ud558 1\uce35 1\ubc88 \uc5d8\ub9ac\ubca0\uc774\ud130 \ud1b5\ub85c|1|1000
+\uc601\ub300\ubcd1\uc6d0|35.8443,128.5882|\uc9c0\ud558 1\uce35 1, 3\ubc88 \ucd9c\uad6c \uacc4\ub2e8 \uc55e \ubcbd\uba74|1|1000
+\uc6a9\uacc4|35.8763,128.6814|\uc9c0\ud558 1\uce35 \uc790\ub3d9\ubc1c\ub9e4\uae30\uc2e4 \uc55e|1|1000
+\uc6d4\ubc30|35.8161,128.5301|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \ub9de\uc740\ud3b8 \ubcbd\uba74|1|1000
+\uc6d4\ucd0c|35.8237,128.5455|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uad6c \ucabd \ub9e4\ud45c\uc2e4 \uc606|1|1000
+\uc728\ud558|35.8698,128.6928|\uc9c0\ud558 1\uce35 2\ubc88 \ucd9c\uad6c \uacc4\ub2e8 \ud1b5\ub85c|1|1000
+\uc911\uc559\ub85c|35.8709,128.5939|\uc9c0\ud558 2\uce35 1\ubc88 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc55e|1|1000
+\uc911\uc559\ub85c|35.8709,128.5939|\uc9c0\ud558 2\uce35 2\ubc88 \uc5d8\ub9ac\ubca0\uc774\ud130 \uc55e|1|1000
+\uc9c4\ucc9c|35.8138,128.5224|\uc9c0\ud558 1\uce35 \ud504\ub9b0\ud2b8\uce74\ud398 \ub9e4\uc7a5 \uc548|1|1000
+\uce60\uc131\uc2dc\uc7a5|35.8762,128.6049|\uc9c0\ud558 2\uce35 \uc27c\ud130 \uc55e|1|1000
+\ub3d9\uad6c\uccad|35.8845,128.6323|\uc9c0\ud558 1\uce35 \ub9e4\ud45c\uc2e4 \ub9de\uc740\ud3b8 \ubcbd\uba74|1|1000
+\ud574\uc548|35.8838,128.6591|\uc9c0\ud558 2\uce35 \ub9e4\ud45c\uc2e4 \uc55e|1|1000
+\ud604\ucda9\ub85c|35.8407,128.5808|\uc9c0\ud558 1\uce35 \ub9e4\ud45c\uc2e4 \uc55e|1|1000
+\ud654\uc6d0|35.8043,128.5004|\uc9c0\ud558 1\uce35 \uac8c\uc774\ud2b8 \uc911\uac04 \uae30\ub465 \uc55e|1|1000
+\uac10\uc0bc|35.8543,128.5479|\uc9c0\ud558 2\uce35 \ud654\uc7a5\uc2e4 \uc785\uad6c \uc6b0\uce21|1|1000
+\uac15\ucc3d|35.8531,128.4790|\uc9c0\ud558 2\uce35 \ub9cc\ub0a8\uc758 \uad11\uc7a5 \uc548|1|1000
+\uacbd\ub300\ubcd1\uc6d0|35.8631,128.6032|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \uc55e|1|1000
+\uacc4\uba85\ub300|35.8515,128.4920|\uc9c0\ud558 2\uce35 \ubc1c\ub9e4\uae30\uc2e4 \ub9de\uc740\ud3b8|1|1000
+\uace0\uc0b0|35.8430,128.6934|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \ub9de\uc740\ud3b8 \ubcbd\uba74|1|1000
+\ub0b4\ub2f9|35.8602,128.5646|\uc9c0\ud558 1\uce35 \uc790\ub3d9\ubc1c\ub9e4\uae30\uc2e4 \uc55e|1|1000
+\ub2e4\uc0ac|35.8650,128.4583|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc55e|1|1000
+\ub2f4\ud2f0|35.8548,128.6541|\uc9c0\ud558 1\uce35 \uc790\ub3d9\ubc1c\ub9e4\uae30\uc2e4 \ub9de\uc740\ud3b8 \ubcbd\uba74|1|1000
+\uc218\uc131\uc54c\ud30c\uc2dc\ud2f0|35.8427,128.6800|\uc9c0\ud558 3\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \ub9de\uc740\ud3b8|1|1000
+\ub300\uad6c\uc740\ud589|35.8599,128.6140|\uc9c0\ud558 1\uce35 \uc27c\ud130 \uc606|1|1000
+\ub300\uc2e4|35.8573,128.4656|\uc9c0\ud558 2\uce35 \ud654\uc7a5\uc2e4 \uc55e|1|1000
+\ub450\ub958|35.8572,128.5555|\uc9c0\ud558 2\uce35 \ud654\uc7a5\uc2e4 \ub9de\uc740\ud3b8 \ubcbd\uba74|1|1000
+\ub9cc\ucd0c|35.8588,128.6449|\uc9c0\ud558 2\uce35 \uc790\ub3d9\ubc1c\ub9e4\uae30\uc2e4 \ub9de\uc740\ud3b8 \ubcbd\uba74|1|1000
+\ubb38\uc591|35.8641,128.4370|3\uce35 \uc790\ub3d9\ubc1c\ub9e4\uae30\uc2e4 \uc55e|1|1000
+\ubc18\uace0\uac1c|35.8623,128.5728|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \uc55e|1|1000
+\ubc18\uc6d4\ub2f9|35.8647,128.5933|\uc9c0\ud558 3\uce35 \ud654\uc7a5\uc2e4 \uc55e|1|1000
+\ubc18\uc6d4\ub2f9|35.8647,128.5933|\uc9c0\ud558 3\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc55e|1|1000
+\ubc94\uc5b4|35.8591,128.6257|\uc9c0\ud558 3\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \ub9de\uc740\ud3b8 \ubcbd\uba74|1|1000
+\uc0ac\uc6d4|35.8371,128.7152|\uc9c0\ud558 3\uce35 \ud654\uc7a5\uc2e4 \uc55e|1|1000
+\uc131\uc11c\uc0b0\uc5c5\ub2e8\uc9c0|35.8518,128.5022|\uc9c0\ud558 2\uce35 \uc5ed\ubb34\uc2e4 \uc55e|1|1000
+\uc218\uc131\uad6c\uccad|35.8587,128.6360|\uc9c0\ud558 2\uce35 \uc790\ub3d9\ubc1c\ub9e4\uae30\uc2e4 \uc55e|1|1000
+\uccad\ub77c\uc5b8\ub355|35.8642,128.5824|\uc9c0\ud558 1\uce35 \uc790\ub3d9\ubc1c\ub9e4\uae30\uc2e4 \uc55e|1|1000
+\uc2e0\ub9e4|35.8408,128.7050|\uc9c0\ud558 2\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc55e|1|1000
+\uc5f0\ud638|35.8500,128.6700|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \ub9de\uc740\ud3b8 \ubcbd\uba74|1|1000
+\uc601\ub0a8\ub300|35.8364,128.7530|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc55e|1|1000
+\uc6a9\uc0b0|35.8491,128.5288|\uc9c0\ud558 2\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \ucabd \uc790\ub3d9\ubc1c\ub9e4\uae30\uc2e4 \uc55e|1|1000
+\uc774\uace1|35.8506,128.5158|\uc9c0\ud558 2\uce35 \ubc1c\ub9e4\uae30\uc2e4 \uc55e|1|1000
+\uc784\ub2f9|35.8341,128.7411|\uc9c0\ud558 1\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc55e|1|1000
+\uc815\ud3c9|35.8341,128.7287|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \uc55e|1|1000
+\uc8fd\uc804|35.8503,128.5371|\uc9c0\ud558 3\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc55e|1|1000
+` };
 
 // ===== 08-voice.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc74c\uc131 \uc548\ub0b4(\ube0c\ub77c\uc6b0\uc800 \ub0b4\uc7a5 \uc74c\uc131) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -10314,15 +10937,22 @@ function powerItem(x) {
     h('span', { class: 'item__txt' }, h('div', { class: 'item__name', text: x.name }), h('div', { class: 'item__addr', text: sub.filter(Boolean).join(' \u00b7 ') || ' ' })),
     h('span', { class: 'item__dist num', text: fmtDistStr(x.d) }));
 }
-// \ub300\uc911\uad50\ud1b5 \uc548\ub0b4 \uc911: \uc774\uc81c \ud0c0\uace0 \ub0b4\ub9b4 \uc5ed \uac00\uc6b4\ub370 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud560 \uc218 \uc788\ub294 \uc5ed(\uc5ed\uae4c\uc9c0 350m \uc548)
+// \ub300\uc911\uad50\ud1b5 \uc548\ub0b4 \uc911: \uc774\uc81c \ud0c0\uace0 \ub0b4\ub9b4 \uc5ed \uac00\uc6b4\ub370 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud560 \uc218 \uc788\ub294 \uc5ed(\ubaa8\ub4e0 \ub3c4\uc2dc, \uc5ed\ub9c8\ub2e4 \ud55c \ubc88)
+const samePw = (a, b) => a.k === b.k && a.name === b.name && a.lat === b.lat && a.lon === b.lon;
 function powerOnWay(n) {
-  if (!n || !n.tg || !CHG.rail) return [];
+  if (!n || !n.tg) return [];
   const out = [];
   for (const l of n.it.legs.slice(n.tg.view().k)) if (l.kind !== 'walk') for (const q of [l.from, l.to]) {
-    const x = nearCharge(q, { within: 350, n: 1, kind: 'rail' })[0];
-    if (x && !out.some(y => y.name === x.name)) out.push({ ...x, d: S.me ? hav([S.me.lon, S.me.lat], [x.lon, x.lat]) : x.d });
+    const x = chargeStop(q, l.kind === 'subway');
+    if (x && !out.some(y => samePw(x, y))) out.push({ ...x, d: S.me ? hav([S.me.lon, S.me.lat], [x.lon, x.lat]) : x.d });
   }
   return out;
+}
+// \ucda9\uc804\ud558\ub294 \uacf3\uc758 \uc790\ub8cc \uc774\ub984\uacfc \ub0a0\uc9dc: \ud0a4\ub85c \ubc1b\uc740 \uac83, \ubc1b\uc9c0 \uc54a\uc740 \ucabd\uc740 \uc571\uc5d0 \ub4e0 \ubaa9\ub85d
+function chgCredit() {
+  const got = ['rail', 'pub'].filter(k => CHG[k] && CHG[k].length), app = [got.includes('pub') ? '' : CHG_SRC.pub, got.includes('rail') ? '' : CHG_SRC.paid].filter(Boolean), [y, m] = CHG_DATA.at.split('-');
+  return [got.length ? `\ucda9\uc804\ud558\ub294 \uacf3: \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 ${got.map(k => `\u2018${CHG_SRC[k]}\u2019`).join('\u00b7')}(${dayLabel(chgAt())} \ubc1b\uc74c).` : '',
+    app.length ? `\uc5ed\uc758 \ucda9\uc804\uae30: \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 ${app.map(k => (k === CHG_SRC.paid ? `\uad6d\uac00\ucca0\ub3c4\uacf5\ub2e8 \u2018${k}\u2019` : `\u2018${k}\u2019`)).join('\u00b7')}(\uc571\uc5d0 \ub4e0 \ubaa9\ub85d, ${y}\ub144 ${+m}\uc6d4\uc5d0 \uc77d\uc74c).` : ''].filter(Boolean).join(' ');
 }
 function drawPower() {
   const box = document.getElementById('powerBox');
@@ -10342,19 +10972,19 @@ function drawPower() {
   if (dest) {
     out.push(seg([['me', '\ub0b4 \uadfc\ucc98'], ['dest', '\ub3c4\ucc29\uc9c0 \uadfc\ucc98']], PW.at, k => { PW.at = k; loadPower(); }, '\uc5b4\ub514 \uadfc\ucc98\ub97c \ubcfc\uae4c'));
   }
-  // \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3(\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138)
-  const free = [], bad = Object.keys(CHG.err);
-  if (!key && !chgHas()) {
-    free.push(h('div', { class: 'keyline', id: 'powerNoKey' }, h('p', { class: 'note', style: 'margin:0', text: '\uc9c0\ud558\ucca0\uc5ed\u00b7\uc8fc\ubbfc\uc13c\ud130\uc5d0 \uc788\ub294 \ud734\ub300\ud3f0 \ucda9\uc804\uae30\ub294 \uc124\uc815\uc5d0 \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \ud0a4(\ubb34\ub8cc)\ub97c \ub123\uc73c\uba74 \ub098\uc635\ub2c8\ub2e4.' }),
-      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPowerKey', onclick: openPowerKey, text: '\ud0a4 \ub123\uae30' })));
-  } else {
-    const L = p ? nearCharge(p) : [];
-    if (L.length) free.push(list(L));
-    else if (PW.busy && !chgHas()) free.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '\ucda9\uc804\ud558\ub294 \uacf3\uc744 \ubc1b\ub294 \uc911\u2026'));
-    else if (p && chgHas()) free.push(h('p', { class: 'empty', text: '3km \uc548\uc5d0 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud560 \uc218 \uc788\ub2e4\uace0 \uc801\ud78c \uacf3\uc774 \uc5c6\uc2b5\ub2c8\ub2e4.' }));
-    if (bad.length && !PW.busy) free.push(h('div', { class: 'keyline', id: 'powerBad' }, h('p', { class: 'warnline', style: 'margin:0;flex:1', text: chgErrText(bad[0], CHG.err[bad[0]]) }),
-      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPowerKey, text: '\ud0a4 \ud655\uc778' })));
-  }
+  // \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3: \uc5ed\uc740 \uc571\uc5d0 \ub4e0 \ubaa9\ub85d\uc73c\ub85c \uc5b8\uc81c\ub098, \uc8fc\ubbfc\uc13c\ud130 \ub4f1\uc740 \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \ud0a4\uac00 \uc788\uc73c\uba74. \uc704 \u2018\ud0c0\uace0 \ub0b4\ub9b4 \uc5ed\u2019\uc5d0 \ub098\uc628 \uc5ed\uc740 \ub418\ud480\uc774\ud558\uc9c0 \uc54a\ub294\ub2e4
+  const free = [], bad = Object.keys(CHG.err), had = !!(CHG.pub && CHG.pub.length);
+  const L = p ? nearCharge(p, { n: 6 + way.length }).filter(x => !way.some(y => samePw(x, y))).slice(0, 6) : [];
+  const seen = way.concat(L), paid = seen.some(x => x.k === 'rail' && /\uc6d0/.test(x.fee + x.where));
+  if (seen.some(x => x.free)) free.push(h('p', { class: 'power__p', id: 'powerHow', text: `\uc5ed\uc5d0\uc11c\ub294 \u2018\uc804\ub3d9\ud720\uccb4\uc5b4 \uae09\uc18d\ucda9\uc804\uae30\u2019\uc5d0 \ub538\ub9b0 \ud734\ub300\ud3f0 \uce78\uc5d0 \uaf42\uc2b5\ub2c8\ub2e4.${paid ? ' \uc694\uae08\uc774 \uc801\ud78c \uac83\uc740 \ub530\ub85c \uc788\ub294 \uc720\ub8cc \ucda9\uc804\uae30\uc785\ub2c8\ub2e4.' : ''} \ucda9\uc804\uc120\uc774 \uc5c6\uc744 \uc218 \uc788\uc73c\ub2c8 \ucc59\uaca8 \uac00\uc138\uc694.` }));
+  if (L.length) free.push(list(L));
+  else if (p && way.some(x => hav([p.lon, p.lat], [x.lon, x.lat]) <= 3000)) free.push(h('p', { class: 'empty', text: '3km \uc548\uc5d0\ub294 \uc704\uc5d0 \uc801\uc740 \uc5ed\ubfd0\uc785\ub2c8\ub2e4.' }));
+  else if (p && !(PW.busy && key && !had)) free.push(h('p', { class: 'empty', text: `3km \uc548\uc5d0 \ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud560 \uc218 \uc788\ub2e4\uace0 \uc801\ud78c ${had ? '\uacf3' : '\uc5ed'}\uc774 \uc5c6\uc2b5\ub2c8\ub2e4.` }));
+  if (PW.busy && key && !had) free.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '\uc8fc\ubbfc\uc13c\ud130 \ub4f1 \ucda9\uc804\ud558\ub294 \uacf3\uc744 \ubc1b\ub294 \uc911\u2026'));
+  if (!key && !had) free.push(h('div', { class: 'keyline', id: 'powerNoKey' }, h('p', { class: 'note', style: 'margin:0', text: '\uc8fc\ubbfc\uc13c\ud130\u00b7\ub3c4\uc11c\uad00 \ub4f1\uc5d0 \uc788\ub294 \ucda9\uc804\uae30\ub294 \uc124\uc815\uc5d0 \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \ud0a4(\ubb34\ub8cc)\ub97c \ub123\uc73c\uba74 \ud568\uaed8 \ub098\uc635\ub2c8\ub2e4.' }),
+    h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPowerKey', onclick: openPowerKey, text: '\ud0a4 \ub123\uae30' })));
+  if (key && bad.length && !PW.busy) free.push(h('div', { class: 'keyline', id: 'powerBad' }, h('p', { class: 'warnline', style: 'margin:0;flex:1', text: chgErrText(bad[0], CHG.err[bad[0]]) }),
+    h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPowerKey, text: '\ud0a4 \ud655\uc778' })));
   out.push(group('powerFree', '\ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud560 \uc218 \uc788\ub294 \uacf3', ...free));
   // \ud3b8\uc758\uc810
   const st = [];
@@ -10363,7 +10993,7 @@ function drawPower() {
   else if (PW.stores.length) st.push(list(PW.stores));
   else st.push(h('p', { class: 'empty', text: PW.storeErr ? '\ud3b8\uc758\uc810\uc744 \ucc3e\ub294 \uc11c\ubc84\uc5d0 \uc5f0\uacb0\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc7a0\uc2dc \ub4a4 \ub2e4\uc2dc \uc5f4\uc5b4 \ubcf4\uc138\uc694.' : '\uc9c0\ub3c4 \uc790\ub8cc\uc5d0 1km \ub0a8\uc9d3 \uc548\uc758 \ud3b8\uc758\uc810\uc774 \uc5c6\uc2b5\ub2c8\ub2e4. \uc2e4\uc81c\ub85c\ub294 \uc788\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.' }));
   out.push(group('powerStores', '\uac00\uae4c\uc6b4 \ud3b8\uc758\uc810', h('p', { class: 'power__p', text: '\ucda9\uc804\uc120\uacfc \ubcf4\uc870\ubc30\ud130\ub9ac\ub97c \ud31d\ub2c8\ub2e4. \ud3f0\uc744 \ucda9\uc804\ud574 \uc8fc\ub294\uc9c0\ub294 \uac00\uac8c\ub9c8\ub2e4 \ub2e4\ub985\ub2c8\ub2e4.' }), ...st));
-  out.push(h('p', { class: 'credits', id: 'powerSrc', text: ['\ud3b8\uc758\uc810: ' + (vwKey() ? '\ube0c\uc774\uc6d4\ub4dc \u00b7 ' : '') + 'OpenStreetMap(Photon\u00b7Nominatim).', chgHas() ? `\ucda9\uc804\ud558\ub294 \uacf3: \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \u2018${CHG_SRC.rail}\u2019\u00b7\u2018${CHG_SRC.pub}\u2019(${dayLabel(chgAt())} \ubc1b\uc74c). \uace0\uc7a5 \ub098\uac70\ub098 \uc5c6\uc5b4\uc84c\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.` : ''].filter(Boolean).join(' ') }));
+  out.push(h('p', { class: 'credits', id: 'powerSrc', text: ['\ud3b8\uc758\uc810: ' + (vwKey() ? '\ube0c\uc774\uc6d4\ub4dc \u00b7 ' : '') + 'OpenStreetMap(Photon\u00b7Nominatim).', chgCredit(), '\uace0\uc7a5 \ub098\uac70\ub098 \uc5c6\uc5b4\uc84c\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.'].join(' ') }));
   box.replaceChildren(...out);
 }
 
@@ -10431,8 +11061,11 @@ function openPowerKey() {
   const el = document.getElementById('powerGroup');
   if (el) el.scrollIntoView({ block: 'start' });
 }
+// \uc571\uc5d0 \ub4e0 \uc5ed\uc758 \uc218(\ud658\uc2b9\uc5ed\uc740 \ud558\ub098\ub85c)
+const chgBuiltN = () => new Set([...chgBuilt().free, ...chgBuilt().paid].map(x => { const i = /[\uc5ed)]$/.test(x.name) ? -1 : chgNode(x.name, x.lat, x.lon, 400); return i < 0 ? x.name : chgRoot(i); })).size;
 function powerGroup(st) {
-  const has = () => (chgHas() ? `\ubc1b\uc544 \ub454 \uc790\ub8cc: \uc5ed ${(CHG.rail || []).length}\uacf3, \uc8fc\ubbfc\uc13c\ud130 \ub4f1 ${(CHG.pub || []).length.toLocaleString('ko-KR')}\uacf3(${dayLabel(chgAt())}).` : '');
+  const num = k => chgList().filter(x => x.k === k).length.toLocaleString('ko-KR');
+  const has = () => (chgHas() ? `\ubc1b\uc544 \ub454 \uc790\ub8cc: \uc5ed ${num('rail')}\uacf3, \uc8fc\ubbfc\uc13c\ud130 \ub4f1 ${num('pub')}\uacf3(${dayLabel(chgAt())}).` : '');
   const msg = h('span', { class: 'muted', id: 'powerMsg', style: 'font-size:12.5px;display:block', 'aria-live': 'polite', text: has() || (bikeKey() ? '\uc544\uc9c1 \ubc1b\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4.' : '') });
   const get = h('button', { class: 'btn btn--sm', type: 'button', id: 'powerGet', text: '\uc790\ub8cc \ubc1b\uae30', onclick: async () => {
     if (!bikeKey()) { msg.textContent = '\uba3c\uc800 \uc704\uc758 \u2018\uc790\uc804\uac70\u2019 \uce78\uc5d0 \ud0a4\ub97c \ub123\uc73c\uc138\uc694.'; return; }
@@ -10447,7 +11080,7 @@ function powerGroup(st) {
     row('\uc808\uc804 \ud654\uba74 \uc800\uc808\ub85c \ucf1c\uae30', '\uc548\ub0b4 \uc911 \ubc30\ud130\ub9ac\uac00 \uc774\ub9cc\ud07c \ub0a8\uc73c\uba74 \uc9c0\ub3c4\ub97c \ub044\uace0 \uac80\uc740 \ubc14\ud0d5\uc5d0 \ub2e4\uc74c \uc548\ub0b4\ub9cc \ubcf4\uc5ec \uc90d\ub2c8\ub2e4. \uc74c\uc131\uc740 \uadf8\ub300\ub85c \ub098\uc624\uace0, \ud654\uba74\uc744 \ub204\ub974\uba74 \uc9c0\ub3c4\ub97c \uc7a0\uae50 \ubd05\ub2c8\ub2e4', seg([[0, '\ub044\uae30'], [10, '10%'], [15, '15%'], [20, '20%']], st.batDim, k => setS('batDim', k), '\uc808\uc804 \ud654\uba74 \uc800\uc808\ub85c \ucf1c\uae30')),
     h('div', { class: 'row' },
       h('div', { class: 'row__label' }, h('b', { text: '\ud734\ub300\ud3f0 \ucda9\uc804\ud558\ub294 \uacf3 \uc790\ub8cc' }),
-        h('span', null, '\u2018\uc790\uc804\uac70\u2019 \uce78\uc5d0 \ub123\uc740 \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \ud0a4\ub97c \ud568\uaed8 \uc501\ub2c8\ub2e4. ', link(15151819, 'fileData.do', 'rail'), '\uc640 ', link(15034533, 'standard.do', 'pub'), ' \ud654\uba74\uc5d0\uc11c \uac01\uac01 \u2018\ud65c\uc6a9\uc2e0\uccad\u2019\uc744 \ud558\uba74 \uc9c0\ud558\ucca0\uc5ed\u00b7\uc8fc\ubbfc\uc13c\ud130\uc758 \ucda9\uc804\uae30\uac00 \u2018\ucda9\uc804\ud560 \uacf3\u2019\uc5d0 \ub098\uc635\ub2c8\ub2e4. \ud55c \ub2ec\uc5d0 \ud55c \ubc88 \ubc1b\uc544 \ub450\uc5b4(\uba87 MB) \uc778\ud130\ub137\uc774 \uc5c6\uc5b4\ub3c4 \ubcf4\uc785\ub2c8\ub2e4. \uc640\uc774\ud30c\uc774\uc5d0\uc11c \ubbf8\ub9ac \ubc1b\uc544 \ub450\uc138\uc694.')),
+        h('span', null, `\uc5ed ${chgBuiltN()}\uacf3\uc758 \ucda9\uc804\uae30\ub294 \uc571\uc5d0 \ub4e4\uc5b4 \uc788\uc5b4 \ud0a4 \uc5c6\uc774\ub3c4 \ub098\uc635\ub2c8\ub2e4. \uc8fc\ubbfc\uc13c\ud130\u00b7\ub3c4\uc11c\uad00 \ub4f1\uae4c\uc9c0 \ubcf4\ub824\uba74 \u2018\uc790\uc804\uac70\u2019 \uce78\uc5d0 \ub123\uc740 \uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 \ud0a4\ub85c `, link(15151819, 'fileData.do', 'rail'), '\uc640 ', link(15034533, 'standard.do', 'pub'), ' \ud654\uba74\uc5d0\uc11c \uac01\uac01 \u2018\ud65c\uc6a9\uc2e0\uccad\u2019\uc744 \ud558\uc138\uc694. \ud55c \ub2ec\uc5d0 \ud55c \ubc88 \ubc1b\uc544 \ub450\uc5b4(\uba87 MB) \uc778\ud130\ub137\uc774 \uc5c6\uc5b4\ub3c4 \ubcf4\uc785\ub2c8\ub2e4. \uc640\uc774\ud30c\uc774\uc5d0\uc11c \ubbf8\ub9ac \ubc1b\uc544 \ub450\uc138\uc694.')),
       get, h('div', { style: 'flex:1 1 100%;margin-top:-6px' }, msg)));
 }
 
@@ -11302,7 +11935,7 @@ function openSettings() {
       h('p', null, '\uac80\uc0c9: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' \u00b7 Nominatim \u2014 ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim \uc774\uc6a9 \uc815\ucc45' }), '(\uc790\ub3d9\uc644\uc131 \uae08\uc9c0, \ucd08\ub2f9 1\ud68c \uc774\ud558, \uacb0\uacfc \uc800\uc7a5 \ud6c4 \uc7ac\uc0ac\uc6a9)\uc744 \uc9c0\ud0a4\ub3c4\ub85d \uac80\uc0c9 \ubc84\ud2bc\uc744 \ub20c\ub800\uc744 \ub54c\ub9cc \uc694\uccad\ud558\uace0 \uacb0\uacfc\ub97c \uc774 \uae30\uae30\uc5d0 7\uc77c\uac04 \ubcf4\uad00\ud569\ub2c8\ub2e4.'),
       h('p', null, '\uc8fc\uc18c\u00b7\uac74\ubb3c \uac80\uc0c9(\uc778\uc99d\ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '\ube0c\uc774\uc6d4\ub4dc(\uad6d\ud1a0\uad50\ud1b5\ubd80 \uacf5\uac04\uc815\ubcf4 \uc624\ud508\ud50c\ub7ab\ud3fc)' }), ' \uac80\uc0c9\u00b7\uc9c0\uc624\ucf54\ub354 API'),
       h('p', null, '\ub300\uc911\uad50\ud1b5: \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' \ub300\uc911\uad50\ud1b5 \uae38\ucc3e\uae30 API, \uc5c6\uc73c\uba74 \uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\ub85c \ucd9c\ubc1c\u00b7\ub3c4\ucc29\ub9cc \ub118\uae41\ub2c8\ub2e4(\uc2e4\uc2dc\uac04 \ub3c4\ucc29 \uc815\ubcf4\ub294 \uadf8 \uc571\uc5d0\uc11c).'),
-      h('p', null, '\ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uacf3(\ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0): \uad6d\ud1a0\uad50\ud1b5\ubd80 \u300c\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44\u300d\u00b7\uc9c0\ubc29\uc790\uce58\ub2e8\uccb4 \u300c\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u300d(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '). \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc\u00b7OpenStreetMap(Photon\u00b7Nominatim). \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uae30\uacc4\uc758 \uc704\uce58\ub294 \uac01 \ud68c\uc0ac\uc758 \uc571\uc5d0\uc11c \ubd05\ub2c8\ub2e4.'),
+      h('p', null, '\ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uc5ed: \uc9c0\ubc29\uc790\uce58\ub2e8\uccb4 \u300c\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u300d\uc640 \uad6d\uac00\ucca0\ub3c4\uacf5\ub2e8 \u300c\ud734\ub300\ud3f0\ucda9\uc804\uc124\ube44\u300d\uc5d0\uc11c \uace8\ub77c \uc571\uc5d0 \ub123\uc740 \ubaa9\ub85d, \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0\uc5d0\ub294 \uc0c8\ub85c \ubc1b\uc740 \u300c\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u300d\uc640 \uad6d\ud1a0\uad50\ud1b5\ubd80 \u300c\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44\u300d(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '). \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc\u00b7OpenStreetMap(Photon\u00b7Nominatim). \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uae30\uacc4\uc758 \uc704\uce58\ub294 \uac01 \ud68c\uc0ac\uc758 \uc571\uc5d0\uc11c \ubd05\ub2c8\ub2e4.'),
       h('p', null, '\uc790\uc804\uac70 \ub300\uc5ec\uc18c: \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0 \ud589\uc815\uc548\uc804\ubd80 \ud55c\uad6d\uc9c0\uc5ed\uc815\ubcf4\uac1c\ubc1c\uc6d0 \u300c\uc804\uad6d \uacf5\uc601\uc790\uc804\uac70 \uc2e4\uc2dc\uac04 \uc815\ubcf4\u300d(', h('a', { href: 'https://www.data.go.kr/data/15126639/openapi.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '), \uc5c6\uc73c\uba74 ', h('a', { href: 'https://citybik.es', target: '_blank', rel: 'noopener', text: 'CityBikes' }), ' \uacf5\uac1c \uc790\ub8cc. \uc2a4\uc719\u00b7\uc9c0\ucfe0 \uac19\uc740 \uc804\uae30\uc790\uc804\uac70\uc758 \uc704\uce58\ub294 \uacf5\uac1c\ub41c \uc790\ub8cc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.'),
       h('p', null, '\uc2e4\uc2dc\uac04 \uad50\ud1b5: ', h('a', { href: 'https://www.its.go.kr/opendata/', target: '_blank', rel: 'noopener', text: '\uad6d\uac00\uad50\ud1b5\uc815\ubcf4\uc13c\ud130(ITS)' }), ' \uad50\ud1b5\uc18c\ud1b5\uc815\ubcf4 \uc9c0\ub3c4 \ud0c0\uc77c\u00b7WFS(\ub3c4\ub85c \uad6c\uac04 \uc0c9, \uace0\uc18d\uad6d\ub3c4\u00b7\uc77c\ubc18\uad6d\ub3c4 \ud1b5\uacfc \uc18d\ub3c4 \u2014 5\ubd84 \ub2e8\uc704, \uc778\uc99d\ud0a4 \uc5c6\uc774 \uacf5\uac1c)'),
       h('p', null, '\ub2e8\uc18d \uce74\uba54\ub77c: \uacbd\ucc30\uccad\u00b7\uc9c0\ubc29\uc790\uce58\ub2e8\uccb4 \u300c\uc804\uad6d\ubb34\uc778\uad50\ud1b5\ub2e8\uc18d\uce74\uba54\ub77c\ud45c\uc900\ub370\uc774\ud130\u300d(', h('a', { href: 'https://www.data.go.kr/data/15028200/standard.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), ')'),
