@@ -164,6 +164,7 @@ function boot() {
   window.__navi = { S, store, MV, Traffic, RT, ttRemain, Voice, navFix, startTrip, finishNav, applyTheme, openSettings, openPlaces, onPos, reversePlace, searchPlaces, renderSheet, renderChips, setSheetSize, addToHome, ENV, openSubway, SUBV, setSubPin, subToMe, STT, subTimesTick, openPlace, ICV,
     legSkip, nextLeg, pickDock, bikeLegsOf, _docks,
     BAT, DIM, CHG, batWatch, setDim, dimPeek, openPower, resumeLoad, loadCharge, aheadSay,
+    CT, openCanteens, cantAll, cantOpen,
     TF, findTrips, monthSums, openTripLines, pickLines, exportFile, backupDue,
     ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }

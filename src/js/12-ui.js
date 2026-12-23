@@ -40,6 +40,7 @@ const IC = {
   bars: '<path d="M4 6.5h13M4 12h8M4 17.5h16"/>',
   batt: '<rect x="2.5" y="7" width="16.5" height="10" rx="2.6"/><path d="M22 10.7v2.6"/><path d="m11.6 9-2.4 3.4h3.2L10 15.6"/>',
   store: '<path d="M4.5 10v9.5h15V10"/><path d="M3 9.2 5 4.5h14l2 4.7a2.6 2.6 0 0 1-4.5 1 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0 2.6 2.6 0 0 1-4.5-1z"/><path d="M9.5 19.5v-5h5v5"/>',
+  meal: '<path d="M7.2 3.5v17M4.4 3.5v4.4a2.8 2.8 0 0 0 5.6 0V3.5"/><path d="M17.6 20.5v-7.2h-3V8.6c0-2.9 1.3-4.7 3-5.1z"/>',
   layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m4 12.6 8 4.2 8-4.2M4 16.4l8 4.2 8-4.2"/>',
 };
 const ic = (n, size = 22, fill = false) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -310,7 +311,8 @@ function homeSheet() {
     h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' },
       h('button', { class: 'btn btn--sm', type: 'button', id: 'btnSaveHere', onclick: () => saveHere() }, h('span', { svg: ic('pin', 16) }), '현재 위치 저장'),
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', onclick: openPlaces }, h('span', { svg: ic('star', 16) }), '내 장소 관리'),
-      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPower', onclick: openPower }, h('span', { svg: ic('batt', 16) }), '충전할 곳')),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPower', onclick: openPower }, h('span', { svg: ic('batt', 16) }), '충전할 곳'),
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnCant', onclick: openCanteens }, h('span', { svg: ic('meal', 16) }), '공공 식당')),
     gpsNote());
   return [resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...(S.homeTab === 'fav' ? froutesSection() : []), list, manage];
 }
@@ -378,8 +380,8 @@ function searchSheet() {
   const q = $('#q').value;
   const out = [];
   if (S.searching) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '검색하는 중…'));
-  const loc = localMatches(q), pw = powerHint(q);
-  if (pw) out.push(pw);
+  const loc = localMatches(q);
+  out.push(...[powerHint(q), cantHint(q)].filter(Boolean));
   const done = S.results && !S.searching && q.trim() === S.lastQuery;
   if (done && q.trim() && loc.length) {     // 검색을 눌러도 내 장소(이름·메모)가 맞으면 맨 위에
     out.push(h('div', { class: 'sec-head' }, h('h2', { text: `내 장소 ${loc.length}곳` })));
@@ -392,6 +394,7 @@ function searchSheet() {
     out.push(h('div', { class: 'sec-head' }, h('h2', { text: r.items.length ? `‘${S.lastQuery}’ 검색 결과 ${r.items.length}곳` : `‘${S.lastQuery}’ 검색 결과가 없습니다` })));
     if (r.vwErr) out.push(h('p', { class: 'warnline', text: r.vwErr + ' (설정 → 주소·건물 검색)' }));
     if (r.note) out.push(h('p', { class: 'recline', text: r.note }));
+    if (CANT_WORDS.test(S.lastQuery) && r.items.some(p => !cantOf(p))) out.push(h('p', { class: 'recline', id: 'cantAsk', text: CANT_ASK }));      // 목록에 없는 구내식당(v6.5)
     if (!r.items.length) out.push(h('p', { class: 'empty', text: r.errors.length ? '검색 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.' : `지도 자료(OpenStreetMap)에 없는 곳일 수 있습니다. 지도를 길게 누르면 그 위치를 바로 고를 수 있습니다.${vwKey() ? '' : ' 아파트·건물 이름과 도로명 주소까지 찾으려면 설정 → 주소·건물 검색에서 브이월드 인증키를 넣으세요.'}` }));
     const list = h('ul', { class: 'list' });
     r.items.forEach(p => list.append(placeItem(p, { onClick: () => openPlace(p) })));
@@ -454,7 +457,8 @@ function placeSheet() {
   const d = S.me ? hav([S.me.lon, S.me.lat], [p.lon, p.lat]) : null;
   const meta = [p.cat, p.addr].filter(Boolean).join(' · ');
   const saved = savedAt(p);
-  const memo = p.memo || (saved && saved.place.memo) || '';
+  const ct = cantOf(p);                                                        // 공공 식당 목록에 있는 곳(v6.5): 시간·요금은 아래 칸에
+  const memo = [p.memo, saved && saved.place.memo].find(m => m && !(ct && m === cantMemo(ct))) || '';
   const stn = p.sub != null && SUBWAY_DATA.st[p.sub] ? p.sub : null;     // 지하철역(노선도에서 연 곳)
   const sf = stn != null ? stationFrom() : null;                            // 노선도에 핀을 꽂았으면 핀에서 잰다(v4.1)
   const sd = sf ? hav([sf.p.lon, sf.p.lat], [p.lon, p.lat]) : d;
@@ -483,6 +487,7 @@ function placeSheet() {
     onclick: e => { const on = toggleFav(p); e.currentTarget.replaceChildren(h('span', { svg: ic('star', 20, on) }), on ? '저장됨' : '저장'); toast(on ? '즐겨찾기에 넣었습니다' : '즐겨찾기에서 뺐습니다'); refreshPts(); } },
     h('span', { svg: ic('star', 20, fav) }), fav ? '저장됨' : '저장'));
   out.push(acts);
+  if (ct) out.push(cantCard(ct));
   const bk = bookingKinds(p);                          // 기차역·버스터미널: 공식 예매 앱(v4.5)
   if (bk.length) out.push(bookingBox(bk));
   if (stn != null) out.push(stationTimes(stn));      // 지하철역: 다음 열차(시간표)·실시간은 지도 앱으로(v4.2)

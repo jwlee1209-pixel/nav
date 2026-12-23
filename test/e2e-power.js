@@ -161,12 +161,13 @@ const btn = (p, name) => p.click(`#dialog button:has-text("${name}")`);
   t('배터리 창: 얼마나 더 쓸 수 있는지, 앞으로 갈 길 목록', () => { assert.match(v, /더 쓸 수 있습니다/); assert.deepStrictEqual(ah, ['1 890m 가서 우회전 율곡로', '2 1.9km 가서 우회전 대학로', '3 390m 가서 도착 시험극장']); });
   await btn(p, '닫기');
   // 잠깐 꽂았다 뺀 것(선이 헐거움)은 다시 말하지 않고, 1분 넘게 충전했으면 처음부터
+  // (배터리를 바꾸는 것과 남은 시간을 정하는 것은 한 번에 — 두 걸음 사이가 벌어지면 1초마다 도는 추정이 남은 시간을 되돌려 놓는다)
   await p.evaluate(() => { window.__batt(null, true); window.__batt(null, false); }); await far(p, 9000); s = await said(p);
-  await p.evaluate(() => { window.__batt(19, true); window.__navi.S.nav.bat.chT -= 70e3; window.__batt(null, false); }); await far(p, 9000); const s2 = await said(p);
+  await p.evaluate(() => { const n = window.__navi.S.nav; window.__batt(19, true); n.bat.chT -= 70e3; n.lastSt = { ...n.lastSt, remDur: 9000, nextDist: 5000 }; window.__batt(null, false); }); await far(p, 9000); const s2 = await said(p);
   t('헐거운 선에는 되풀이하지 않고, 충전한 뒤에는 다시 살핀다', () => { assert.deepStrictEqual(s, []); assert.match(s2[0], /19퍼센트 남았습니다\. 도착하기 전에 꺼질 수 있습니다/); });
   await p.evaluate(() => { window.__batt(16, true); window.__batt(13); }); s = await said(p); v = await vis(p, '#batpill');
   t('꽂혀 있는데도 3% 줄면 충전이 약하다고', () => { assert.match(s[0], /^충전기에 꽂혀 있는데도 배터리가 줄고 있습니다\. 절전 화면을/); assert(v); });
-  await p.evaluate(() => { const b = window.__navi.S.nav.bat; b.chT -= 30 * 60e3; b.said = {}; }); await far(p, 3600); s = await said(p); v = await p.evaluate(() => Math.round(window.__navi.S.nav.bat.now.rate));
+  await p.evaluate(() => { const n = window.__navi.S.nav, b = n.bat; b.chT -= 30 * 60e3; b.said = {}; n.lastSt = { ...n.lastSt, remDur: 3600, nextDist: 5000 }; window.__navi.batWatch(); }); await far(p, 3600); s = await said(p); v = await p.evaluate(() => Math.round(window.__navi.S.nav.bat.now.rate));
   t('약한 충전기: 꽂은 뒤 30분에 3% 줄었으면 한 시간에 6%로 셈하고, 더 센 충전기로 바꾸라고', () => { assert.strictEqual(v, 6); assert.deepStrictEqual(s, ['배터리가 13퍼센트 남았습니다. 도착하면 약 7퍼센트 남겠습니다']); });
   // 끝낼 때 잰 빠르기를 배운다
   await p.evaluate(() => { const b = window.__navi.S.nav.bat; b.run.map = { d: 30, h: 1 }; window.__navi.finishNav(false); });
