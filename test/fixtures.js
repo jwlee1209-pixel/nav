@@ -417,4 +417,19 @@ const STORES = [
   { name: '세븐일레븐 라온점', lon: 126.9988, lat: 37.5715 }, { name: '이마트24 마루점', lon: 127.0002, lat: 37.5704 },
 ];
 
-module.exports = { DOCKS, cornerTrip, cornerResponse, P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths, CHARGE_PUB, CHARGE_RAIL, STORES };
+// 지점이 많은 가게(v6.7 가까운 순, 지어낸 이름 ‘가온커피’): 시청 둘레 3km 안 12곳 · 4~11km 40곳 · 다른 도시 70곳.
+//  vw = 브이월드의 이름(지점 이름까지), osm = 지도 자료의 이름(대개 지점 이름이 없고, 열에 셋은 빠져 있다. 자리도 20m쯤 다르다)
+const CHAIN = (() => {
+  const km = (c, d, deg) => [c[0] + d / (111.2 * Math.cos(c[1] * Math.PI / 180)) * Math.sin(deg * Math.PI / 180), c[1] + d / 111.2 * Math.cos(deg * Math.PI / 180)];
+  const out = [], put = (name, at, road, i) => out.push({ vw: `가온커피 ${name}점`, osm: i % 10 < 7 ? '가온커피' : null, lon: +at[0].toFixed(5), lat: +at[1].toFixed(5), road });
+  const near = [0.4, 0.7, 1.1, 1.3, 1.6, 1.9, 2.2, 2.4, 2.6, 2.8, 2.9, 3.0];
+  near.forEach((d, i) => put('하늘' + (i + 1), km(P.A, d, i * 137), '서울특별시 가상구 하늘로', i));
+  for (let i = 0; i < 40; i++) put('파랑' + (i + 1), km(P.A, 4 + i * 0.17, i * 97), '서울특별시 가상구 파랑로', i);
+  const city = [['부산', 129.075, 35.18], ['대구', 128.601, 35.871], ['대전', 127.385, 36.35], ['광주', 126.852, 35.16], ['강릉', 128.876, 37.752], ['제주', 126.531, 33.499], ['전주', 127.148, 35.824]];
+  city.forEach(([n, x, y], c) => { for (let i = 0; i < 10; i++) put(n + (i + 1), km([x, y], 0.5 + i * 0.6, i * 83 + c * 11), n + ' 나래구 나래로', i); });
+  return out;
+})();
+// 브이월드에는 아직 없고 지도 자료에만 있는 새 지점
+const CHAIN_NEW = { lon: 126.98620, lat: 37.56050 };
+
+module.exports = { CHAIN, CHAIN_NEW, DOCKS, cornerTrip, cornerResponse, P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths, CHARGE_PUB, CHARGE_RAIL, STORES };

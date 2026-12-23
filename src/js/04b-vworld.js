@@ -50,8 +50,8 @@ function vwURL(path, params) {
 }
 
 // 응답: {response: {status: OK | NOT_FOUND | ERROR, result: …, error: {code, text}}}
-async function vwCall(path, params, signal) {
-  const data = await vworldPace(() => jsonp(vwURL(path, params), { timeout: 10000, signal }));
+async function vwCall(path, params, signal, timeout = 10000) {
+  const data = await vworldPace(() => jsonp(vwURL(path, params), { timeout, signal }));
   const r = data && data.response;
   if (!r) { const e = new Error('응답 형식이 다릅니다'); e.kind = 'vworld'; throw e; }
   if (r.status === 'NOT_FOUND') return null;
@@ -60,7 +60,9 @@ async function vwCall(path, params, signal) {
     e.kind = 'vworld'; e.code = r.error && r.error.code;
     throw e;
   }
-  return r.result || null;
+  const out = r.result || null;
+  if (out && r.record) Object.defineProperty(out, 'total', { value: +r.record.total || 0 });     // 모두 몇 곳인지(준 것은 size 까지)
+  return out;
 }
 
 // '서울특별시 가상구 가온로3가길 7' → '가온로3가길 7', '서울특별시 가상구 가온동 170' → '가온동 170'
@@ -97,8 +99,19 @@ async function vworldSearch(q, near, signal, { local = false } = {}) {
     add(await vwCall('search', { ...base, type: 'address', category: 'road' }, signal), 'road');
     if (!out.length) add(await vwCall('search', { ...base, type: 'address', category: 'parcel' }, signal), 'parcel');
   }
-  if (!out.length) add(await vwCall('search', { ...base, type: 'place' }, signal), 'place');
+  if (!out.length) {
+    const res = await vwCall('search', { ...base, type: 'place' }, signal);
+    add(res, 'place');
+    out.full = !!res && res.total > res.items.length;      // 더 있는데 15곳만 받음 → 가까운 곳은 둘레에서 따로 찾는다(v6.7)
+  }
   return out;
+}
+
+// 장소 이름을 네모 안에서만 찾기(가까운 순, v6.7)
+async function vworldIn(q, box, signal, size = 100) {
+  const r = await vwCall('search', { service: 'search', request: 'search', version: '2.0', crs: 'EPSG:4326', size, page: 1, query: q, type: 'place', bbox: boxText(box) }, signal, 6000);
+  const got = (r && r.items) || [], total = Math.max(got.length, (r && r.total) || 0);
+  return { items: got.map(it => vwItem(it, 'place')).filter(Boolean), total, full: total > got.length };
 }
 
 // 좌표 → 도로명 주소(없으면 지번)

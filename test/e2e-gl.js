@@ -60,6 +60,11 @@ const END = G.decodePolyline(TRIP.legs[0].shape, 6).pop();
   await page.click('.go .btn:has-text("모의")');
   await page.waitForFunction(() => window.__navi.S.nav && window.__navi.S.nav.simObj);
   await page.click('#simbar .seg button:text-is("×10")');
+  // 2 km 안내가 나올 때까지는 ×4 로: 컴퓨터가 바빠 화면이 2초씩 멈추면 ×10 은 한 번에 500 m 를 건너뛰어 2 km 안내 없이 1 km 안내가 나온다(v6.7 때 v6.6 에서도 똑같이 되풀이해 확인)
+  await page.waitForFunction(() => { const n = window.__navi.S.nav.lastSt; return n && n.next && n.next.kind === 'exit' && n.nextDist < 3300; }, null, { timeout: 30000, polling: 50 });
+  await page.click('#simbar .seg button:text-is("×4")');
+  await page.waitForFunction(() => window.__said.some(t => /출구입니다/.test(t)), null, { timeout: 30000 });
+  await page.click('#simbar .seg button:text-is("×10")');
   // 출구 1.5 km 안: 띠
   await page.waitForFunction(() => { const e = document.getElementById('mpGl'); return e && !e.hidden; }, null, { timeout: 30000 });
   const pill = await ev(() => { const e = document.getElementById('mpGl'), n = window.__navi.S.nav.lastSt; return { text: e.textContent, c: e.style.getPropertyValue('--gl'), d: Math.round(n.nextDist), w: e.getBoundingClientRect().width, inPanel: document.getElementById('mpanel').contains(e) }; });

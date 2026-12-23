@@ -190,7 +190,7 @@ const btn = (p, name) => p.click(`#dialog button:has-text("${name}")`);
 
   console.log('절전 화면');
   x = await open(browser, { lv: 14 }); ({ p } = x);
-  await p.evaluate(() => { window.__dimPeek = 900; });
+  await p.evaluate(() => { window.__dimPeek = 2600; });      // 누르고 읽기까지 1초쯤 걸린다(지도를 다시 그리느라) — 900 이면 읽기 전에 다시 어두워질 수 있다(v6.7)
   await start(p, 'car'); await said(p); await later(p); s = await said(p);
   const dimv = () => p.evaluate(() => ({ dim: document.querySelector('#app').dataset.dim || '', map: getComputedStyle(document.querySelector('#map')).visibility, turn: document.querySelector('#mpTitle').textContent, meta: document.querySelector('meta[name="theme-color"]').content, bg: getComputedStyle(document.querySelector('#mpanel')).backgroundColor, sleep: window.__navi.MV.asleep }));
   v = await dimv();
@@ -203,7 +203,7 @@ const btn = (p, name) => p.click(`#dialog button:has-text("${name}")`);
   await p.click('#dimTap', { position: { x: 195, y: 380 } }); await p.waitForTimeout(350); v = await dimv();
   const cam = await p.evaluate(() => { const M = window.__navi.MV, c = M.map.getCenter(), s = M.map.getSource('routes')._data; const g = (s.features || (s.geojson || {}).features)[0].geometry.coordinates[0]; return { cam: [c.lng, c.lat], veh: M.vehPos, head: g }; });
   t('누르면 지도가 돌아오고, 차와 남은 길이 지금 자리에', () => { assert.strictEqual(v.dim, ''); assert.strictEqual(v.map, 'visible'); assert(Math.abs(cam.veh[1] - (F.P.A[1] + 220 / 111320)) < 2e-5, JSON.stringify(cam)); assert(Math.abs(cam.cam[1] - cam.veh[1]) < 1e-5); assert(Math.abs(cam.head[1] - cam.veh[1]) < 3e-4, JSON.stringify(cam)); });
-  await p.waitForFunction(() => document.querySelector('#app').dataset.dim === '1', null, { timeout: 3000 }); t('잠깐 뒤 다시 절전 화면으로', () => {});
+  await p.waitForFunction(() => document.querySelector('#app').dataset.dim === '1', null, { timeout: 8000 }); t('잠깐 뒤 다시 절전 화면으로', () => {});
   await p.click('#dimOff'); await p.waitForTimeout(120); v = await dimv(); const r2 = await drive(p, 240, 320);
   await p.evaluate(() => { window.__navi.batWatch(); window.__batt(13); }); const v2 = await dimv();
   t('‘절전 끄기’: 지도를 다시 그리고, 이번 안내에서는 저절로 켜지 않는다', () => { assert.strictEqual(v.dim, ''); assert(v.meta !== '#000000'); assert(r2 > 5, r2); assert.strictEqual(v2.dim, ''); });

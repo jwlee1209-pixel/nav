@@ -81,31 +81,36 @@ function cachePut(key, val) {
   saveStore();
 }
 
-async function photonSearch(q, near, signal) {
-  const u = new URL(PHOTON + '/api/');
+// km: 현재 위치에서 이만큼 떨어진 네모 안에서만(가까운 곳 더 찾기, v6.7). zoom 은 어디까지를 같은 거리로 볼지 — 크게 주면 바로 곁을 앞에
+async function photonFetch(q, near, signal, km = 0) {
+  const u = new URL(PHOTON + '/api/'), limit = km ? 50 : 12;
   u.searchParams.set('q', q);
-  u.searchParams.set('limit', '12');
-  u.searchParams.set('bbox', KR_BBOX.join(','));
+  u.searchParams.set('limit', String(limit));
+  u.searchParams.set('bbox', km ? boxText(boxAt(near, km)) : KR_BBOX.join(','));
   // lang 을 비우면 Photon 은 브라우저 언어 목록(ko-KR, ko, en-US, en …)에서 자기가 아는 첫 언어(영어)를 골라
   // 'Lets Run Park: Yeongcheon' 처럼 영문 이름·주소를 돌려준다. default = 현지(한국어) 이름
   u.searchParams.set('lang', 'default');
   if (near) { u.searchParams.set('lat', (+near.lat).toFixed(4)); u.searchParams.set('lon', (+near.lon).toFixed(4)); }
-  const data = await photonPace(() => fetchJSON(u.toString(), { timeout: 10000, signal }));
-  return (data.features || []).map(photonToPlace).filter(Boolean);
+  if (km) u.searchParams.set('zoom', '18');
+  const f = (await photonPace(() => fetchJSON(u.toString(), { timeout: km ? 6000 : 10000, signal }))).features || [];
+  return { items: f.map(photonToPlace).filter(Boolean), total: 0, full: f.length >= limit };
 }
+const photonSearch = async (q, near, signal) => (await photonFetch(q, near, signal)).items;
 
-async function nominatimSearch(q, near, signal) {
+async function nominatimSearch(q, near, signal, box = null) {
   const u = new URL(NOMINATIM + '/search');
   u.searchParams.set('q', q);
   u.searchParams.set('format', 'jsonv2');
   u.searchParams.set('addressdetails', '1');
-  u.searchParams.set('limit', '10');
+  u.searchParams.set('limit', box ? '40' : '10');
   u.searchParams.set('accept-language', 'ko');
   u.searchParams.set('countrycodes', 'kr');
-  if (near) u.searchParams.set('viewbox', [near.lon - 0.5, near.lat + 0.4, near.lon + 0.5, near.lat - 0.4].map(v => v.toFixed(3)).join(','));
-  const data = await nominatimPace(() => fetchJSON(u.toString(), { timeout: 10000, signal }));
+  if (box) { u.searchParams.set('viewbox', boxText(box)); u.searchParams.set('bounded', '1'); }      // 네모 안에서만
+  else if (near) u.searchParams.set('viewbox', [near.lon - 0.5, near.lat + 0.4, near.lon + 0.5, near.lat - 0.4].map(v => v.toFixed(3)).join(','));
+  const data = await nominatimPace(() => fetchJSON(u.toString(), { timeout: box ? 6000 : 10000, signal }));
   return (Array.isArray(data) ? data : []).map(nominatimToPlace).filter(Boolean);
 }
+const nominatimIn = async (q, box, signal) => { const items = await nominatimSearch(q, null, signal, box); return { items, total: 0, full: items.length >= 40 }; };
 
 // 붙여 쓴 아파트·건물 이름이나 번지까지 쓴 주소가 지도 자료(OSM)에 그대로 없을 때 차례로 줄여 다시 찾는다
 //  '가온누리타운2차아파트' → '가온누리타운2차' → '가온누리타운 2차' → '누리타운 2차' → '누리타운'(근처에서만)
@@ -140,19 +145,21 @@ const LOCAL_KINDS = new Set(['short', 'core']);   // 이름을 줄여 흔해진 
 
 const normName = s => String(s || '').replace(/\s+|아파트|APT/gi, '');
 
-// 한 가지 검색어로: 브이월드(인증키가 있으면) → Photon → (주소이거나 결과가 적으면) Nominatim
+// 한 가지 검색어로: 브이월드(인증키가 있으면)와 Photon 에 함께 → (주소이거나 결과가 적으면) Nominatim
 async function searchOnce(v, near, signal, errs) {
   const addressy = looksLikeAddress(v.q);
-  let vw = [], osm = [];
-  if (vwKey()) {
-    try { vw = await vworldSearch(v.q, near, signal, { local: LOCAL_KINDS.has(v.kind) }); }
-    catch (e) { if (signal && signal.aborted) throw e; errs.vw = errs.vw || vwErrText(e); }
-  }
-  try { osm = await photonSearch(v.q, near, signal); } catch (e) { if (signal && signal.aborted) throw e; errs.list.add('Photon'); }
+  const or = fail => e => { if (signal && signal.aborted) throw e; fail(e); return { items: [] }; };
+  const got = await Promise.all([
+    vwKey() ? vworldSearch(v.q, near, signal, { local: LOCAL_KINDS.has(v.kind) }).then(L => ({ items: L, full: L.full }), or(e => { errs.vw = errs.vw || vwErrText(e); })) : { items: [] },
+    photonFetch(v.q, near, signal).catch(or(() => errs.list.add('Photon'))),
+  ]);
+  let [vw, osm] = got.map(g => g.items);
+  errs.full = got.some(g => g.full);        // 이보다 더 있는데 다 받지 못했다(v6.7)
   if (addressy || ((v.kind === 'same' || v.kind === 'joined') && vw.length + osm.length < 3)) {
     try {
       const more = await nominatimSearch(v.q, near, signal);
       osm = addressy ? [...more, ...osm] : [...osm, ...more];
+      if (more.length >= 10) errs.full = true;
     } catch (e) { if (signal && signal.aborted) throw e; errs.list.add('Nominatim'); }
   }
   if (LOCAL_KINDS.has(v.kind) && near) {
@@ -177,10 +184,10 @@ async function searchOnce(v, near, signal, errs) {
 async function searchPlaces(q, near, signal) {
   q = q.trim().replace(/\s+/g, ' ');
   if (!q) return { items: [], errors: [] };
-  // 'ko|': v1.7 이전(영문 섞인) 캐시는 쓰지 않음, 'v|': 브이월드를 쓴 결과
-  const key = 'ko|' + (vwKey() ? 'v|' : '') + q + '|' + (near ? near.lat.toFixed(1) + ',' + near.lon.toFixed(1) : '');
+  // 'ko|': v1.7 이전(영문 섞인) 캐시는 쓰지 않음, '7|': 둘레까지 찾은 결과(v6.7), 'v|': 브이월드를 쓴 결과. 1km 쯤 움직이면 다시 찾는다
+  const key = 'ko|7|' + (vwKey() ? 'v|' : '') + q + '|' + (near ? near.lat.toFixed(2) + ',' + near.lon.toFixed(2) : '');
   const hit = cacheGet(key);
-  if (hit) { const c = Array.isArray(hit) ? { items: hit } : hit; return { ...c, items: withDistance(c.items, near), errors: [], cached: true }; }
+  if (hit) return { ...arrange(hit, near), errors: [], cached: true };
 
   const errs = { list: new Set(), vw: '' };
   let items = [], used = null;
@@ -192,9 +199,13 @@ async function searchPlaces(q, near, signal) {
   const note = !used ? '' : used.kind === 'street'
     ? `‘${q}’의 건물 번호가 지도 자료(OpenStreetMap)에 없어 ‘${used.q}’ 길 위치를 보여 줍니다.`
     : `‘${q}’ 그대로는 찾지 못해 ‘${used.q}’${josa(used.q, '으로/로').slice(used.q.length)} 찾은 결과입니다${LOCAL_KINDS.has(used.kind) ? '(근처만)' : ''}.`;
-  const res = { items, note, used: used && used.q };
-  if (items.length) cachePut(key, res);
-  return { ...res, items: withDistance(items, near), errors: [...errs.list], vwErr: errs.vw };
+  const res = { q: used ? used.q : q, match: items, byAddr: looksLikeAddress(q), many: false, note, used: used && used.q };
+  if (near && !res.byAddr && items.length > 1) {        // 여러 곳에 있는 이름이면(다 받지 못했을 때) 둘레에서 더 찾아 모은다. 주소는 지금처럼 잘 맞는 순
+    res.many = manyPlaces(res.q, items);
+    if (res.many) res.pool = nearOrder(res.q, errs.full || errs.list.size ? await nearPool(res.q, items, near, signal, errs) : mergePlaces(items), items, true, near).list.slice(0, NEAR_KEEP);
+  }
+  if (items.length && !errs.near) cachePut(key, res);     // 둘레를 다 찾지 못했으면 다음에 다시
+  return { ...arrange(res, near), errors: [...errs.list], vwErr: errs.vw };
 }
 
 function withDistance(items, near) {

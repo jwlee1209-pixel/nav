@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v6.6">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v6.7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -132,6 +132,8 @@ svg { display: block; flex: none; }
 .sheet__body { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--sr) 14px var(--sl); min-height: 0; }
 .sheet h2 { font-size: 17px; margin: 4px 0 10px; letter-spacing: -.01em; }
 .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 6px; }
+.hitorder { margin: 0 0 8px; }
+.hitorder + .recline { word-break: keep-all; }
 .list { list-style: none; margin: 0; padding: 0; }
 .item { display: flex; align-items: center; gap: 12px; padding: 11px 4px; border-bottom: 1px solid var(--line); min-height: 60px; cursor: pointer; }
 .item:last-child { border-bottom: 0; }
@@ -1128,7 +1130,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '6.6';
+const APP_VERSION = '6.7';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -2103,31 +2105,36 @@ function cachePut(key, val) {
   saveStore();
 }
 
-async function photonSearch(q, near, signal) {
-  const u = new URL(PHOTON + '/api/');
+// km: \ud604\uc7ac \uc704\uce58\uc5d0\uc11c \uc774\ub9cc\ud07c \ub5a8\uc5b4\uc9c4 \ub124\ubaa8 \uc548\uc5d0\uc11c\ub9cc(\uac00\uae4c\uc6b4 \uacf3 \ub354 \ucc3e\uae30, v6.7). zoom \uc740 \uc5b4\ub514\uae4c\uc9c0\ub97c \uac19\uc740 \uac70\ub9ac\ub85c \ubcfc\uc9c0 \u2014 \ud06c\uac8c \uc8fc\uba74 \ubc14\ub85c \uacc1\uc744 \uc55e\uc5d0
+async function photonFetch(q, near, signal, km = 0) {
+  const u = new URL(PHOTON + '/api/'), limit = km ? 50 : 12;
   u.searchParams.set('q', q);
-  u.searchParams.set('limit', '12');
-  u.searchParams.set('bbox', KR_BBOX.join(','));
+  u.searchParams.set('limit', String(limit));
+  u.searchParams.set('bbox', km ? boxText(boxAt(near, km)) : KR_BBOX.join(','));
   // lang \uc744 \ube44\uc6b0\uba74 Photon \uc740 \ube0c\ub77c\uc6b0\uc800 \uc5b8\uc5b4 \ubaa9\ub85d(ko-KR, ko, en-US, en \u2026)\uc5d0\uc11c \uc790\uae30\uac00 \uc544\ub294 \uccab \uc5b8\uc5b4(\uc601\uc5b4)\ub97c \uace8\ub77c
   // 'Lets Run Park: Yeongcheon' \ucc98\ub7fc \uc601\ubb38 \uc774\ub984\u00b7\uc8fc\uc18c\ub97c \ub3cc\ub824\uc900\ub2e4. default = \ud604\uc9c0(\ud55c\uad6d\uc5b4) \uc774\ub984
   u.searchParams.set('lang', 'default');
   if (near) { u.searchParams.set('lat', (+near.lat).toFixed(4)); u.searchParams.set('lon', (+near.lon).toFixed(4)); }
-  const data = await photonPace(() => fetchJSON(u.toString(), { timeout: 10000, signal }));
-  return (data.features || []).map(photonToPlace).filter(Boolean);
+  if (km) u.searchParams.set('zoom', '18');
+  const f = (await photonPace(() => fetchJSON(u.toString(), { timeout: km ? 6000 : 10000, signal }))).features || [];
+  return { items: f.map(photonToPlace).filter(Boolean), total: 0, full: f.length >= limit };
 }
+const photonSearch = async (q, near, signal) => (await photonFetch(q, near, signal)).items;
 
-async function nominatimSearch(q, near, signal) {
+async function nominatimSearch(q, near, signal, box = null) {
   const u = new URL(NOMINATIM + '/search');
   u.searchParams.set('q', q);
   u.searchParams.set('format', 'jsonv2');
   u.searchParams.set('addressdetails', '1');
-  u.searchParams.set('limit', '10');
+  u.searchParams.set('limit', box ? '40' : '10');
   u.searchParams.set('accept-language', 'ko');
   u.searchParams.set('countrycodes', 'kr');
-  if (near) u.searchParams.set('viewbox', [near.lon - 0.5, near.lat + 0.4, near.lon + 0.5, near.lat - 0.4].map(v => v.toFixed(3)).join(','));
-  const data = await nominatimPace(() => fetchJSON(u.toString(), { timeout: 10000, signal }));
+  if (box) { u.searchParams.set('viewbox', boxText(box)); u.searchParams.set('bounded', '1'); }      // \ub124\ubaa8 \uc548\uc5d0\uc11c\ub9cc
+  else if (near) u.searchParams.set('viewbox', [near.lon - 0.5, near.lat + 0.4, near.lon + 0.5, near.lat - 0.4].map(v => v.toFixed(3)).join(','));
+  const data = await nominatimPace(() => fetchJSON(u.toString(), { timeout: box ? 6000 : 10000, signal }));
   return (Array.isArray(data) ? data : []).map(nominatimToPlace).filter(Boolean);
 }
+const nominatimIn = async (q, box, signal) => { const items = await nominatimSearch(q, null, signal, box); return { items, total: 0, full: items.length >= 40 }; };
 
 // \ubd99\uc5ec \uc4f4 \uc544\ud30c\ud2b8\u00b7\uac74\ubb3c \uc774\ub984\uc774\ub098 \ubc88\uc9c0\uae4c\uc9c0 \uc4f4 \uc8fc\uc18c\uac00 \uc9c0\ub3c4 \uc790\ub8cc(OSM)\uc5d0 \uadf8\ub300\ub85c \uc5c6\uc744 \ub54c \ucc28\ub840\ub85c \uc904\uc5ec \ub2e4\uc2dc \ucc3e\ub294\ub2e4
 //  '\uac00\uc628\ub204\ub9ac\ud0c0\uc6b42\ucc28\uc544\ud30c\ud2b8' \u2192 '\uac00\uc628\ub204\ub9ac\ud0c0\uc6b42\ucc28' \u2192 '\uac00\uc628\ub204\ub9ac\ud0c0\uc6b4 2\ucc28' \u2192 '\ub204\ub9ac\ud0c0\uc6b4 2\ucc28' \u2192 '\ub204\ub9ac\ud0c0\uc6b4'(\uadfc\ucc98\uc5d0\uc11c\ub9cc)
@@ -2162,19 +2169,21 @@ const LOCAL_KINDS = new Set(['short', 'core']);   // \uc774\ub984\uc744 \uc904\u
 
 const normName = s => String(s || '').replace(/\s+|\uc544\ud30c\ud2b8|APT/gi, '');
 
-// \ud55c \uac00\uc9c0 \uac80\uc0c9\uc5b4\ub85c: \ube0c\uc774\uc6d4\ub4dc(\uc778\uc99d\ud0a4\uac00 \uc788\uc73c\uba74) \u2192 Photon \u2192 (\uc8fc\uc18c\uc774\uac70\ub098 \uacb0\uacfc\uac00 \uc801\uc73c\uba74) Nominatim
+// \ud55c \uac00\uc9c0 \uac80\uc0c9\uc5b4\ub85c: \ube0c\uc774\uc6d4\ub4dc(\uc778\uc99d\ud0a4\uac00 \uc788\uc73c\uba74)\uc640 Photon \uc5d0 \ud568\uaed8 \u2192 (\uc8fc\uc18c\uc774\uac70\ub098 \uacb0\uacfc\uac00 \uc801\uc73c\uba74) Nominatim
 async function searchOnce(v, near, signal, errs) {
   const addressy = looksLikeAddress(v.q);
-  let vw = [], osm = [];
-  if (vwKey()) {
-    try { vw = await vworldSearch(v.q, near, signal, { local: LOCAL_KINDS.has(v.kind) }); }
-    catch (e) { if (signal && signal.aborted) throw e; errs.vw = errs.vw || vwErrText(e); }
-  }
-  try { osm = await photonSearch(v.q, near, signal); } catch (e) { if (signal && signal.aborted) throw e; errs.list.add('Photon'); }
+  const or = fail => e => { if (signal && signal.aborted) throw e; fail(e); return { items: [] }; };
+  const got = await Promise.all([
+    vwKey() ? vworldSearch(v.q, near, signal, { local: LOCAL_KINDS.has(v.kind) }).then(L => ({ items: L, full: L.full }), or(e => { errs.vw = errs.vw || vwErrText(e); })) : { items: [] },
+    photonFetch(v.q, near, signal).catch(or(() => errs.list.add('Photon'))),
+  ]);
+  let [vw, osm] = got.map(g => g.items);
+  errs.full = got.some(g => g.full);        // \uc774\ubcf4\ub2e4 \ub354 \uc788\ub294\ub370 \ub2e4 \ubc1b\uc9c0 \ubabb\ud588\ub2e4(v6.7)
   if (addressy || ((v.kind === 'same' || v.kind === 'joined') && vw.length + osm.length < 3)) {
     try {
       const more = await nominatimSearch(v.q, near, signal);
       osm = addressy ? [...more, ...osm] : [...osm, ...more];
+      if (more.length >= 10) errs.full = true;
     } catch (e) { if (signal && signal.aborted) throw e; errs.list.add('Nominatim'); }
   }
   if (LOCAL_KINDS.has(v.kind) && near) {
@@ -2199,10 +2208,10 @@ async function searchOnce(v, near, signal, errs) {
 async function searchPlaces(q, near, signal) {
   q = q.trim().replace(/\s+/g, ' ');
   if (!q) return { items: [], errors: [] };
-  // 'ko|': v1.7 \uc774\uc804(\uc601\ubb38 \uc11e\uc778) \uce90\uc2dc\ub294 \uc4f0\uc9c0 \uc54a\uc74c, 'v|': \ube0c\uc774\uc6d4\ub4dc\ub97c \uc4f4 \uacb0\uacfc
-  const key = 'ko|' + (vwKey() ? 'v|' : '') + q + '|' + (near ? near.lat.toFixed(1) + ',' + near.lon.toFixed(1) : '');
+  // 'ko|': v1.7 \uc774\uc804(\uc601\ubb38 \uc11e\uc778) \uce90\uc2dc\ub294 \uc4f0\uc9c0 \uc54a\uc74c, '7|': \ub458\ub808\uae4c\uc9c0 \ucc3e\uc740 \uacb0\uacfc(v6.7), 'v|': \ube0c\uc774\uc6d4\ub4dc\ub97c \uc4f4 \uacb0\uacfc. 1km \ucbe4 \uc6c0\uc9c1\uc774\uba74 \ub2e4\uc2dc \ucc3e\ub294\ub2e4
+  const key = 'ko|7|' + (vwKey() ? 'v|' : '') + q + '|' + (near ? near.lat.toFixed(2) + ',' + near.lon.toFixed(2) : '');
   const hit = cacheGet(key);
-  if (hit) { const c = Array.isArray(hit) ? { items: hit } : hit; return { ...c, items: withDistance(c.items, near), errors: [], cached: true }; }
+  if (hit) return { ...arrange(hit, near), errors: [], cached: true };
 
   const errs = { list: new Set(), vw: '' };
   let items = [], used = null;
@@ -2214,9 +2223,13 @@ async function searchPlaces(q, near, signal) {
   const note = !used ? '' : used.kind === 'street'
     ? `\u2018${q}\u2019\uc758 \uac74\ubb3c \ubc88\ud638\uac00 \uc9c0\ub3c4 \uc790\ub8cc(OpenStreetMap)\uc5d0 \uc5c6\uc5b4 \u2018${used.q}\u2019 \uae38 \uc704\uce58\ub97c \ubcf4\uc5ec \uc90d\ub2c8\ub2e4.`
     : `\u2018${q}\u2019 \uadf8\ub300\ub85c\ub294 \ucc3e\uc9c0 \ubabb\ud574 \u2018${used.q}\u2019${josa(used.q, '\uc73c\ub85c/\ub85c').slice(used.q.length)} \ucc3e\uc740 \uacb0\uacfc\uc785\ub2c8\ub2e4${LOCAL_KINDS.has(used.kind) ? '(\uadfc\ucc98\ub9cc)' : ''}.`;
-  const res = { items, note, used: used && used.q };
-  if (items.length) cachePut(key, res);
-  return { ...res, items: withDistance(items, near), errors: [...errs.list], vwErr: errs.vw };
+  const res = { q: used ? used.q : q, match: items, byAddr: looksLikeAddress(q), many: false, note, used: used && used.q };
+  if (near && !res.byAddr && items.length > 1) {        // \uc5ec\ub7ec \uacf3\uc5d0 \uc788\ub294 \uc774\ub984\uc774\uba74(\ub2e4 \ubc1b\uc9c0 \ubabb\ud588\uc744 \ub54c) \ub458\ub808\uc5d0\uc11c \ub354 \ucc3e\uc544 \ubaa8\uc740\ub2e4. \uc8fc\uc18c\ub294 \uc9c0\uae08\ucc98\ub7fc \uc798 \ub9de\ub294 \uc21c
+    res.many = manyPlaces(res.q, items);
+    if (res.many) res.pool = nearOrder(res.q, errs.full || errs.list.size ? await nearPool(res.q, items, near, signal, errs) : mergePlaces(items), items, true, near).list.slice(0, NEAR_KEEP);
+  }
+  if (items.length && !errs.near) cachePut(key, res);     // \ub458\ub808\ub97c \ub2e4 \ucc3e\uc9c0 \ubabb\ud588\uc73c\uba74 \ub2e4\uc74c\uc5d0 \ub2e4\uc2dc
+  return { ...arrange(res, near), errors: [...errs.list], vwErr: errs.vw };
 }
 
 function withDistance(items, near) {
@@ -2355,8 +2368,8 @@ function vwURL(path, params) {
 }
 
 // \uc751\ub2f5: {response: {status: OK | NOT_FOUND | ERROR, result: \u2026, error: {code, text}}}
-async function vwCall(path, params, signal) {
-  const data = await vworldPace(() => jsonp(vwURL(path, params), { timeout: 10000, signal }));
+async function vwCall(path, params, signal, timeout = 10000) {
+  const data = await vworldPace(() => jsonp(vwURL(path, params), { timeout, signal }));
   const r = data && data.response;
   if (!r) { const e = new Error('\uc751\ub2f5 \ud615\uc2dd\uc774 \ub2e4\ub985\ub2c8\ub2e4'); e.kind = 'vworld'; throw e; }
   if (r.status === 'NOT_FOUND') return null;
@@ -2365,7 +2378,9 @@ async function vwCall(path, params, signal) {
     e.kind = 'vworld'; e.code = r.error && r.error.code;
     throw e;
   }
-  return r.result || null;
+  const out = r.result || null;
+  if (out && r.record) Object.defineProperty(out, 'total', { value: +r.record.total || 0 });     // \ubaa8\ub450 \uba87 \uacf3\uc778\uc9c0(\uc900 \uac83\uc740 size \uae4c\uc9c0)
+  return out;
 }
 
 // '\uc11c\uc6b8\ud2b9\ubcc4\uc2dc \uac00\uc0c1\uad6c \uac00\uc628\ub85c3\uac00\uae38 7' \u2192 '\uac00\uc628\ub85c3\uac00\uae38 7', '\uc11c\uc6b8\ud2b9\ubcc4\uc2dc \uac00\uc0c1\uad6c \uac00\uc628\ub3d9 170' \u2192 '\uac00\uc628\ub3d9 170'
@@ -2402,8 +2417,19 @@ async function vworldSearch(q, near, signal, { local = false } = {}) {
     add(await vwCall('search', { ...base, type: 'address', category: 'road' }, signal), 'road');
     if (!out.length) add(await vwCall('search', { ...base, type: 'address', category: 'parcel' }, signal), 'parcel');
   }
-  if (!out.length) add(await vwCall('search', { ...base, type: 'place' }, signal), 'place');
+  if (!out.length) {
+    const res = await vwCall('search', { ...base, type: 'place' }, signal);
+    add(res, 'place');
+    out.full = !!res && res.total > res.items.length;      // \ub354 \uc788\ub294\ub370 15\uacf3\ub9cc \ubc1b\uc74c \u2192 \uac00\uae4c\uc6b4 \uacf3\uc740 \ub458\ub808\uc5d0\uc11c \ub530\ub85c \ucc3e\ub294\ub2e4(v6.7)
+  }
   return out;
+}
+
+// \uc7a5\uc18c \uc774\ub984\uc744 \ub124\ubaa8 \uc548\uc5d0\uc11c\ub9cc \ucc3e\uae30(\uac00\uae4c\uc6b4 \uc21c, v6.7)
+async function vworldIn(q, box, signal, size = 100) {
+  const r = await vwCall('search', { service: 'search', request: 'search', version: '2.0', crs: 'EPSG:4326', size, page: 1, query: q, type: 'place', bbox: boxText(box) }, signal, 6000);
+  const got = (r && r.items) || [], total = Math.max(got.length, (r && r.total) || 0);
+  return { items: got.map(it => vwItem(it, 'place')).filter(Boolean), total, full: total > got.length };
 }
 
 // \uc88c\ud45c \u2192 \ub3c4\ub85c\uba85 \uc8fc\uc18c(\uc5c6\uc73c\uba74 \uc9c0\ubc88)
@@ -2427,6 +2453,139 @@ function vwErrText(e) {
   if (e.kind === 'vworld') return `\ube0c\uc774\uc6d4\ub4dc \uc751\ub2f5: ${e.message}`;
   if (e.kind === 'bad') return '\ube0c\uc774\uc6d4\ub4dc\uac00 \uc54c \uc218 \uc5c6\ub294 \uc751\ub2f5\uc744 \ubcf4\ub0c8\uc2b5\ub2c8\ub2e4. \uc778\uc99d\ud0a4\uc640 \ub4f1\ub85d\ud55c \uc11c\ube44\uc2a4 \uc8fc\uc18c\ub97c \ud655\uc778\ud558\uc138\uc694';
   return '\ube0c\uc774\uc6d4\ub4dc \uc11c\ubc84\uc5d0 \uc5f0\uacb0\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc778\uc99d\ud0a4\u00b7\uc11c\ube44\uc2a4 \uc8fc\uc18c\u00b7\uc778\ud130\ub137 \uc5f0\uacb0\uc744 \ud655\uc778\ud558\uc138\uc694';
+}
+
+// ===== 04c-near.js =====
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uac80\uc0c9 \uacb0\uacfc\ub97c \uac00\uae4c\uc6b4 \uc21c\uc73c\ub85c(v6.7) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \uac80\uc0c9 \uc11c\ubc84\ub294 \uac70\ub9ac\uc21c\uc73c\ub85c \uc8fc\uc9c0 \uc54a\ub294\ub2e4.
+//  \u00b7 \ube0c\uc774\uc6d4\ub4dc: \uac70\ub9ac\ub97c \ubcf4\uc9c0 \uc54a\uace0 \uc804\uad6d\uc5d0\uc11c 15\uacf3. \ucc28\ub840\ub97c \uc815\ud558\ub294 \ud56d\ubaa9\ub3c4 \uc5c6\ub2e4(\ub124\ubaa8 bbox \ub85c \uc881\ud790 \uc218\ub294 \uc788\uc74c)
+//  \u00b7 Photon  : 11km \uc548\uc740 \uac70\uc758 \uac19\uc740 \uac70\ub9ac\ub85c \ubcf4\uace0(zoom \uae30\ubcf8\uac12) \uc774\ub984\uc774 \ub9de\ub294 \uc815\ub3c4\ub85c 12\uacf3
+// \uadf8\ub798\uc11c \uc9c0\uc810\uc774 \ub9ce\uc740 \uc774\ub984(\ucee4\ud53c\uc9d1\u00b7\ub9c8\ud2b8\u00b7\uc740\ud589)\uc744 \ucc3e\uc73c\uba74 \ubc1b\uc740 \uba87 \uacf3 \uc548\uc5d0 \uc815\uc791 \uac00\uae4c\uc6b4 \uacf3\uc774 \uc5c6\ub2e4. \uc904\ub9cc \ub2e4\uc2dc \uc138\uc6cc\uc11c\ub294 \uc548 \ub418\uace0,
+// \ud604\uc7ac \uc704\uce58\ub97c \uac00\uc6b4\ub370 \ub454 \ub124\ubaa8 \uc548\uc5d0\uc11c \ud55c \ubc88 \ub354 \ucc3e\uc544 \ubaa8\uc740 \ub2e4\uc74c \uac70\ub9ac\ub85c \uc904 \uc138\uc6b4\ub2e4.
+// \ubd80\uc0b0\uc5ed\u00b7\u25cb\u25cb\uacbd\ucc30\uc11c\ucc98\ub7fc \ud55c \uacf3\ubfd0\uc778 \uc774\ub984\uc740 \ub354 \ucc3e\uc9c0 \uc54a\uace0, \uadf8\uacf3\uc744 \ub9e8 \uc704\uc5d0 \ub454 \ucc44 \ub098\uba38\uc9c0\ub9cc \uac00\uae4c\uc6b4 \uc21c\uc73c\ub85c.
+const NEAR_SHOW = 20;      // \uac00\uae4c\uc6b4 \uc21c\uc73c\ub85c \ubcf4\uc5ec \uc8fc\ub294 \uc218
+const NEAR_KEEP = 40;      // \uc800\uc7a5\ud574 \ub450\ub294 \uc218(\uc870\uae08 \uc6c0\uc9c1\uc778 \ub4a4 \ub2e4\uc2dc \ubcfc \ub54c \uc0c8 \uc704\uce58\ub85c \uc904 \uc138\uc6b4\ub2e4)
+const NEAR_WANT = 10;      // \uc774\ub9cc\ud07c \ucc3e\uc744 \ub54c\uae4c\uc9c0 \ub124\ubaa8\ub97c \ub113\ud78c\ub2e4
+const NEAR_FILL = 60;      // \ub108\ubb34 \ub9ce\uc544 \ub2e4 \ubabb \ubc1b\uc73c\uba74 \ub124\ubaa8 \uc548\uc5d0 \uc774\ub9cc\ud07c \ub4e4 \ud06c\uae30\ub85c \uc904\uc778\ub2e4
+
+// \uac00\uc6b4\ub370\uc5d0\uc11c \ub3d9\uc11c\ub0a8\ubd81\uc73c\ub85c km \ub9cc\ud07c \ub5a8\uc5b4\uc9c4 \ub124\ubaa8 [\uc11c, \ub0a8, \ub3d9, \ubd81]
+const boxAt = (p, km) => { const a = km / 111.2, b = a / Math.cos(p.lat * RAD); return [p.lon - b, p.lat - a, p.lon + b, p.lat + a]; };
+const boxText = b => b.map(v => v.toFixed(4)).join(',');
+const gap = (a, b) => hav([a.lon, a.lat], [b.lon, b.lat]);
+
+// \u2500\u2500 \uc774\ub984 \uacac\uc8fc\uae30 \u2500\u2500
+const fold = s => squash(s).replace(/[.,\u00b7()[\]\-_/&'"\u2019]/g, '');
+const foldWords = q => String(q || '').split(/\s+/).map(fold).filter(Boolean);
+const isStop = p => /\uc815\ub958\uc7a5|\uc815\ub958\uc18c|\ucd9c\uc785\uad6c|\uc9c4\ucd9c\uc785/.test(`${p.name} ${p.cat || ''}`);
+const placeOnly = q => (/\uc815\ub958|\ucd9c\uc785\uad6c/.test(q) ? () => true : p => !isStop(p));      // \uc815\ub958\uc7a5\u00b7\ucd9c\uc785\uad6c\ub97c \ucc3e\ub294 \uac83\uc774 \uc544\ub2c8\uba74 \ube7c\uace0 \ubd04
+// \uac80\uc0c9\uc5b4\uc758 \ub0b1\ub9d0\uc774 \uc774\ub984\u00b7\uc8fc\uc18c\uc5d0 \ubaa8\ub450 \ub4e4\uc5b4 \uc788\ub098. \uae00\uc790\uac00 \ub2ec\ub77c \uacac\uc904 \uc218 \uc5c6\uc73c\uba74(\ud55c\uae00\ub85c \ucc3e\uc558\ub294\ub370 \uc601\ubb38 \uc774\ub984) \ub9de\ub294 \uac83\uc73c\ub85c \ubcf8\ub2e4
+function hasWords(p, words) {
+  const hay = fold([p.name, p.addr, p.cat].filter(Boolean).join(' ')), ko = hasHangul(p.name);
+  return words.every(w => hay.includes(w) || (hasHangul(w) ? !ko : ko && !/[0-9a-z]/i.test(p.name)));
+}
+// \uc774\ub984\uc774 \uac80\uc0c9\uc5b4\uc640 \uac19\uc740\uac00. \uad00\uacf5\uc11c\ub294 \uc55e\uc5d0 \uc2dc\u00b7\ub3c4 \uc774\ub984\uc774 \ubd99\uace0(\uc11c\uc6b8\uac15\ub0a8\uacbd\ucc30\uc11c = \uac15\ub0a8\uacbd\ucc30\uc11c), \uc9c0\ub3c4 \uc790\ub8cc\uc758 \uc5ed\uc740 \u2018\uc5ed\u2019\uc774 \ube60\uc838 \uc788\ub2e4(\uac15\ub0a8 = \uac15\ub0a8\uc5ed)
+// \uc2dc\u00b7\ub3c4 \uc774\ub984\uc744 \ub5bc\uace0 \uacac\uc8fc\ub294 \uac83\uc740 \ub124 \uae00\uc790\ubd80\ud130(\u2018\uacf5\ud56d\u2019\uc744 \ucc3e\ub294\ub370 \uc81c\uc8fc\uacf5\ud56d\uc744 \uac19\uc740 \uc774\ub984\uc73c\ub85c \ubcf4\uc9c0 \uc54a\uac8c)
+const PROV = /^(\uc11c\uc6b8|\ubd80\uc0b0|\ub300\uad6c|\uc778\ucc9c|\uad11\uc8fc|\ub300\uc804|\uc6b8\uc0b0|\uc138\uc885|\uacbd\uae30|\uac15\uc6d0|\ucda9\ubd81|\ucda9\ub0a8|\uc804\ubd81|\uc804\ub0a8|\uacbd\ubd81|\uacbd\ub0a8|\uc81c\uc8fc)(\ud2b9\ubcc4\uc790\uce58\uc2dc|\ud2b9\ubcc4\uc790\uce58\ub3c4|\ud2b9\ubcc4\uc2dc|\uad11\uc5ed\uc2dc|\ub3c4)?/;
+function sameName(p, k) {
+  const n = fold(p.name);
+  return n === k || (k.length > 3 && n.replace(PROV, '') === k) || (p.cat === '\uc5ed' && n + '\uc5ed' === k);
+}
+// \uac80\uc0c9\uc5b4 \ubc14\ub85c \ub4a4\uc5d0 24\u00b725\uac00 \ubd99\uc5b4 \ub2e4\ub978 \uac00\uac8c\uac00 \ub41c \uc774\ub984(\uc774\ub9c8\ud2b8\ub97c \ucc3e\ub294\ub370 \uc774\ub9c8\ud2b824). \u201824\uc2dc\u2019\u00b7\u201824\ud638\uc810\u2019\uc740 \uac19\uc740 \uac00\uac8c
+function otherName(p, k) {
+  const n = fold(p.name), i = n.indexOf(k);
+  return i >= 0 && /^2[45](?!\d|\uc2dc|\ud638|\uce35|\ubc88|\uad00|\ub2e8\uc9c0|\ucc28|\ub3d9|\uac00)/.test(n.slice(i + k.length));
+}
+// \uc11c\ub85c m \ubbf8\ud130 \ub118\uac8c \ub5a8\uc5b4\uc9c4 \uc790\ub9ac\uac00 \uba87 \uad70\ub370\uc778\uc9c0
+function spots(list, m) {
+  const out = [];
+  for (const p of list) if (!out.some(o => gap(o, p) <= m)) out.push(p);
+  return out.length;
+}
+// \uc5ec\ub7ec \uacf3\uc5d0 \uc788\ub294 \uc774\ub984\uc778\uac00(\ucee4\ud53c\uc9d1\u00b7\uc57d\uad6d\u00b7\uc2dc\uccad) \u2014 \ud55c \uacf3\ubfd0\uc778 \uc774\ub984(\ubd80\uc0b0\uc5ed\u00b7\u25cb\u25cb\uacbd\ucc30\uc11c)\uc774\uba74 \uac70\uc9d3. match = \uac80\uc0c9 \uc11c\ubc84\uac00 \uc900 \ucc28\ub840
+function manyPlaces(q, match) {
+  const L = match.filter(placeOnly(q)).slice(0, 10), k = fold(q);
+  if (L.length < 2) return false;
+  if (spots(L.filter(p => sameName(p, k)), 500) >= 3) return true;                                     // \uac19\uc740 \uc774\ub984\uc774 \uc138 \uad70\ub370
+  const br = L.filter(p => /.(\uc810|\uc9c0\uc810)$/.test(p.name) && foldWords(q).some(w => fold(p.name).includes(w)));
+  if (br.length * 2 >= L.length && spots(br, 200) >= 2) return true;                                    // \u2018\u25cb\u25cb\uc810\u2019\uc774 \ubc18\uc744 \ub118\uc74c
+  return spots(L, 3000) >= 3 && L.filter(p => gap(L[0], p) <= 3000).length < L.length * 0.7;            // \uc138 \uad70\ub370 \ub118\uac8c \ud769\uc5b4\uc838 \uc788\uc74c
+}
+
+// \u2500\u2500 \ub458\ub808 \ucc3e\uae30 \u2500\u2500 ask(km) \u2192 { items, total(\ubaa8\ub974\uba74 0), full(\ub354 \uc788\ub294\ub370 \ub2e4 \ubabb \ubc1b\uc74c) }. \ub124\ubaa8\ub97c \uc904\uc774\uace0 \ub113\ud788\uba70 \uba87 \ubc88 \ubb3b\ub294\ub2e4.
+// \ub3cc\ub824\uc8fc\ub294 km: \uc774 \uac70\ub9ac \uc548\uc740 \ube60\uc9d0\uc5c6\uc774 \ubc1b\uc558\ub2e4(0 = \ub108\ubb34 \ub9ce\uc544 \ub05d\ub0b4 \ub2e4 \ubc1b\uc9c0 \ubabb\ud568)
+async function around(ask, km, ok, signal, errs, tries = 4) {
+  const items = [], end = Date.now() + 5000;
+  let lo = 0, hi = Infinity;                       // \ub2e4 \ubc1b\uc740 \uac00\uc7a5 \ud070 \ub124\ubaa8, \ub2e4 \ubabb \ubc1b\uc740 \uac00\uc7a5 \uc791\uc740 \ub124\ubaa8
+  for (let i = 0; i < tries && Date.now() < end; i++) {
+    let r;
+    try { r = await ask(km); } catch (e) { if (signal && signal.aborted) throw e; errs.near = true; break; }
+    items.push(...r.items);
+    if (r.full) {
+      hi = km;
+      km = Math.max(km * clamp(r.total ? Math.sqrt(NEAR_FILL / r.total) : 0.4, 0.1, 0.8), lo ? Math.sqrt(lo * hi) : 0.3);
+    } else {
+      lo = km;
+      if (r.items.filter(ok).length >= NEAR_WANT || km >= 40) break;
+      km = hi < Infinity ? Math.sqrt(lo * hi) : km * 5;
+    }
+    if (lo && hi / lo < 1.5) break;                // \ub354 \ub098\ub220 \ubd10\uc57c \ub2ec\ub77c\uc9c0\uc9c0 \uc54a\ub294\ub2e4
+  }
+  return { items, km: lo };
+}
+
+// \ucc98\uc74c \ubc1b\uc740 \uacf3\ub4e4(match)\uc5d0 \ud604\uc7ac \uc704\uce58 \ub458\ub808\uc5d0\uc11c \ub354 \ucc3e\uc740 \uacf3\ub4e4\uc744 \ubaa8\uc740\ub2e4. \uc11c\ubc84\uac00 \ub418\uc9c0 \uc54a\uc73c\uba74 \uc788\ub294 \uac83\ub9cc
+async function nearPool(q, match, near, signal, errs) {
+  const words = foldWords(q), k = fold(q), real = placeOnly(q), ok = p => hasWords(p, words) && !otherName(p, k) && real(p), jobs = [], vw = vwKey() && !errs.vw;
+  const add = (ask, km, tries) => jobs.push(around(ask, km, ok, signal, errs, tries));
+  if (vw) add(km => vworldIn(q, boxAt(near, km), signal), 10, 4);
+  if (!errs.list.has('Photon')) add(km => photonFetch(q, near, signal, km), 5, 3);
+  else {                                           // Photon \uc774 \ub418\uc9c0 \uc54a\uc73c\uba74 Nominatim \uc73c\ub85c. \uc774 \uacb0\uacfc\ub294 \uc800\uc7a5\ud558\uc9c0 \uc54a\uace0 \ub2e4\uc74c\uc5d0 \ub2e4\uc2dc \ucc3e\ub294\ub2e4
+    errs.near = true;
+    if (!vw && !errs.list.has('Nominatim')) add(km => nominatimIn(q, boxAt(near, km), signal), 5, 2);
+  }
+  const got = await Promise.all(jobs);
+  // \ub124\ubaa8 \uc548\uc5d0 \uc5c6\uc73c\uba74 \uc11c\ubc84\uac00 \ube44\uc2b7\ud55c \uc774\ub984\uc744 \uc8fc\uae30\ub3c4 \ud55c\ub2e4 \u2192 \uac80\uc0c9\uc5b4\uac00 \ub4e4\uc5b4 \uc788\ub294 \uacf3\ub9cc
+  const all = mergePlaces(match, got.flatMap(g => g.items).filter(p => hasWords(p, words)));
+  // \ube60\uc9d0\uc5c6\uc774 \ubc1b\uc740 \uac70\ub9ac \uc548\uc5d0 \ub109\ub109\ud788 \uc788\uc73c\uba74 \uac70\uae30\uae4c\uc9c0\ub9cc(\uadf8 \ubc16\uc740 \uc0ac\uc774\uc0ac\uc774 \ube60\uc9c4 \uacf3\uc774 \uc788\uc5b4 \ucc28\ub840\uac00 \ub9de\uc9c0 \uc54a\ub294\ub2e4)
+  const in_ = all.filter(p => gap(near, p) <= (got.length ? got[0].km : 0) * 1000);
+  return in_.filter(ok).length >= NEAR_WANT ? in_ : all;
+}
+
+// \uac19\uc740 \uacf3\uc778\uac00: \uc774\ub984\uc774 \uac19\uace0 50m \uc548. \ube0c\uc774\uc6d4\ub4dc\uc758 \u2018\u25cb\u25cb\ucee4\ud53c \uc911\uc559\uc810\u2019\uacfc \uc9c0\ub3c4\uc758 \u2018\u25cb\u25cb\ucee4\ud53c\u2019\ucc98\ub7fc \ud55c\ucabd\uc774 \ub2e4\ub978 \ucabd\uc744 \ud488\uc73c\uba74 100m \uc548
+function samePlace(a, b) {
+  const d = gap(a, b), x = normName(a.name), y = normName(b.name);
+  if (d >= 100 || !x || !y || isStop(a) !== isStop(b)) return false;
+  return a.src === 'vworld' && b.src !== 'vworld' ? x.includes(y) || y.includes(x) : x === y && d < 50;
+}
+// \ube0c\uc774\uc6d4\ub4dc(\uc9c0\uc810 \uc774\ub984\uc774 \uc788\uc74c)\ub97c \uc55e\uc5d0 \ub450\uace0 \ud558\ub098\ub85c
+function mergePlaces(...lists) {
+  const out = [], all = lists.flat();
+  for (const p of [...all.filter(x => x.src === 'vworld'), ...all.filter(x => x.src !== 'vworld')]) if (!out.some(o => samePlace(o, p))) out.push(p);
+  return out;
+}
+
+// \u2500\u2500 \uc904 \uc138\uc6b0\uae30 \u2500\u2500 [\ub9e8 \uc704\uc5d0 \ub458 \uacf3], \uc774\ub984\uc774 \ub9de\ub294 \uacf3\uc744 \uac00\uae4c\uc6b4 \uc21c\uc73c\ub85c, \uc774\ub984\uc774 \ub35c \ub9de\ub294 \uacf3\u00b7\uc815\ub958\uc7a5\uc744 \uac00\uae4c\uc6b4 \uc21c\uc73c\ub85c
+const LAND = /\uc5ed$|\uacf5\ud56d|\ud130\ubbf8\ub110|\ud559\uad50|\ub300\ud559|\ubcd1\uc6d0|\uacf5\uc6d0|\uad00\uad11|\uba85\uc18c|\uc720\uc801|\ubc15\ubb3c\uad00|\ubbf8\uc220\uad00|\ubb38\ud654\uc2dc\uc124|\uacf5\uc5f0\uc7a5|\uacbd\uae30\uc7a5|\uccb4\uc721|\uace8\ud504\uc7a5|\ud574\uc218\uc695\uc7a5|\ud574\ubcc0|^\uc0b0$|^\uc12c$|\ud638\uc218|\ub3d9\ubb3c\uc6d0|\ud14c\ub9c8\ud30c\ud06c|\uc804\ub9dd\ub300|\uad00\uacf5\uc11c|\uccad$|\ubc95\uc6d0|\uacbd\ucc30|\uc2dc\uc7a5$|\ubc31\ud654\uc810|\uc1fc\ud551\ubab0|\ud734\uac8c\uc18c|IC\u00b7JC|^\uc2dc$|\uc2dc\u00b7\uad70|\ub9c8\uc744|^\ub3d9$|\ub3c4\uc11c\uad00/;
+function nearOrder(q, pool, match, many, near) {
+  const words = foldWords(q), k = fold(q), real = placeOnly(q);
+  const L = pool.map(p => ({ p, r: hasWords(p, words) && !otherName(p, k) && real(p) ? 0 : 1, d: gap(near, p) }))
+    .sort((a, b) => a.r - b.r || a.d - b.d).map(x => x.p);
+  const named = match.filter(p => real(p) && sameName(p, k));
+  const one = named.length > 0 && named.every(p => gap(p, named[0]) <= 2000);      // \uc774\ub984\uc774 \ub611\uac19\uc740 \uacf3\uc774 \ud55c \uad70\ub370\ubfd0
+  const top = one && (!many || LAND.test(named[0].cat || '')) ? named[0] : many ? null : match.find(real) || match[0];
+  if (!top) return { list: L, top: null };
+  return { list: [top, ...L.filter(p => p !== top && !samePlace(top, p) && !samePlace(p, top))], top };
+}
+
+// \ucc3e\uc544 \ub454 \uacb0\uacfc\ub97c \uc9c0\uae08 \uc704\uce58\uc5d0 \ub9de\ucdb0 \uc904 \uc138\uc6b4\ub2e4. { items(\uc9c0\uae08 \ubcf4\uc5ec \uc904 \ucc28\ub840), near(\uac00\uae4c\uc6b4 \uc21c), match(\uc798 \ub9de\ub294 \uc21c), order, \u2026 }
+function arrange(res, near) {
+  const match = withDistance(res.match, near), base = { note: res.note, used: res.used, match };
+  if (!near || res.byAddr || match.length < 2) return { ...base, items: match };
+  const { list, top } = nearOrder(res.q, withDistance(res.pool || res.match, near), match, res.many, near);
+  const L = list.slice(0, NEAR_SHOW);
+  return { ...base, items: L, near: L, order: 'near', more: list.length > L.length, pinned: !!top && L.some(p => p.dist < top.dist),
+    // \uc9c0\ub3c4\uc5d0 \ub2f4\uc744 \uacf3: \ub9e8 \uc704\uc5d0 \ub454 \uacf3\uc774 \uc788\uc73c\uba74 \uadf8 \ub458\ub808(\uc804\uad6d\uc774 \ubcf4\uc774\uc9c0 \uc54a\uac8c), \uc544\ub2c8\uba74 \uac00\uae4c\uc6b4 \uc5ec\ub35f \uacf3
+    view: (top ? L.filter(p => gap(top, p) <= 5000) : L).slice(0, 8) };
 }
 
 // ===== 05-route.js =====
@@ -9206,7 +9365,8 @@ function searchSheet() {
   }
   if (S.results && !S.searching) {
     const r = S.results;
-    out.push(h('div', { class: 'sec-head' }, h('h2', { text: r.items.length ? `\u2018${S.lastQuery}\u2019 \uac80\uc0c9 \uacb0\uacfc ${r.items.length}\uacf3` : `\u2018${S.lastQuery}\u2019 \uac80\uc0c9 \uacb0\uacfc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4` })));
+    out.push(h('div', { class: 'sec-head' }, h('h2', { text: r.items.length ? `\u2018${S.lastQuery}\u2019 ${r.order === 'near' && r.more ? '\uac00\uae4c\uc6b4' : '\uac80\uc0c9 \uacb0\uacfc'} ${r.items.length}\uacf3` : `\u2018${S.lastQuery}\u2019 \uac80\uc0c9 \uacb0\uacfc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4` })));
+    out.push(...hitOrder(r));
     if (r.vwErr) out.push(h('p', { class: 'warnline', text: r.vwErr + ' (\uc124\uc815 \u2192 \uc8fc\uc18c\u00b7\uac74\ubb3c \uac80\uc0c9)' }));
     if (r.note) out.push(h('p', { class: 'recline', text: r.note }));
     if (CANT_WORDS.test(S.lastQuery) && r.items.some(p => !cantOf(p))) out.push(h('p', { class: 'recline', id: 'cantAsk', text: CANT_ASK }));      // \ubaa9\ub85d\uc5d0 \uc5c6\ub294 \uad6c\ub0b4\uc2dd\ub2f9(v6.5)
@@ -9234,9 +9394,11 @@ async function doSearch() {
   const ctl = S.searchCtl = new AbortController();
   S.searching = true; S.lastQuery = q;
   if (S.screen !== 'search') go('search'); else { if ($('#sheet').dataset.size === 'min') setSheetSize('full'); renderSheet(); }
-  const near = S.me || (MV.map ? { lat: MV.map.getCenter().lat, lon: MV.map.getCenter().lng } : null);
+  // \uc571\uc744 \ucf1c\uc790\ub9c8\uc790 \ucc3e\uc73c\uba74 \uc544\uc9c1 \ud604\uc7ac \uc704\uce58\ub97c \ubaa8\ub978\ub2e4 \u2192 3\ucd08\uae4c\uc9c0 \uae30\ub2e4\ub9b0\ub2e4. \ub05d\ub0b4 \ubaa8\ub974\uba74 \uc9c0\ub3c4 \uac00\uc6b4\ub370\uc5d0\uc11c \uac00\uae4c\uc6b4 \uc21c(v6.7)
+  for (let i = 0; i < 20 && !S.me && S.gps === 'wait' && performance.now() < 30000; i++) { await sleep(150); if (ctl.signal.aborted) return; }
+  const near = S.me || (MV.map ? { lat: MV.map.getCenter().lat, lon: MV.map.getCenter().lng } : null), fromMap = !S.me;
   try {
-    S.results = await searchPlaces(q, near, ctl.signal);
+    S.results = { ...await searchPlaces(q, near, ctl.signal), fromMap };
   } catch (e) {
     if (ctl.signal.aborted) return;
     S.results = { items: [], errors: ['\uac80\uc0c9'] };
@@ -9244,10 +9406,24 @@ async function doSearch() {
   S.searching = false;
   $('#q').blur();
   if (S.screen === 'search') renderSheet();
-  MV.setHits(S.results.items);
-  if (S.results.items.length) {
-    MV.fit(S.results.items.slice(0, 8).map(p => [p.lon, p.lat]), { padding: { top: 120, bottom: innerWidth >= 760 ? 60 : Math.min(innerHeight * 0.55, innerHeight - 260), left: innerWidth >= 760 ? 440 : 40, right: 40 } });
-  }
+  showHits(S.results);
+}
+function showHits(r) {
+  MV.setHits(r.items);
+  const L = r.order === 'near' ? r.view : r.items.slice(0, 8);
+  if (L.length) MV.fit(L.map(p => [p.lon, p.lat]), { padding: { top: 120, bottom: innerWidth >= 760 ? 60 : Math.min(innerHeight * 0.55, innerHeight - 260), left: innerWidth >= 760 ? 440 : 40, right: 40 } });
+}
+// \uac80\uc0c9 \uacb0\uacfc\uc758 \ucc28\ub840(v6.7): \ucc98\uc74c\uc5d0\ub294 \uac00\uae4c\uc6b4 \uc21c. \u2018\uc798 \ub9de\ub294 \uc21c\u2019\uc740 \uac80\uc0c9 \uc11c\ubc84\uac00 \uc900 \ucc28\ub840 \uadf8\ub300\ub85c(v6.6 \uae4c\uc9c0\uc758 \ubaa9\ub85d)
+function hitOrder(r) {
+  if (!r.near || (r.near.length === r.match.length && r.near.every((p, i) => p.lat === r.match[i].lat && p.lon === r.match[i].lon))) return [];
+  const box = seg([['near', '\uac00\uae4c\uc6b4 \uc21c'], ['match', '\uc798 \ub9de\ub294 \uc21c']], r.order, k => {
+    if (S.results !== r || r.order === k) return;
+    r.order = k; r.items = r[k];
+    renderSheet(); showHits(r);
+  }, '\uac80\uc0c9 \uacb0\uacfc \ucc28\ub840');
+  box.id = 'hitOrder'; box.classList.add('hitorder');
+  const say = r.order !== 'near' ? '' : [r.fromMap ? '\ud604\uc7ac \uc704\uce58\ub97c \ubab0\ub77c \uc9c0\ub3c4 \uac00\uc6b4\ub370\uc5d0\uc11c \uc7b0 \uac70\ub9ac\uc785\ub2c8\ub2e4.' : '', r.pinned ? '\ub9e8 \uc704\ub294 \uc774\ub984\uc774 \uac00\uc7a5 \ub9de\ub294 \uacf3, \uc544\ub798\ub294 \uac00\uae4c\uc6b4 \uc21c\uc785\ub2c8\ub2e4.' : ''].filter(Boolean).join(' ');
+  return [box, say ? h('p', { class: 'recline', id: 'hitSay', text: say }) : null].filter(Boolean);
 }
 
 // \u2500\u2500 \uc7a5\uc18c \uce74\ub4dc \u2500\u2500

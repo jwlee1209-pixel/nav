@@ -87,8 +87,12 @@ const PLACES = [
 // 가짜 브이월드(국토교통부) — 시험용 인증키 TESTKEY, 가상 좌표
 const VW_ITEMS = [
   { title: '가온2차누리타운', category: '주거시설 > 아파트', address: { road: '서울특별시 가상구 가온로3가길 7', parcel: '서울특별시 가상구 가온동 170', bldnm: '가온2차누리타운', zipcode: '00000' }, point: { x: '126.99010', y: '37.56010' } },
+  // 전국에 세 곳뿐인 가게(v6.7): 한 번에 다 받으므로 둘레를 더 찾지 않아야 한다
+  ...[['먼들', 128.6, 35.87], ['다솜', 127.02, 37.57], ['라온', 126.99, 37.56]].map(([n, x, y]) => ({ title: `나래서점 ${n}점`, category: '문화시설 > 서점', address: { road: `가상시 ${n}로 1`, parcel: '' }, point: { x: String(x), y: String(y) } })),
   { title: '서울특별시청', category: '공공기관 > 시청', address: { road: '서울특별시 중구 세종대로 110', parcel: '서울특별시 중구 태평로1가 31', bldnm: '서울특별시청', zipcode: '04524' }, point: { x: '126.97790', y: '37.56650' } },
 ];
+// 지점이 많은 가게(v6.7): 가나다순으로 준다(가까운 순이 아님)
+const VW_CHAIN = F.CHAIN.map((c, i) => ({ title: c.vw, category: '음식점 > 카페', address: { road: `${c.road} ${i + 1}`, parcel: '' }, point: { x: String(c.lon), y: String(c.lat) } })).sort((a, b) => a.title.localeCompare(b.title, 'ko'));
 function vworldAnswer(u) {
   const P = k => u.searchParams.get(k) || '';
   if (P('key') !== 'TESTKEY') return { response: { status: 'ERROR', error: { level: '1', code: 'INCORRECT_KEY', text: '등록되지 않은 인증키입니다.' } } };
@@ -104,15 +108,33 @@ function vworldAnswer(u) {
     hits = hits.map(it => ({ id: it.title, address: { ...it.address, category: road ? 'road' : 'parcel' }, point: it.point }));
   } else {
     // 띄어 쓴 낱말이 모두 이름에 들어 있어야 찾는다(붙여 쓴 '가온누리타운2차'는 못 찾음)
-    hits = VW_ITEMS.filter(it => q.split(/\s+/).filter(Boolean).every(w => norm(it.title).includes(norm(w))));
+    hits = [...VW_ITEMS, ...VW_CHAIN].filter(it => q.split(/\s+/).filter(Boolean).every(w => norm(it.title).includes(norm(w))));
     hits = hits.map(it => ({ id: it.title, title: it.title, category: it.category, address: { road: it.address.road, parcel: it.address.parcel }, point: it.point }));
   }
-  return hits.length ? ok({ crs: 'EPSG:4326', type: P('type'), items: hits }, hits.length) : none;
+  // 진짜 서버처럼: 거리를 보지 않고, 네모(bbox)가 있으면 그 안에서만, size 만큼만 주고 전체 수(total)를 알려 준다
+  const b = P('bbox') ? P('bbox').split(',').map(Number) : null;
+  if (b) hits = hits.filter(it => +it.point.x >= b[0] && +it.point.x <= b[2] && +it.point.y >= b[1] && +it.point.y <= b[3]);
+  const cut = hits.slice(0, +P('size') || 10);
+  return hits.length ? { response: { status: 'OK', record: { total: String(hits.length), current: String(cut.length) }, page: { total: String(Math.ceil(hits.length / cut.length)), current: '1', size: P('size') || '10' }, result: { crs: 'EPSG:4326', type: P('type'), items: cut } } } : none;
 }
 // Photon 흉내: lang=default 면 현지(한국어) 이름, 아니면 영어. 검색어는 어느 언어 이름과도 맞춘다
 function photonHits(q, lang) {
   const hits = PLACES.filter(p => p.name.includes(q) || (q.includes('대학로') && p.name.includes('대학로')) || (p.en && p.en.name && p.en.name.includes(q)));
   return hits.map(({ en, ...p }) => (lang === 'default' ? p : { ...p, ...en }));
+}
+// 지점이 많은 가게(v6.7): 진짜 Photon 처럼 11.3km 안은 같은 거리로 보고(그 안의 차례는 뒤죽박죽) 그 밖은 멀수록 뒤로
+const OSM_CHAIN = [...F.CHAIN.filter(c => c.osm).map(c => ({ name: c.osm, lon: c.lon + 0.0002, lat: c.lat, city: c.road.split(' ')[0].replace('특별시', ''), street: c.road.split(' ').pop() })), { name: '가온커피', lon: F.CHAIN_NEW.lon, lat: F.CHAIN_NEW.lat, city: '서울', street: '새길' }]
+  .map((c, i) => ({ ...c, osm_key: 'amenity', osm_value: 'cafe', mix: (i * 7919) % 101 }));
+function photonFind(u) {
+  const P = k => u.searchParams.get(k), q = P('q') || '', at = P('lat') ? [+P('lon'), +P('lat')] : null;
+  const [w, s, e, n] = (P('bbox') || '-180,-90,180,90').split(',').map(Number), inBox = p => p.lon >= w && p.lon <= e && p.lat >= s && p.lat <= n;
+  const far = p => (at ? Math.max(0, Math.floor(G.hav(at, [p.lon, p.lat]) / 11300)) : 0);
+  let hits = photonHits(q, P('lang'));
+  if (q && '가온커피'.startsWith(q)) hits = [...hits, ...OSM_CHAIN.slice().sort((a, b) => far(a) - far(b) || a.mix - b.mix)];
+  hits = hits.filter(inBox);
+  // 네모 안에 하나도 없으면 진짜 서버는 비슷한 이름이라도 준다(철자를 하나 틀린 것으로 보고) — 걸러야 할 답
+  if (!hits.length && w > 124.4 && q.length >= 4) hits = PLACES.filter(p => inBox(p) && p.name.slice(0, 2) === q.slice(0, 2)).map(({ en, ...p }) => p);
+  return hits.slice(0, Math.min(50, +P('limit') || 15));
 }
 
 // 가짜 Valhalla: 가짜 길(F.manyTrips) 가운데 실제 서버처럼 고른다
@@ -257,7 +279,8 @@ async function install(context, opt = {}) {
   await context.route(/photon\.komoot\.io\/api/, r => {
     log.push('photon ' + decodeURIComponent(r.request().url()));
     const u = new URL(r.request().url());
-    const hits = photonHits(u.searchParams.get('q') || '', u.searchParams.get('lang'));
+    if (log.photonDown || (log.nearDown && u.searchParams.get('zoom'))) return r.abort();
+    const hits = photonFind(u);
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: hits.map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { ...p, osm_key: 'amenity' } })) }) });
   });
   // 가까운 편의점(v6.4)은 지어낸 가게들. 진짜 서버처럼 radius(km) 안에서 가까운 순. 주소 찾기(그 밖의 /reverse)는 빈 답
@@ -275,6 +298,11 @@ async function install(context, opt = {}) {
       if (log.storesDown) return r.abort();
       const [x0, y0, x1, y1] = new URL(r.request().url()).searchParams.get('viewbox').split(',').map(Number);
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify(F.STORES.filter(x => x.lon > x0 && x.lon < x1 && x.lat > y0 && x.lat < y1).map(x => ({ lat: String(x.lat), lon: String(x.lon), name: x.name, category: 'shop', type: 'convenience', addresstype: 'shop', address: { city: '서울', borough: '가상구', road: '가온로', house_number: '7' } }))) });
+    }
+    if (q === '가온커피') {      // 지점이 많은 가게(v6.7 — Photon 이 되지 않을 때): bounded 면 네모 안에서만, 아니면 전국에서
+      const P = new URL(r.request().url()).searchParams, [x0, y0, x1, y1] = P.get('viewbox').split(',').map(Number), only = P.get('bounded') === '1';
+      const L = OSM_CHAIN.filter(p => !only || (p.lon > x0 && p.lon < x1 && p.lat > y0 && p.lat < y1)).sort((a, b) => a.mix - b.mix).slice(0, +P.get('limit'));
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(L.map(p => ({ lat: String(p.lat), lon: String(p.lon), name: p.name, category: 'amenity', type: 'cafe', addresstype: 'amenity', address: { city: p.city, road: p.street } }))) });
     }
     // OSM 에 건물 번호는 없고 길만 있는 경우
     const street = /가온로3가길$/.test(q) ? [{ lat: '37.56050', lon: '126.98950', name: '가온로3가길', display_name: '가온로3가길, 가온동, 가상구, 서울, 대한민국', category: 'highway', type: 'residential', addresstype: 'road', address: { road: '가온로3가길', quarter: '가온동', borough: '가상구', city: '서울', country: '대한민국' } }] : [];

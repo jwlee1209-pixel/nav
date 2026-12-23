@@ -391,7 +391,8 @@ function searchSheet() {
   }
   if (S.results && !S.searching) {
     const r = S.results;
-    out.push(h('div', { class: 'sec-head' }, h('h2', { text: r.items.length ? `‘${S.lastQuery}’ 검색 결과 ${r.items.length}곳` : `‘${S.lastQuery}’ 검색 결과가 없습니다` })));
+    out.push(h('div', { class: 'sec-head' }, h('h2', { text: r.items.length ? `‘${S.lastQuery}’ ${r.order === 'near' && r.more ? '가까운' : '검색 결과'} ${r.items.length}곳` : `‘${S.lastQuery}’ 검색 결과가 없습니다` })));
+    out.push(...hitOrder(r));
     if (r.vwErr) out.push(h('p', { class: 'warnline', text: r.vwErr + ' (설정 → 주소·건물 검색)' }));
     if (r.note) out.push(h('p', { class: 'recline', text: r.note }));
     if (CANT_WORDS.test(S.lastQuery) && r.items.some(p => !cantOf(p))) out.push(h('p', { class: 'recline', id: 'cantAsk', text: CANT_ASK }));      // 목록에 없는 구내식당(v6.5)
@@ -419,9 +420,11 @@ async function doSearch() {
   const ctl = S.searchCtl = new AbortController();
   S.searching = true; S.lastQuery = q;
   if (S.screen !== 'search') go('search'); else { if ($('#sheet').dataset.size === 'min') setSheetSize('full'); renderSheet(); }
-  const near = S.me || (MV.map ? { lat: MV.map.getCenter().lat, lon: MV.map.getCenter().lng } : null);
+  // 앱을 켜자마자 찾으면 아직 현재 위치를 모른다 → 3초까지 기다린다. 끝내 모르면 지도 가운데에서 가까운 순(v6.7)
+  for (let i = 0; i < 20 && !S.me && S.gps === 'wait' && performance.now() < 30000; i++) { await sleep(150); if (ctl.signal.aborted) return; }
+  const near = S.me || (MV.map ? { lat: MV.map.getCenter().lat, lon: MV.map.getCenter().lng } : null), fromMap = !S.me;
   try {
-    S.results = await searchPlaces(q, near, ctl.signal);
+    S.results = { ...await searchPlaces(q, near, ctl.signal), fromMap };
   } catch (e) {
     if (ctl.signal.aborted) return;
     S.results = { items: [], errors: ['검색'] };
@@ -429,10 +432,24 @@ async function doSearch() {
   S.searching = false;
   $('#q').blur();
   if (S.screen === 'search') renderSheet();
-  MV.setHits(S.results.items);
-  if (S.results.items.length) {
-    MV.fit(S.results.items.slice(0, 8).map(p => [p.lon, p.lat]), { padding: { top: 120, bottom: innerWidth >= 760 ? 60 : Math.min(innerHeight * 0.55, innerHeight - 260), left: innerWidth >= 760 ? 440 : 40, right: 40 } });
-  }
+  showHits(S.results);
+}
+function showHits(r) {
+  MV.setHits(r.items);
+  const L = r.order === 'near' ? r.view : r.items.slice(0, 8);
+  if (L.length) MV.fit(L.map(p => [p.lon, p.lat]), { padding: { top: 120, bottom: innerWidth >= 760 ? 60 : Math.min(innerHeight * 0.55, innerHeight - 260), left: innerWidth >= 760 ? 440 : 40, right: 40 } });
+}
+// 검색 결과의 차례(v6.7): 처음에는 가까운 순. ‘잘 맞는 순’은 검색 서버가 준 차례 그대로(v6.6 까지의 목록)
+function hitOrder(r) {
+  if (!r.near || (r.near.length === r.match.length && r.near.every((p, i) => p.lat === r.match[i].lat && p.lon === r.match[i].lon))) return [];
+  const box = seg([['near', '가까운 순'], ['match', '잘 맞는 순']], r.order, k => {
+    if (S.results !== r || r.order === k) return;
+    r.order = k; r.items = r[k];
+    renderSheet(); showHits(r);
+  }, '검색 결과 차례');
+  box.id = 'hitOrder'; box.classList.add('hitorder');
+  const say = r.order !== 'near' ? '' : [r.fromMap ? '현재 위치를 몰라 지도 가운데에서 잰 거리입니다.' : '', r.pinned ? '맨 위는 이름이 가장 맞는 곳, 아래는 가까운 순입니다.' : ''].filter(Boolean).join(' ');
+  return [box, say ? h('p', { class: 'recline', id: 'hitSay', text: say }) : null].filter(Boolean);
 }
 
 // ── 장소 카드 ──
