@@ -35,11 +35,11 @@ const t = (name, fn) => { try { fn(); console.log('  ok  ', name); } catch (e) {
     settings: { theme: 'night' },
     home: { name: '우리집', addr: '서울 종로구 율곡로 10', lat: 37.5758, lon: 126.9850 },
     recents: [
-      { name: 'Lets Run Park: Yeongcheon', addr: 'North Gyeongsang Yeongcheon Cheongtong-myeon', lat: 35.9879, lon: 128.8905, n: 2, ts: now - 5000 },
+      { name: 'Raon Theme Park: Narae-ri', addr: 'Gasang-do Narae Dasom-myeon', lat: 36.2000, lon: 128.3000, n: 2, ts: now - 5000 },
       { name: '대학로 주차장', addr: 'Seoul Jongno-gu Daehak-ro', lat: 37.5690, lon: 126.9990, n: 1, ts: now - 6000 },
-      { name: 'Ipjang Elementary School', addr: 'South Chungcheong Cheonan Ipjang-myeon', lat: 36.9104, lon: 127.2302, n: 1, ts: now - 7000 },
+      { name: 'Dasom Elementary School', addr: 'Gasang-do Narae Dasom-myeon', lat: 36.6000, lon: 127.9000, n: 1, ts: now - 7000 },
     ],
-    trips: [{ ts: now - 86400000, end: now - 86400000 + 9000000, pred: 9000, act: 9300, dist: 240000, rr: 0, arrived: true, dest: { name: 'Lets Run Park: Yeongcheon', lat: 35.9879, lon: 128.8905 } }],
+    trips: [{ ts: now - 86400000, end: now - 86400000 + 7500000, pred: 7200, act: 7500, dist: 200000, rr: 0, arrived: true, dest: { name: 'Raon Theme Park: Narae-ri', lat: 36.2000, lon: 128.3000 } }],
   });
   const page = await context.newPage();
   const errors = [];
@@ -55,12 +55,12 @@ const t = (name, fn) => { try { fn(); console.log('  ok  ', name); } catch (e) {
   console.log('[알림]', await page.textContent('#toast').catch(() => ''));
 
   t('정리 완료 표시', () => assert.strictEqual(st.meta.ko, 1));
-  t('영문 이름 → 같은 장소의 한국어 이름', () => { assert.strictEqual(st.recents[0].name, '렛츠런파크 영천'); assert.strictEqual(st.recents[0].addr, '경상북도 영천시 청통면'); });
+  t('영문 이름 → 같은 장소의 한국어 이름', () => { assert.strictEqual(st.recents[0].name, '라온테마파크 나래리'); assert.strictEqual(st.recents[0].addr, '가상도 나래시 다솜면'); });
   t('한글 이름은 그대로, 영문 주소만 한국어로', () => { assert.strictEqual(st.recents[1].name, '대학로 주차장'); assert.strictEqual(st.recents[1].addr, '서울 종로구 대학로'); });
-  t('같은 장소를 못 찾으면 이름은 두고 주소만 좌표로 다시(한국어)', () => { assert.strictEqual(st.recents[2].name, 'Ipjang Elementary School'); assert(/[가-힣]/.test(st.recents[2].addr), st.recents[2].addr); });
-  t('주행 기록의 목적지 이름도', () => assert.strictEqual(st.trips[0].dest.name, '렛츠런파크 영천'));
+  t('같은 장소를 못 찾으면 이름은 두고 주소만 좌표로 다시(한국어)', () => { assert.strictEqual(st.recents[2].name, 'Dasom Elementary School'); assert(/[가-힣]/.test(st.recents[2].addr), st.recents[2].addr); });
+  t('주행 기록의 목적지 이름도', () => assert.strictEqual(st.trips[0].dest.name, '라온테마파크 나래리'));
   t('한글 장소(집)는 건드리지 않음', () => assert.strictEqual(st.home.addr, '서울 종로구 율곡로 10'));
-  t('화면 목록에 한글로 표시', () => assert(list[0].includes('렛츠런파크 영천') && list[0].includes('경상북도'), list[0]));
+  t('화면 목록에 한글로 표시', () => assert(list[0].includes('라온테마파크 나래리') && list[0].includes('가상도'), list[0]));
   const ph = log.filter(x => x.startsWith('photon '));
   t('Photon 요청은 모두 lang=default', () => { assert(ph.length >= 3, ph.length); ph.forEach(x => assert(/[?&]lang=default(&|$)/.test(x), x)); });
 

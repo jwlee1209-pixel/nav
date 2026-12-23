@@ -1488,7 +1488,7 @@ async function photonSearch(q, near, signal) {
   u.searchParams.set('limit', '12');
   u.searchParams.set('bbox', KR_BBOX.join(','));
   // lang \uc744 \ube44\uc6b0\uba74 Photon \uc740 \ube0c\ub77c\uc6b0\uc800 \uc5b8\uc5b4 \ubaa9\ub85d(ko-KR, ko, en-US, en \u2026)\uc5d0\uc11c \uc790\uae30\uac00 \uc544\ub294 \uccab \uc5b8\uc5b4(\uc601\uc5b4)\ub97c \uace8\ub77c
-  // 'Lets Run Park: Yeongcheon' \ucc98\ub7fc \uc601\ubb38 \uc774\ub984\u00b7\uc8fc\uc18c\ub97c \ub3cc\ub824\uc900\ub2e4. default = \ud604\uc9c0(\ud55c\uad6d\uc5b4) \uc774\ub984
+  // 'Raon Theme Park: Narae-ri' \ucc98\ub7fc \uc601\ubb38 \uc774\ub984\u00b7\uc8fc\uc18c\ub97c \ub3cc\ub824\uc900\ub2e4. default = \ud604\uc9c0(\ud55c\uad6d\uc5b4) \uc774\ub984
   u.searchParams.set('lang', 'default');
   if (near) { u.searchParams.set('lat', (+near.lat).toFixed(4)); u.searchParams.set('lon', (+near.lon).toFixed(4)); }
   const data = await photonPace(() => fetchJSON(u.toString(), { timeout: 10000, signal }));

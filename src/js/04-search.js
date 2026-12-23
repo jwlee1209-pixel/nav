@@ -88,7 +88,7 @@ async function photonFetch(q, near, signal, km = 0) {
   u.searchParams.set('limit', String(limit));
   u.searchParams.set('bbox', km ? boxText(boxAt(near, km)) : KR_BBOX.join(','));
   // lang 을 비우면 Photon 은 브라우저 언어 목록(ko-KR, ko, en-US, en …)에서 자기가 아는 첫 언어(영어)를 골라
-  // 'Lets Run Park: Yeongcheon' 처럼 영문 이름·주소를 돌려준다. default = 현지(한국어) 이름
+  // 'Raon Theme Park: Narae-ri' 처럼 영문 이름·주소를 돌려준다. default = 현지(한국어) 이름
   u.searchParams.set('lang', 'default');
   if (near) { u.searchParams.set('lat', (+near.lat).toFixed(4)); u.searchParams.set('lon', (+near.lon).toFixed(4)); }
   if (km) u.searchParams.set('zoom', '18');

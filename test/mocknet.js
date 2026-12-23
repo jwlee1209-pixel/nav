@@ -78,7 +78,7 @@ const PLACES = [
   { name: '대학로 테스트 목적지', lon: P.G[0], lat: P.G[1], street: '대학로', housenumber: '101', district: '종로구', city: '서울', osm_value: 'theatre', en: { ...EN_SEOUL, name: 'Daehak-ro Test Destination' } },
   { name: '대학로 공원', lon: 127.0010, lat: 37.5780, street: '대학로', district: '종로구', city: '서울', osm_value: 'park', en: { ...EN_SEOUL, name: 'Daehak-ro Park' } },
   { name: '대학로 주차장', lon: 126.9990, lat: 37.5690, street: '대학로', district: '종로구', city: '서울', osm_value: 'parking', en: { ...EN_SEOUL } },
-  { name: '렛츠런파크 영천', lon: 128.8905, lat: 35.9879, state: '경상북도', city: '영천시', district: '청통면', osm_value: 'racetrack', en: { name: 'Lets Run Park: Yeongcheon', state: 'North Gyeongsang', city: 'Yeongcheon', district: 'Cheongtong-myeon' } },
+  { name: '라온테마파크 나래리', lon: 128.3000, lat: 36.2000, state: '가상도', city: '나래시', district: '다솜면', osm_value: 'theme_park', en: { name: 'Raon Theme Park: Narae-ri', state: 'Gasang-do', city: 'Narae', district: 'Dasom-myeon' } },
   // OSM 에 이름이 짧게만 있는 아파트(시험용 가상 좌표)
   { name: '누리타운', lon: 126.9900, lat: 37.5600, street: '가온로3가길', district: '가상구', city: '서울', osm_value: 'apartments', en: { name: 'Nuri Town', street: 'Gaon-ro 3ga-gil', district: 'Gasang-gu', city: 'Seoul' } },
   // OSM 에 붙여 쓴 이름으로만 있는 시장(띄어 써서 찾으면 Photon 이 못 찾음)
