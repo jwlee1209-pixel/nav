@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v7.2">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v7.3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -303,7 +303,7 @@ svg { display: block; flex: none; }
 @keyframes overblink { 50% { background: #8E1B1B; } }
 #app:not([data-screen="guide"]) .cambox { display: none; }
 /* \b2e4 \c74c  \d734 \ac8c \c18c (\c624 \b978 \cabd  \c544 \b798 ): \b204 \b974 \ba74  \c55e \c73c \b85c  \c9c0 \b0a0  \d734 \ac8c \c18c  \baa9 \b85d . \bcf4 \c774 \ba74  \2018 \d604 \c704 \ce58 \b85c \2019  \b2e8 \cd94 \b294  \adf8  \c704 \b85c  */
-.facbox { position: absolute; z-index: 6; right: var(--sr); bottom: calc(var(--gbar-h, 0px) + var(--sb) + 14px); display: flex; align-items: center; gap: 8px; max-width: min(58vw, calc(260px * var(--gs))); padding: 6px 12px 6px 6px; border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); text-align: left; }
+.facbox { position: absolute; z-index: 6; right: var(--sr); bottom: calc(var(--gbar-h, 0px) + var(--sb) + 14px); display: flex; align-items: center; gap: 8px; max-width: min(calc(100vw - var(--sl) - var(--sr) - var(--spd) - 12px), calc(300px * var(--gs))); padding: 6px 12px 6px 6px; border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); text-align: left; }
 .facbox[hidden] { display: none; }
 .facbox__ic { width: calc(34px * var(--gi)); height: calc(34px * var(--gi)); border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff; background: #0B7A55; }
 .facbox__ic svg { width: calc(20px * var(--gi)); height: calc(20px * var(--gi)); }
@@ -1166,7 +1166,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '7.2';
+const APP_VERSION = '7.3';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -1727,16 +1727,27 @@ function pullStore() {
 }
 
 let _saveT = 0;
+// \uc800\uc7a5\ud560 \uc790\ub9ac\uac00 \uc5c6\uc73c\uba74(v7.3 \u2014 \ube0c\ub77c\uc6b0\uc800\ub294 \ud55c \uc8fc\uc18c\uc5d0 5 MB \ucbe4\ub9cc \uc8fc\uace0, \uac19\uc740 \uc8fc\uc18c\uc758 \ub2e4\ub978 \uc571\uacfc \ub098\ub220 \uc4f4\ub2e4) \ub2e4\uc2dc \ubc1b\uc744 \uc218 \uc788\ub294 \uac83\ubd80\ud130 \ube44\uc6b4\ub2e4:
+// \ubc1b\uc544 \ub454 \uc9c0\ud558\ucca0 \uc2dc\uac04\ud45c\u00b7\uc5f4\ucc28\uc640 \ubc84\uc2a4 \uc2dc\uac04\u00b7\uac00\uae4c\uc6b4 \uc5ed, \ucc3e\uc544\ubcf8 \ub9d0
+const SPARE_KEYS = ['gilnavi.subtt', 'gilnavi.ictt', 'gilnavi.hubs'];
+function makeRoom() {
+  for (const k of SPARE_KEYS) try { localStorage.removeItem(k); } catch (e) { /* \ubb34\uc2dc */ }
+  store.scache = [];
+}
 // over: \ud569\uce58\uc9c0 \uc54a\uace0 \uc774 \ucc3d\uc758 \uc790\ub8cc\ub85c \ubc14\uafbc\ub2e4(\ubaa8\ub450 \ucd08\uae30\ud654\u00b7\ubc31\uc5c5 \ubd88\ub7ec\uc624\uae30)
 function saveStore(now, over = false) {
   clearTimeout(_saveT);
   const run = () => {
+    let ok = false;
     try {
       if (!over) pullStore();
-      const raw = JSON.stringify(store);
-      localStorage.setItem(STORE_KEY, raw);
+      let raw = JSON.stringify(store);
+      try { localStorage.setItem(STORE_KEY, raw); }
+      catch (e) { makeRoom(); raw = JSON.stringify(store); localStorage.setItem(STORE_KEY, raw); }
       _seen = _base = raw;
-    } catch (e) { /* \ubb34\uc2dc */ }
+      ok = true;
+    } catch (e) { /* \uc800\uc7a5\ud558\uc9c0 \ubabb\ud568: \uc544\ub798\uc5d0\uc11c \uc54c\ub9b0\ub2e4. v7.2 \uae4c\uc9c0\ub294 \ub9d0\uc5c6\uc774 \ub118\uc5b4\uac00, \u2018\ub123\uc5c8\uc2b5\ub2c8\ub2e4\u2019\ub77c\uace0 \ud55c \uc990\uaca8\ucc3e\uae30\uac00 \ub2e4\uc2dc \uc5f4\uba74 \uc5c6\uc5c8\ub2e4 */ }
+    if (typeof saveTrouble === 'function') saveTrouble(!ok);
   };
   if (now) run(); else _saveT = setTimeout(run, 250);
 }
@@ -1847,8 +1858,15 @@ function archPull(b, t) {
   for (const x of store.trips) {
     if (!x.id || ARCH.byId.has(x.id)) continue;
     archMem({ ...x });
-    if (ARCH.ok) idbReq(ARCH.db.transaction('trips', 'readonly').objectStore('trips').get(x.id)).then(r => { if (r && okTrip(r) && ARCH.byId.has(r.id)) archMem(r); }).catch(() => {});
+    if (ARCH.ok) archFetch(x.id);
   }
+}
+// \ub2e4\ub978 \ucc3d\uc774 \ub05d\ub0b8 \uc8fc\ud589\uc744 \ubcf4\uad00\ud568\uc5d0\uc11c \uc9c0\ub098\uac04 \uae38\uae4c\uc9c0 \uc77d\ub294\ub2e4. \uadf8 \ucc3d\uc774 \uc544\uc9c1 \ub2e4 \uc801\uc9c0 \ubabb\ud588\uc73c\uba74 \uc870\uae08 \ub4a4\uc5d0 \ub2e4\uc2dc(v7.3 \u2014 \uc11c\ub978 \ubc88\uc5d0 \ub450 \ubc88\ucbe4 \uae38\uc774 \ube60\uc838 \ubcf4\uc600\ub2e4)
+function archFetch(id, left = 5) {
+  idbReq(ARCH.db.transaction('trips', 'readonly').objectStore('trips').get(id)).then(r => {
+    if (!ARCH.byId.has(id)) return;
+    if (r && okTrip(r)) archMem(r); else if (left > 1) setTimeout(() => archFetch(id, left - 1), 400);
+  }).catch(() => {});
 }
 function archWrite(fn) { archLoad().then(() => { if (ARCH.ok) idbTx('readwrite', fn).catch(() => {}); }); }
 // \ub05d\ub09c \uc8fc\ud589 \ud55c \uac74: \uae30\ubcf8 \uc800\uc7a5 \uc790\ub8cc(\ucd5c\uadfc 300) + \ubcf4\uad00\ud568(\ubaa8\ub450). coords \uac00 \uc788\uc73c\uba74 \uc9c0\ub098\uac04 \uae38\ub3c4
@@ -2771,10 +2789,19 @@ async function viaValhalla(points, pref, heading, signal, costing = null, mode =
     return o;
   });
   // turn_lanes: \ud68c\uc804\ub9c8\ub2e4 \ucc28\ub85c(OSM turn:lanes \u2014 \uc5b4\ub290 \ucc28\ub85c\uac00 \uc5b4\ub290 \ucabd\uc73c\ub85c \uac00\ub294\uc9c0, \uc774 \uae38\uc5d0 \uc4f8 \ucc28\ub85c)\ub97c \ud568\uaed8 \ubc1b\ub294\ub2e4(v5.3 \ucc28\uc120 \uc548\ub0b4)
-  const req = { locations, costing: 'auto', costing_options: { auto }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', turn_lanes: true, alternates: points.length === 2 && pref !== 'easy' ? 2 : 0 };
-  const data = await valhallaExcluding(req, exclude, signal);
-  const trips = [data.trip, ...(data.alternates || []).map(a => a && a.trip)].filter(Boolean);
-  const routes = trips.map((t, k) => normValhalla(t, k)).filter(Boolean);
+  const ask = async a => {
+    const req = { locations, costing: 'auto', costing_options: { auto: a }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', turn_lanes: true, alternates: points.length === 2 && pref !== 'easy' ? 2 : 0 };
+    const data = await valhallaExcluding(req, exclude, signal);
+    return [data.trip, ...(data.alternates || []).map(x => x && x.trip)].filter(Boolean).map((t, k) => normValhalla(t, k)).filter(Boolean);
+  };
+  // \ubc30(v7.3): \uc11c\ubc84\ub294 \ubcf4\ud1b5 \uac15\uc744 \uac74\ub108\ub294 \ub098\ub8fb\ubc30(\ucc28\ub97c \uc2e3\uc9c0 \uc54a\ub294 \uac83\ub3c4)\ub97c \uae38\ub85c \uccd0\uc11c, \uc870\uae08\ub9cc \ube68\ub77c\ub3c4 \ubc30 \ud0c0\ub294 \uae38\uc744 \uc900\ub2e4 \u2192 \ubc30\ub97c \ud53c\ud574 \uba3c\uc800 \ubb3b\uace0,
+  // \ubc30 \uc5c6\ub294 \uae38\uc774 \uc788\uc73c\uba74 \uadf8\uac83\ub9cc. \ubaa8\ub450 \ubc30\ub97c \ud0c0\uc57c \ud558\uba74(\uc12c) \ubcf4\ud1b5\ub300\ub85c \ub2e4\uc2dc \ubb3b\ub294\ub2e4(\ud53c\ud574\uc11c \ubb3c\uc740 \ub2f5\uc740 \uc5c9\ub6b1\ud55c \ud56d\uad6c\ub85c \uac00\uae30\ub3c4 \ud55c\ub2e4)
+  let routes = await ask({ use_ferry: 0, ...auto });
+  const dry = routes.filter(r => !r.hasFerry);
+  if (dry.length) routes = dry;
+  else if (routes.length && !('use_ferry' in auto)) {
+    try { const w = await ask(auto); if (w.length) routes = w; } catch (e) { if (signal && signal.aborted) throw e; /* \uc55e\uc758 \ub2f5\uc73c\ub85c */ }
+  }
   if (pref === 'short') routes.sort((a, b) => a.distance - b.distance);
   return { engine: 'valhalla', routes };
 }
@@ -2859,13 +2886,21 @@ function xwayName(no, loc) {
   return !n ? no + '\ubc88 \uace0\uc18d\ub3c4\ub85c' : n.includes('\uace0\uc18d\ub3c4\ub85c') ? n : n + '\uace0\uc18d\ub3c4\ub85c';
 }
 const RN_KO = /[\uac00-\ud7a3]/, RN_NO = /^\d+(-\d+)?$/, RN_AH = /^AH\s?\d+$/i;      // AH1: \uc544\uc2dc\uc548 \ud558\uc774\uc6e8\uc774 \ubc88\ud638(\uc774\uc815\ud45c\uc5d0 \uc5c6\ub294 \uc774\ub984\uc774\ub77c \ubd80\ub974\uc9c0 \uc54a\ub294\ub2e4, v7.1)
-// { name \ub4e4\uc5b4\uc124 \ub54c \ubd80\ub974\ub294 \uc774\ub984, along \ub530\ub77c\uac08 \ub54c\uc758 \uc774\ub984(\ub2e4\ub974\uba74), xno \uc774\ub984\uc774 \uc5c6\ub358 \uace0\uc18d\ub3c4\ub85c\uc758 \ubc88\ud638, old v6.9 \uae4c\uc9c0 \uc4f0\ub358 \uc774\ub984(\ubc30\uc6b4 \uae30\ub85d\uc744 \uc774\uc5b4 \uc4f0\ub824\uace0) }
+// \uc774\ub984 \ub4a4\uc5d0 \uad04\ud638\ub85c \ub367\ubd99\uc740 \ub9d0\uc740 \ube80\ub2e4(v7.3): \u2018\ud48d\uc77c\ub85c (\ub099\ub3d9\uac15 \uc790\uc804\uac70\uae38)\u2019 \u2192 \u2018\ud48d\uc77c\ub85c\u2019
+const bareName = n => String(n || '').replace(/\s*\([^()]*\)/g, '').trim() || String(n || '');
+// \uc774\uc815\ud45c\uc758 \uc601\ubb38(v7.3): \uc9c0\ub3c4\uc5d0 \ub450 \ub9d0\uc774 \ud568\uaed8 \uc801\ud78c \uacf3\uc740 \uc601\ubb38\uc774 \uc55e\uc5d0 \uc640\uc11c \u2018Icheon\u00b7Gwangju \ubc29\uba74\u2019\uc774\ub77c\uace0 \ud588\ub2e4. \ud55c\uae00 \ub0b1\ub9d0\uc774 \uc788\uc73c\uba74 \uc601\ubb38\ubfd0\uc778 \ub0b1\ub9d0\uc740 \ube7c\uace0,
+// \u2018\ubd09\ub3d9(Bongdong)\u2019\ucc98\ub7fc \uad04\ud638\ub85c \ubd99\uc740 \uc601\ubb38\ub3c4 \ube80\ub2e4. \ubc88\ud638\uc640 \u2018KTX \uad11\uba85\uc5ed\u2019\uc740 \uadf8\ub300\ub85c
+function signKo(list) {
+  const L = list.map(w => String(w).replace(/\s*\([^()\uac00-\ud7a3]*[A-Za-z][^()\uac00-\ud7a3]*\)/g, '').trim()).filter(Boolean);
+  return L.some(w => RN_KO.test(w)) ? L.filter(w => RN_KO.test(w) || !/[A-Za-z]/.test(w)) : L;
+}
+// { name \ub4e4\uc5b4\uc124 \ub54c \ubd80\ub974\ub294 \uc774\ub984, along \ub530\ub77c\uac08 \ub54c\uc758 \uc774\ub984(\ub2e4\ub974\uba74), xno \uc774\ub984\uc774 \uc5c6\ub358 \uace0\uc18d\ub3c4\ub85c\uc758 \ubc88\ud638, old v7.2 \uae4c\uc9c0 \uc4f0\ub358 \uc774\ub984(\ubc30\uc6b4 \uae30\ub85d\uc744 \uc774\uc5b4 \uc4f0\ub824\uace0) }
 function roadNames(names, begin = [], hw = false, loc = null) {
   const own = (names || []).filter(n => !RN_AH.test(n)), list = own.length ? own : (begin || []).filter(n => !RN_AH.test(n));
   const old = list.find(n => RN_KO.test(n)) || list.find(n => !/^[\d\s-]+$/.test(n)) || list[0] || '';
   const no = RN_KO.test(old) ? '' : list.map(n => String(n).trim()).find(n => RN_NO.test(n)) || '';
-  if (!no) return { name: old };
-  const b = (begin || []).filter(n => RN_KO.test(n));
+  if (!no) return bareName(old) === old ? { name: old } : { name: bareName(old), old };
+  const b = (begin || []).filter(n => RN_KO.test(n)).map(bareName);
   if (hw && no in XW_NAME) return { name: b.find(n => /\uace0\uc18d\ub3c4\ub85c|\uace0\uc18d\uad6d\ub3c4/.test(n)) || xwayName(no, loc), xno: no, old };
   const num = no + '\ubc88 \ub3c4\ub85c';
   return b.length ? { name: b[0], along: num, old } : { name: num, old };
@@ -2890,13 +2925,14 @@ function normValhalla(trip, k) {
       const sign = m.sign || {};
       const toward = signText(sign.exit_toward_elements).filter(w => !RN_AH.test(w));
       const branch = signText(sign.exit_branch_elements).filter(w => !RN_AH.test(w));
+      const say = signKo(toward).length ? signKo(toward) : signKo(branch);
       const bi = m.begin_shape_index || 0;
       steps.push({
         idx: base + bi, leg: li, kind, mod: mod || null,
         side: (kind === 'arrive' || kind === 'waypoint') ? (mod || null) : null,
         exit: m.roundabout_exit_count || null,
         ...roadNames(m.street_names, m.begin_street_names, !!m.highway, shape[bi] || null),
-        toward: (toward.length ? toward : branch).slice(0, 2).map(w => (RN_NO.test(w) ? w + '\ubc88 \ub3c4\ub85c' : w)).join('\u00b7'),
+        toward: say.slice(0, 2).map(w => (RN_NO.test(w) ? w + '\ubc88 \ub3c4\ub85c' : w)).join('\u00b7'),
         signs: [...toward, ...branch],                 // \uc774\uc815\ud45c \uae00\uc790 \uc804\ubd80(\ub178\uba74 \uc0c9\uae54 \uc720\ub3c4\uc120 \uae00\uc790\uc640 \uacac\uc900\ub2e4)
         exitRef: signText(sign.exit_number_elements)[0] || '',
         exitName: signText(sign.exit_name_elements)[0] || '',
@@ -3611,7 +3647,7 @@ function normOsrm(r, k) {
       let toward = s.destinations || '';
       if (toward.includes(':')) toward = toward.split(':').slice(1).join(':');
       const signs = toward.split(',').map(t => t.trim()).filter(Boolean);
-      toward = signs.slice(0, 2).join('\u00b7');
+      toward = signKo(signs).slice(0, 2).join('\u00b7');
       steps.push({
         idx, leg: li, kind, mod, side, eor, exit,
         angle: (m.type === 'depart' || m.type === 'arrive') ? null : angDiff(m.bearing_before || 0, m.bearing_after || 0),
@@ -3755,6 +3791,26 @@ function tagTunnels(route) {
   return route;
 }
 
+// \u2500\u2500 \ud68c\uc804\uad50\ucc28\ub85c(v7.3) \u2500\u2500 out: \ub098\uac00\ub294 \uae38(\uc774\uc815\ud45c\uac00 \uc788\uc73c\uba74 \u2018\u25cb\u25cb \ubc29\uba74\u2019) \u2014 \ub2e4\uc74c \ub2e8\uacc4(\ub098\uac00\uae30)\uc5d0 \uc788\ub2e4. \uc774 \ub2e8\uacc4\uc758 \uc774\ub984\uc740 \ud68c\uc804\uad50\ucc28\ub85c \uc790\uccb4\uc758 \uac83(\u2018\u25cb\u25cb\ub85c\ud0c0\ub9ac\u2019)\uc774\ub77c
+// \ubd80\ub974\uc9c0 \uc54a\ub294\ub2e4. turn: \ub4e4\uc5b4\uc628 \ubc29\ud5a5\uc5d0\uc11c \ubcf8 \ub098\uac00\ub294 \ucabd(\ub3c4, \uc624\ub978\ucabd +, 0 \uc740 \uace7\uc7a5, \ub418\ub3cc\uc544 \ub098\uac00\uba74 -180) \u2014 \uadf8\ub9bc\uc758 \ud654\uc0b4\ud45c
+function tagRoundabouts(steps, cc, cum) {
+  const total = cum[cum.length - 1], p = d => pointAt(cc, cum, clamp(d, 0, total)).p;
+  steps.forEach((s, i) => {
+    if (s.kind !== 'roundabout') return;
+    const x = steps[i + 1];
+    delete s.out; delete s.turn;
+    if (!x || x.kind !== 'rbexit') return;
+    const tw = x.toward || s.toward;
+    s.out = tw ? `${tw} \ubc29\uba74` : x.name || '';
+    // \ub4e4\uace0 \ub098\ub294 \uacf3 \ubc14\ub85c \uacc1\uc740 \uae38\uc774 \uc606\uc73c\ub85c \ud718\ubbc0\ub85c 10 m \ub5a8\uc5b4\uc9c4 \uacf3\ubd80\ud130 45 m \uae4c\uc9c0\uc758 \ubc29\ud5a5\uc73c\ub85c
+    const a0 = p(s.at - 45), a1 = p(s.at - 10), b0 = p(x.at + 10), b1 = p(x.at + 45);
+    if (hav(a0, a1) < 10 || hav(b0, b1) < 10) return;
+    const t = Math.round(angDiff(brg(a0, a1), brg(b0, b1)));
+    // \ub4e4\uc5b4\uc628 \uae38 \uacc1\uc73c\ub85c \ub098\uac08 \ub54c: \uac70\uc758 \ud55c \ubc14\ud034 \ub3cc\uc558\uc73c\uba74 \ub418\ub3cc\uc544 \ub098\uac04 \uac83, \uc870\uae08\ub9cc \ub3cc\uc558\uc73c\uba74 \ubc14\ub85c \uc624\ub978\ucabd \uae38
+    s.turn = Math.abs(t) > 150 ? (x.at - s.at > 2 * hav(s.loc, x.loc) ? -180 : 150) : t;
+  });
+}
+
 // \u2500\u2500 \uacf5\ud1b5 \uacbd\ub85c \ubaa8\ub378 \u2500\u2500
 let _routeSeq = 0;
 function finalizeRoute(coords, steps, meta) {
@@ -3798,6 +3854,7 @@ function finalizeRoute(coords, steps, meta) {
     const nx = steps[i + 1];
     steps[i].span = nx ? Math.max(0, nx.at - steps[i].at) : 0;
   }
+  tagRoundabouts(steps, cc, cum);
   if (typeof attachGuideLines === 'function') attachGuideLines(steps, cc, cum);   // \uace0\uc18d\ub3c4\ub85c \uac08\ub9bc\uae38\uc758 \ub178\uba74 \uc0c9\uae54 \uc720\ub3c4\uc120
   for (const s of steps) {                          // \ucc28\uc120 \uc548\ub0b4(v5.3): \uc774 \ud68c\uc804\uc5d0 \uc4f8 \ucc28\ub85c
     s.lanesRec = s.lanes && s.kind !== 'depart' && s.kind !== 'arrive' && s.kind !== 'waypoint' ? laneRec(s.lanes) : null;
@@ -5756,6 +5813,9 @@ function turnCore(s) {
   return { core: right ? '\uc6b0\ud68c\uc804' : '\uc88c\ud68c\uc804', short: right ? '\uc6b0\ud68c\uc804' : '\uc88c\ud68c\uc804', a: right ? 90 : -90 };
 }
 
+// \ub9d0\ud558\ub294 \ub370 \uac78\ub9ac\ub294 \uc2dc\uac04(ms, \uc5b4\ub9bc): 1\ucd08\uc5d0 \uc5ec\uc12f \uae00\uc790\ucbe4 + \ubb38\uc7a5 \uc0ac\uc774 \uc27c. rate \ub294 \uc124\uc815\uc758 \ub9d0 \ube60\ub974\uae30
+const sayMs = (text, rate = 1) => (String(text).replace(/[\s.,\u00b7]/g, '').length / 6 / (+rate || 1) + 0.3 * String(text).split(/[.,]\s/).length) * 1000;
+
 // \ub9d0\ub85c \uc77d\uc744 \uac70\ub9ac: 300\ubbf8\ud130, 1.5\ud0ac\ub85c\ubbf8\ud130
 function distWords(m) {
   if (m >= 950) {
@@ -5898,7 +5958,7 @@ function sayStep0(s, dist, { soon = false, target = true } = {}) {
     case 'merge':
       return `${lead}${target && s.name ? s.name + ' ' : ''}${sd ? sd + ' \ubc29\ud5a5 ' : ''}\ud569\ub958\uc785\ub2c8\ub2e4`;
     case 'roundabout':
-      return `${noun}\ud68c\uc804\uad50\ucc28\ub85c\uc5d0\uc11c ${s.exit ? s.exit + '\ubc88\uc9f8 \ucd9c\uad6c' : '\ucd9c\uad6c'}${target && tNoun ? ', ' + tNoun : ''}\uc785\ub2c8\ub2e4`;
+      return `${noun}\ud68c\uc804\uad50\ucc28\ub85c\uc5d0\uc11c ${s.exit ? s.exit + '\ubc88\uc9f8 \ucd9c\uad6c' : '\ucd9c\uad6c'}${target && s.out ? ', ' + s.out : ''}\uc785\ub2c8\ub2e4`;
     case 'ferry':
       return `${lead}\ud398\ub9ac \ud0d1\uc2b9\uc785\ub2c8\ub2e4`;
     case 'steps':                                   // \ub3c4\ubcf4: \uacc4\ub2e8\u00b7\uc5d8\ub9ac\ubca0\uc774\ud130\u00b7\uc5d0\uc2a4\uceec\ub808\uc774\ud130\u00b7\uac74\ubb3c \ucd9c\uc785
@@ -5928,7 +5988,7 @@ function showStep(s) {
     case 'exit': return { title: (sd ? sd + ' ' : '') + '\ucd9c\uad6c', sub: exitTarget(s) || sub };
     case 'fork': return { title: sd ? sd + ' \uae38' : '\uac08\ub9bc\uae38 \uc9c1\uc9c4', sub };
     case 'merge': return { title: '\ud569\ub958', sub: s.name || sub };
-    case 'roundabout': return { title: '\ud68c\uc804\uad50\ucc28\ub85c', sub: (s.exit ? s.exit + '\ubc88\uc9f8 \ucd9c\uad6c' : '') + (sub ? (s.exit ? ' \u00b7 ' : '') + sub : '') };
+    case 'roundabout': return { title: '\ud68c\uc804\uad50\ucc28\ub85c', sub: [s.exit ? s.exit + '\ubc88\uc9f8 \ucd9c\uad6c' : '', s.out].filter(Boolean).join(' \u00b7 ') };
     case 'ferry': return { title: '\ud398\ub9ac \ud0d1\uc2b9', sub };
     case 'steps': return { title: '\uacc4\ub2e8', sub };
     case 'elevator': return { title: '\uc5d8\ub9ac\ubca0\uc774\ud130', sub };
@@ -5974,9 +6034,14 @@ function iconFor(s, size = 72) {
     return svgWrap(`<path d="M16 62h68l-10 20H26z" fill="currentColor" stroke-width="6"/><path d="M50 18v40M50 20l24 30H50" stroke-width="8"/>`, size);
   }
   if (k === 'roundabout') {
-    return svgWrap(`<circle cx="50" cy="40" r="19" stroke-width="9"/><path d="M50 92V60"/>` +
-      `<text x="50" y="47" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor" stroke="none" font-family="inherit">${s.exit || ''}</text>` +
-      `<path d="M64 27L78 13" />${_head(82, 9, 45, 0.8)}`, size);
+    // \uc544\ub798\uc5d0\uc11c \ub4e4\uc5b4\uc640 \uc2dc\uacc4 \ubc18\ub300 \ubc29\ud5a5\uc73c\ub85c \ub3cc\uc544 \ub098\uac00\ub294 \ucabd(s.turn)\uc73c\ub85c(v7.3 \u2014 \uadf8\uc804\uc5d0\ub294 \ud654\uc0b4\ud45c\uac00 \ub298 \uc624\ub978\ucabd \uc704\uc600\ub2e4). \ubaa8\ub974\uba74 \ud654\uc0b4\ud45c \uc5c6\uc774
+    const cy = 49, R = 18, at = (a, r) => `${f(50 + Math.sin(a * RAD) * r)} ${f(cy - Math.cos(a * RAD) * r)}`;
+    const no = `<text x="50" y="${cy + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor" stroke="none" font-family="inherit">${s.exit || ''}</text>`;
+    if (s.turn == null) return svgWrap(`<circle cx="50" cy="${cy}" r="${R}" stroke-width="9"/><path d="M50 94V${cy + R}"/>${no}`, size);
+    const a = clamp(s.turn, -135, 135), tip = R + 23;
+    return svgWrap(`<circle cx="50" cy="${cy}" r="${R}" stroke-width="9" opacity=".35"/>` +
+      `<path d="M50 94V${cy + R}A${R} ${R} 0 ${a < 0 ? 1 : 0} 0 ${at(a, R)}L${at(a, tip - 13)}" stroke-width="9"/>` +
+      `${_head(50 + Math.sin(a * RAD) * tip, cy - Math.cos(a * RAD) * tip, a, 0.75)}${no}`, size);
   }
   if (k === 'uturn' || (k === 'turn' && turnCore(s).uturn)) {
     return svgWrap(`<path d="M64 92V42a14 14 0 0 0-28 0v22"/>${_head(36, 82, 180)}`, size);
@@ -6022,6 +6087,8 @@ const SKIP_KINDS = new Set(['turn', 'ramp', 'exit', 'fork']);
 // \uae30\ub85d\ud55c \uae38\ub85c \uc774\uc740 \uacf3(v6.2, route.zones \u2014 \ub2e8\uc9c0 \uc548\ucabd \uae38\u00b7\uc9c0\ub3c4\uc5d0 \uc5c6\ub294 \uae38): \uacbd\ub85c\uc5d0\uc11c \uc774\ub9cc\ud07c(m) \ub5a8\uc5b4\uc9c8 \ub54c\uae4c\uc9c0\ub294 \ub2e4\uc2dc \ucc3e\uc9c0 \uc54a\ub294\ub2e4. \uc9c0\ub3c4\uac00 \ubaa8\ub974\ub294 \uacf3\uc774\ub77c
 // \ub2e4\uc2dc \ucc3e\uc544\ub3c4 \ubc14\uae65\uc73c\ub85c \ub3c4\ub294 \uae38\ub9cc \ub098\uc624\uace0, \uadf8 \uc548\uc758 \uae38\uc740 \uc6b4\uc804\ud558\ub294 \uc0ac\ub78c\uc774 \uc548\ub2e4
 const ZONE_TOL = 120;
+// \ub3c4\ucc29\uc9c0 \uacc1(\ub05d\uc5d0\uc11c 25m \uc548 \ub4f1)\uc744 \ub3c4\ucc29\uc73c\ub85c \ubcf4\ub294 \uac83\uc740 \ub0a8\uc740 \uae38\uc774 \uc774\ub9cc\ud07c(m) \uc548\uc77c \ub54c\ub9cc(v7.3). \uac77\uae30\ub294 \uae38 \uac74\ub108\ud3b8\ub3c4 \ub2e4 \uc628 \uac83\uc774\ub77c \ub109\ub109\ud788
+const END_LEFT = 70, END_LEFT_W = 150;
 
 class Guide {
   constructor(route, o) {
@@ -6048,25 +6115,31 @@ class Guide {
     this.started = false;
     // \ub3c4\ubcf4(v5.2): \uacbd\ub85c \ubc16 \uc9c0\ucf1c\ubcf4\uae30(wo), \uac00\uc7a5 \uba40\ub9ac \uac04 \uacf3(dMax \u2014 \uac70\uafb8\ub85c \uac77\ub294\uc9c0), \uacbd\ub85c\uae4c\uc9c0 \ub5a8\uc5b4\uc9c4 \uac70\ub9ac\ub97c \ub9d0\ud588\ub294\uc9c0, \ub3cc\uc544\uc11c\ub77c\ub294 \ub9d0
     this.wo = null; this.dMax = 0; this.saidGap = false; this.turnHint = false;
+    this.openMs = 0; this.openT = null;      // \uc2dc\uc791\ud558\ub294 \ub9d0\uc758 \uae38\uc774(ms, \uc5b4\ub9bc)\uc640 \ub9d0\ud558\uae30 \uc2dc\uc791\ud55c \ub54c(v7.3)
     this.hold = false;       // \ub300\uc5ec\uc18c \uc790\uc804\uac70(v6.3): \ub300\uc5ec\uc18c\uc5d0\uc11c \uc790\uc804\uac70\ub97c \ube4c\ub9ac\uac70\ub098 \ubc18\ub0a9\ud558\ub294 \ub3d9\uc548\uc5d0\ub294 \ub2e4\uc74c \ud68c\uc804\uc744 \ub9d0\ud558\uc9c0 \uc54a\ub294\ub2e4(13f-bike \uac00 \ucf1c\uace0 \ub048\ub2e4)
   }
 
   say(text, opt = {}) { this.o.speak && this.o.speak(text, opt); }
+  // \uc2dc\uc791\ud558\ub294 \ub9d0. \uae38\uc774\ub97c \uc801\uc5b4 \ub450\uc5b4, \ubc14\ub85c \ub4a4\uc758 \u2018\uc7a0\uc2dc \ud6c4\u2019\uac00 \uadf8 \ub9d0\uc744 \ub04a\uc9c0 \uc54a\uace0 \uc774\uc5b4\uc11c \ub098\uc624\uac8c \ud55c\ub2e4(announce)
+  open(text) { this.openMs = sayMs(text, ((this.o.settings && this.o.settings()) || {}).voiceRate); this.say(text); }
   ev(name, data) { this.o.event && this.o.event(name, data); }
 
   intro() {
     if (this.started) return;
     this.started = true;
     if (this.o.quiet) return;   // \ub3c4\ubcf4: \uc55e \uacbd\ub85c\uc640 \uac19\uc740 \uacf3\uc5d0\uc11c \uc2dc\uc791\ud558\ub294 \uacbd\ub85c\ub85c \uac70\ub4ed \ub2e4\uc2dc \ucc3e\uc558\uc744 \ub54c\ub294 \ub9d0\uc5c6\uc774
-    if (this.o.introSay) { this.say(this.o.introSay); return; }   // \ub300\uc5ec\uc18c \uc790\uc804\uac70(v6.3): \uad6c\uac04\ub9c8\ub2e4 \ud560 \ub9d0\uc774 \ub530\ub85c \uc788\ub2e4
+    if (this.o.introSay) { this.open(this.o.introSay); return; }   // \ub300\uc5ec\uc18c \uc790\uc804\uac70(v6.3): \uad6c\uac04\ub9c8\ub2e4 \ud560 \ub9d0\uc774 \ub530\ub85c \uc788\ub2e4
     // \ub2e4\uc2dc \ucc3e\uc740 \uacbd\ub85c: \uc6d0\ub798 \uacbd\ub85c\u00b7\uae30\ub85d\ud55c \uae38\ub85c \ub418\ub3cc\uc544\uac00\ub294 \uae38\uc774\uba74 \uadf8 \ub9d0(rerouted \uac00 \uae00), \uc544\ub2c8\uba74 \u2018\uc0c8 \uacbd\ub85c\u2019
-    if (this.o.rerouted) { this.say(typeof this.o.rerouted === 'string' ? this.o.rerouted : '\uc0c8 \uacbd\ub85c\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4'); return; }
+    if (this.o.rerouted) { this.open(typeof this.o.rerouted === 'string' ? this.o.rerouted : '\uc0c8 \uacbd\ub85c\ub85c \uc548\ub0b4\ud569\ub2c8\ub2e4'); return; }
     const corr = this.o.corr || 1;
     const dn = this.o.destName ? `${this.o.destName}\uae4c\uc9c0 ` : '';
-    const dur = fmtDur(this.o.totalDur || this.r.duration * corr);
-    if (this.B) this.say(`${dn}\uc790\uc804\uac70 \uc548\ub0b4\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4. ${distWords(this.total)}, \uc790\uc804\uac70\ub85c \uc57d ${dur} \uac78\ub9bd\ub2c8\ub2e4`);
-    else if (this.W) this.say(`${dn}\ub3c4\ubcf4 \uc548\ub0b4\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4. ${distWords(this.total)}, \uac78\uc5b4\uc11c \uc57d ${dur} \uac78\ub9bd\ub2c8\ub2e4`);
-    else this.say(`${dn}\uacbd\ub85c \uc548\ub0b4\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4. ${distWords(this.total)}, \uc57d ${dur} \uac78\ub9bd\ub2c8\ub2e4`);
+    const dur = fmtDur(this.o.totalDur || this.r.duration * corr), what = this.B ? '\uc790\uc804\uac70' : this.W ? '\ub3c4\ubcf4' : '\uacbd\ub85c';
+    // \uccab \ud68c\uc804\uc774 \uac00\uae4c\uc6b0\uba74 \uc9e7\uac8c(v7.3): \uac70\ub9ac\u00b7\uc2dc\uac04\uae4c\uc9c0 \ub9d0\ud558\ub294 \uc0ac\uc774\uc5d0 \u2018\uc7a0\uc2dc \ud6c4\u2019\uac00 \ub07c\uc5b4\ub4e4\uc5b4 \ub9d0\uc774 \uc911\uac04\uc5d0 \ub04a\uacbc\ub2e4(\uac70\ub9ac\u00b7\uc2dc\uac04\uc740 \ud654\uba74\uc5d0 \uc788\ub2e4).
+    // \ub5a0\ub098\uc790\ub9c8\uc790 \ub3cc\uc544\uc57c \ud558\uba74 \ub354 \uc9e7\uac8c
+    const first = this.r.steps.find(s => s.voice), D = first && first.kind !== 'arrive' ? first.at : Infinity;
+    if (D < (this.W && !this.B ? 15 : 25)) this.open('\uc548\ub0b4\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4');
+    else if (D < (this.B ? 90 : this.W ? 45 : 150)) this.open(`${dn}${what} \uc548\ub0b4\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4`);
+    else this.open(`${dn}${what} \uc548\ub0b4\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4. ${distWords(this.total)}, ${this.B ? '\uc790\uc804\uac70\ub85c ' : this.W ? '\uac78\uc5b4\uc11c ' : ''}\uc57d ${dur} \uac78\ub9bd\ub2c8\ub2e4`);
   }
 
   match(p, hd, v) {
@@ -6346,6 +6419,7 @@ class Guide {
   after(now, { on, near = false, link = null, off = null, shown, routeBrg = null, hd = null, p, acc, est = false, frozen = false, back = false }) {
     const W = this.W;
     this.nowT = now;
+    if (this.openMs && this.openT == null) this.openT = now;
     if (est) {
       const sp = pointAt(this.r.coords, this.r.cum, this.d);
       shown = sp.p; routeBrg = sp.brg; hd = sp.brg;
@@ -6412,12 +6486,16 @@ class Guide {
 
     // \ub3c4\ucc29(\ub3c4\ubcf4\ub85c \uacbd\ub85c \uacc1\uc744 \uac78\uc5b4 \uc654\uc73c\uba74 \ubaa9\uc801\uc9c0 20m \uc548\uc5d0\uc11c \u2014 \uacbd\ub85c \ub05d \uc606\uc744 \uc9c0\ub09c \uac83\ub9cc\uc73c\ub85c\ub294 \uc544\ub2c8\ub2e4)
     const endD = on || near ? hav(p, this.r.coords[this.r.coords.length - 1]) : Infinity;
+    // \ub05d \uacc1\uc774\ub77c\ub3c4 \ub0a8\uc740 \uae38\uc774 \uc9e7\uc744 \ub54c\ub9cc(v7.3): \ub113\uc740 \uae38\uc758 \ub9de\uc740\ud3b8\uc774\ub098 \ub2e8\uc9c0 \ubc14\uae65 \uae38\ub85c \ub3c4\ucc29\uc9c0 \uacc1\uc744 \uba3c\uc800 \uc9c0\ub098 \uc720\ud134\u00b7\ud55c \ubc14\ud034 \ub3cc\uc544 \ub4e4\uc5b4\uac00\ub294 \uae38\uc5d0\uc11c,
+    // \ucc98\uc74c \uc9c0\ub0a0 \ub54c \ub3c4\ucc29\uc73c\ub85c \ubcf4\uace0 \uc548\ub0b4\ub97c \ub05d\ub0c8\ub2e4(\uc2e4\uc81c \uc2dc\ub0b4 \uae38 212\uac1c \uac00\uc6b4\ub370 24\uac1c, \uac00\uc7a5 \uc774\ub978 \uac83\uc740 1.2km \uc55e)
+    const last = rem < END_LEFT;
     // \ucc28\ub7c9\uc73c\ub85c \uae30\ub85d\ud55c \uae38\ub85c \uc774\uc740 \uacf3 \uacc1(v6.2)\uc774\uba74 \ub05d\uc5d0\uc11c 40m \uc548, \ub610\ub294 \ub05d \uacc1(100m)\uc5d0 \uba48\ucdc4\uc744 \ub54c \u2014 \uc606 \uc904\uc5d0 \uc138\uc6cc\ub3c4 \ub3c4\ucc29\uc73c\ub85c
-    const reached = this.B ? ((rem < 15 && !near) || endD < 25) : W ? ((rem < 12 && !near) || endD < (near ? 20 : 15)) : near ? endD < 40 || (endD < 100 && rem < 120 && this.speed < 1) : (rem < 25 || (rem < 60 && this.speed < 1.5) || endD < 25);
+    const reached = this.B ? ((rem < 15 && !near) || (endD < 25 && last)) : W ? ((rem < 12 && !near) || (near ? endD < 20 : endD < 15 && rem < END_LEFT_W))
+      : near ? (endD < 40 && last) || (endD < 100 && rem < 120 && this.speed < 1) : (rem < 25 || (rem < 60 && this.speed < 1.5) || (endD < 25 && last));
     if (!this.arrived && (this.matched || near) && reached && !est) {   // \ucd94\uc815 \uc704\uce58\ub85c\ub294 \ub3c4\ucc29\ud558\uc9c0 \uc54a\ub294\ub2e4
       this.arrived = true;
-      const last = steps[steps.length - 1];
-      this.say(this.o.arriveSay || `\ubaa9\uc801\uc9c0\uc5d0 \ub3c4\ucc29\ud588\uc2b5\ub2c8\ub2e4.${last && last.side ? ' \ubaa9\uc801\uc9c0\ub294 ' + SIDE_KO[last.side] + '\uc5d0 \uc788\uc2b5\ub2c8\ub2e4.' : ''} \uc548\ub0b4\ub97c \uc885\ub8cc\ud569\ub2c8\ub2e4`, { urgent: true });
+      const end = steps[steps.length - 1];
+      this.say(this.o.arriveSay || `\ubaa9\uc801\uc9c0\uc5d0 \ub3c4\ucc29\ud588\uc2b5\ub2c8\ub2e4.${end && end.side ? ' \ubaa9\uc801\uc9c0\ub294 ' + SIDE_KO[end.side] + '\uc5d0 \uc788\uc2b5\ub2c8\ub2e4.' : ''} \uc548\ub0b4\ub97c \uc885\ub8cc\ud569\ub2c8\ub2e4`, { urgent: true });
       this.ev('arrive');
     }
 
@@ -6486,7 +6564,9 @@ class Guide {
         if (gap < (B ? 45 : W ? 30 : 60)) aset.add('soon');
         this.done.set(ai, aset);
       }
-      this.say(text, { urgent: true });
+      // \uc2dc\uc791\ud558\ub294 \ub9d0\uc744 \uc544\uc9c1 \ud558\ub294 \uc911\uc774\uba74 \ub04a\uc9c0 \uc54a\uace0 \uc774\uc5b4\uc11c(v7.3) \u2014 \uadf8 \ub9d0\uc774 \ub05d\ub0a0 \ub54c\uae4c\uc9c0 \uac00\ub3c4 \ud68c\uc804\uae4c\uc9c0 \uc5ec\uc720\uac00 \uc788\uc744 \ub54c\ub9cc
+      const wait = this.openT == null ? 0 : (this.openT + this.openMs - this.nowT) / 1000;
+      this.say(text, { urgent: !(wait > 0 && dist - this.speed * wait > Math.max(4, this.speed * 1.5)) });
       return;
     }
 
@@ -7254,11 +7334,53 @@ const SUBWAY_DATA = { date: {"route": "2026-11-30", "stations": "2026-07-01"},
 
 // ===== 07h-subway.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc9c0\ud558\ucca0 \ub178\uc120\ub3c4(v4.0) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-// \uc790\ub8cc(07g-subwaydata.js, tools/subway.py): \uc218\ub3c4\uad8c\u00b7\ubd80\uc0b0\u00b7\ub300\uad6c\u00b7\ub300\uc804\u00b7\uad11\uc8fc\uc758 \ub3c4\uc2dc\ucca0\ub3c4 37\uac1c \ub178\uc120, \uc5ed 950\uacf3.
+// \uc790\ub8cc(07g-subwaydata.js, tools/subway.py): \uc218\ub3c4\uad8c\u00b7\ubd80\uc0b0\u00b7\ub300\uad6c\u00b7\ub300\uc804\u00b7\uad11\uc8fc\uc758 \ub3c4\uc2dc\ucca0\ub3c4 37\uac1c \ub178\uc120, \uc5ed 950\uacf3(+ \uc544\ub798 \uc0c8 \uc5ed).
 //  \u00b7 lines: [\uc774\ub984, \ubc30\uc9c0 \uae00, \uc0c9, \uad8c\uc5ed, [[\uc5ed, \uc5ed], \u2026]] \u2014 \uc774\uc6c3\ud55c \uc5ed\uc744 \uace7\uac8c \uc787\ub294\ub2e4(\uc2e4\uc81c \uc120\ub85c\ub294 \uc9c0\ub3c4 \ubc14\ud0d5\uc758 \ud68c\uc0c9 \uc810\uc120)
 //  \u00b7 st: [\uc774\ub984, \uacbd\ub3c4, \uc704\ub3c4, [\ub178\uc120 \ubc88\ud638, \u2026]] \u2014 \ud658\uc2b9\uc5ed\uc740 \ud558\ub098\ub85c \ubb36\uc5c8\ub2e4
 // \uc9c0\ub3c4\uc5d0\ub294 \ub178\uc120 \uc0c9 \uc120(\uac19\uc740 \uad6c\uac04\uc744 \uc5ec\ub7ec \ub178\uc120\uc774 \uc9c0\ub098\uba74 \ub098\ub780\ud788)\u00b7\uc5ed \ub3d9\uadf8\ub77c\ubbf8(\ud658\uc2b9\uc5ed\uc740 \ud06c\uac8c)\u00b7\uc5ed \uc774\ub984,
 // \uac00\uae4c\uc6b4 \uc5ed\uc5d0\ub294 \uace0\ub9ac\uc640 \uac70\ub9ac, \ub0b4 \uc704\uce58\uc5d0\uc11c \uac00\uc7a5 \uac00\uae4c\uc6b4 \uc5ed\uae4c\uc9c0 \uc810\uc120\uc744 \uadf8\ub9b0\ub2e4.
+// \u2500\u2500 \uc790\ub8cc\ub97c \ub9cc\ub4e0 \ub4a4\uc5d0 \ubb38\uc744 \uc5f0 \uc5ed\uacfc \uace7 \uc5f4 \uc5ed(v7.3) \u2500\u2500
+// \uc790\ub8cc(07g)\uc5d0 \uc544\uc9c1 \uc5c6\ub294 \uc5ed\uc744 \uc5ec\ub294 \ub0a0(open, \ud55c\uad6d \ub0a0\uc9dc)\ubd80\ud130 \ub178\uc120\ub3c4\uc5d0 \ub123\ub294\ub2e4. \uc790\ub8cc\ub97c \uc0c8\ub85c \ub9cc\ub4e4\uc5b4 \uadf8 \uc5ed\uc774 \ub4e4\uc5b4\uc624\uba74 \uadf8 \uc904\uc740 \uc800\uc808\ub85c \uc544\ubb34 \uc77c\ub3c4 \ud558\uc9c0 \uc54a\ub294\ub2e4.
+// \uc5ed \ubc88\ud638\uac00 \ubc00\ub9ac\uc9c0 \uc54a\uac8c(\ubc1b\uc544 \ub454 \uc2dc\uac04\ud45c\uac00 \uc5ed \ubc88\ud638\ub85c \ub418\uc5b4 \uc788\ub2e4) \uc0c8 \uc5ed\uc740 \ub298 \ub4a4\uc5d0 \ubd99\uc778\ub2e4 \u2014 \uc0c8 \uc904\ub3c4 \uc774 \ubaa9\ub85d\uc758 \ub9e8 \ub4a4\uc5d0, \uc5ec\ub294 \ub0a0 \ucc28\ub840\ub85c
+//  line: \uc774\uc744 \ub178\uc120 \uc774\ub984(\uc5c6\ub358 \ub178\uc120\uc774\uba74 [\uc774\ub984, \ubc30\uc9c0, \uc0c9, \uad8c\uc5ed]) \u00b7 path: \uc774\uc5b4\uc9c0\ub294 \ucc28\ub840(\uae00\uc790\ub294 \uc774\ubbf8 \uc788\ub294 \uc5ed, [\uc774\ub984, \uacbd\ub3c4, \uc704\ub3c4]\ub294 \uc0c8 \uc5ed) \u00b7 cut: \uc0c8 \uc5ed\uc774 \uc0ac\uc774\uc5d0 \ub4e4\uc5b4 \ub04a\ub294 \uc774\uc74c
+// \uc790\ub9ac: OpenStreetMap(2026-12-20). \uc591\uc0b0\uc120\uc740 \uc544\uc9c1 \uc5ed\uc774 \uadf8\ub824\uc838 \uc788\uc9c0 \uc54a\uc544 \uc704\ud0a4\ubc31\uacfc\uc758 \uc88c\ud45c(\uc9c0\ub3c4\uc5d0 \uadf8\ub824\uc9c4 \uc120\ub85c\uc5d0\uc11c 20 m \uc548)
+const SUBWAY_NEW = [
+  { open: '2025-06-28', line: '\uc778\ucc9c1\ud638\uc120', path: ['\uacc4\uc591', ['\uc544\ub77c', 126.7133, 37.59226], ['\uc2e0\uac80\ub2e8\uc911\uc559', 126.69853, 37.60268], ['\uac80\ub2e8\ud638\uc218\uacf5\uc6d0', 126.68856, 37.60244]] },
+  { open: '2026-02-28', line: '\ub300\uacbd\uc120', path: ['\uc65c\uad00', ['\ubd81\uc0bc', 128.34535, 36.05583], '\uc0ac\uace1'], cut: [['\uc65c\uad00', '\uc0ac\uace1']] },
+  { open: '2026-12-31', line: ['\uc591\uc0b0\uc120', '\uc591\uc0b0', '#59C3B8', '\ubd80\uc0b0'], path: ['\ub178\ud3ec', ['\uc0ac\uc1a1', 129.07861, 35.30333], ['\ub0b4\uc1a1', 129.06583, 35.31528],
+    ['\uc591\uc0b0\uc2dc\uccad', 129.03556, 35.335], ['\uc591\uc0b0\uc911\uc559', 129.03361, 35.34361], ['\uc2e0\uae30', 129.03806, 35.35333], ['\ubd81\uc815', 129.04111, 35.36139]] },
+  { open: '2026-12-31', line: '\ubd80\uc0b0 2\ud638\uc120', path: ['\uc591\uc0b0', '\uc591\uc0b0\uc911\uc559'] },
+];
+const kstDay = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
+// D \uc5d0 today(\u20182026-12-31\u2019)\uae4c\uc9c0 \ubb38\uc744 \uc5f0 \uc5ed\uc744 \ub123\ub294\ub2e4. \ub123\uc740 \uc5ed \uc218\ub97c \ub3cc\ub824\uc900\ub2e4
+function subwayAdd(D, today = kstDay(), list = SUBWAY_NEW) {
+  let added = 0;
+  for (const x of list) {
+    if (x.open > today) continue;
+    const nm = Array.isArray(x.line) ? x.line[0] : x.line;
+    let li = D.lines.findIndex(l => l[0] === nm);
+    if (li < 0) { if (!Array.isArray(x.line)) continue; li = D.lines.push([...x.line, []]) - 1; }
+    const L = D.lines[li], region = L[3];
+    const find = n => D.st.findIndex(s => s[0] === n && s[3].some(k => D.lines[k][3] === region));
+    const ids = x.path.map(p => {
+      const name = Array.isArray(p) ? p[0] : p, had = find(name);
+      if (had >= 0 || !Array.isArray(p)) return had;
+      added++;
+      return D.st.push([p[0], p[1], p[2], [li]]) - 1;
+    });
+    const same = (e, a, b) => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a);
+    for (let i = 0; i + 1 < ids.length; i++) {
+      const [a, b] = [ids[i], ids[i + 1]];
+      if (a < 0 || b < 0) continue;
+      if (!L[4].some(e => same(e, a, b))) L[4].push([a, b]);
+      for (const k of [a, b]) if (!D.st[k][3].includes(li)) D.st[k][3].push(li);
+    }
+    for (const [m, n] of x.cut || []) { const a = find(m), b = find(n); L[4] = L[4].filter(e => !same(e, a, b)); }
+  }
+  return added;
+}
+subwayAdd(SUBWAY_DATA);
+
 const SUB_KM_H = 4.5;            // \uac77\ub294 \ube60\ub974\uae30(\uc2dc\uc18d) \u2014 \uac78\uc5b4\uc11c \uba87 \ubd84
 const SUB_DETOUR = 1.25;         // \uace7\uc740 \uac70\ub9ac \u2192 \uac77\ub294 \uac70\ub9ac(\uace8\ubaa9\u00b7\ud6a1\ub2e8\ubcf4\ub3c4\ub85c \ub3cc\uc544\uac00\ub294 \ub9cc\ud07c)
 const SUB_NEAR_M = 3000;         // \uac00\uae4c\uc6b4 \uc5ed: \uc774 \uac70\ub9ac \uc548\uc5d0\uc11c
@@ -8843,14 +8965,33 @@ const MV = {
     if (p) this.marks.place = this.pin('place', [p.lon, p.lat]);
   },
 
+  // keep: \uc9c0\ub3c4 \uc624\ub978\ucabd \uc544\ub798\uc758 \ub2e8\ucd94(\uad50\ud1b5\u00b7\ub0b4 \uc704\uce58)\uc5d0 \uac00\ub9ac\uc9c0 \uc54a\uc544\uc57c \ud560 \uacf3 [[\uacbd\ub3c4, \uc704\ub3c4, \uadf8 \uc810 \uc544\ub798\ub85c \ubcf4\uc5ec\uc57c \ud560 px(\uc5c6\uc73c\uba74 4)], \u2026](\ub3c4\ucc29\uc9c0 \ud540, \ub300\uc5ec\uc18c\uc758 \ub3d9\uadf8\ub77c\ubbf8\uc640 \uae00\uc790)
   fit(coords, opt = {}) {
     if (!coords || !coords.length) return;
     const b = bboxOf(coords);
-    const pad = opt.padding || this.overviewPad();
+    const pad = opt.padding || (opt.keep ? this.clearPad(b, opt.keep) : this.overviewPad());
     const cur = this.map.getPadding();
     if (cur.top || cur.bottom || cur.left || cur.right) this.map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     if (b[2] - b[0] < 1e-5 && b[3] - b[1] < 1e-5) { this.map.easeTo({ center: [b[0], b[1]], zoom: 16, bearing: 0, pitch: 0, padding: pad, duration: 600 }); return; }
     this.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad, bearing: 0, pitch: 0, duration: opt.duration == null ? 700 : opt.duration, maxZoom: 17 });
+  },
+  // \ud540\uc774 \ub2e8\ucd94 \ub4a4\uc5d0 \uc228\uc73c\uba74 \uc624\ub978\ucabd\uc774\ub098 \uc544\ub798\ub97c \uadf8\ub9cc\ud07c \ub354 \ube44\uc6b4\ub2e4(v7.3). \ub458 \uac00\uc6b4\ub370 \uc9c0\ub3c4\uac00 \ub35c \uc791\uc544\uc9c0\ub294 \ucabd
+  clearPad(b, keep) {
+    const pad = this.overviewPad(), f = document.querySelector('.fabs'), W = innerWidth, H = innerHeight;
+    if (!f || !f.offsetWidth || b[2] - b[0] < 1e-5 && b[3] - b[1] < 1e-5) return pad;
+    const r = f.getBoundingClientRect(), sheet = document.getElementById('sheet');
+    // \ub2e8\ucd94 \uc904\uc740 \ubaa9\ub85d \ub192\uc774\uc5d0 \ub9de\ucdb0 \ubd80\ub4dc\ub7fd\uac8c \uc6c0\uc9c1\uc774\ub294 \uc911\uc77c \uc218 \uc788\uc5b4 \uc790\ub9ac\ub294 \uc148\uc73c\ub85c
+    const bottom = W >= 760 || !sheet || !sheet.offsetParent ? r.bottom : H - sheet.offsetHeight - 14, top = bottom - f.offsetHeight, left = r.right - f.offsetWidth;
+    const my = lat => Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / RAD, y0 = my(b[1]), y1 = my(b[3]);
+    const scale = p => Math.min((W - p.left - p.right) / Math.max(1e-6, b[2] - b[0]), (H - p.top - p.bottom) / Math.max(1e-6, y1 - y0), 512 * 2 ** 17 / 360);
+    // \ud540\uc740 \uadf8 \uc790\ub9ac \uc704\ub85c 44px, \uc88c\uc6b0\ub85c 17px
+    const hid = p => {
+      const s = scale(p), cx = p.left + (W - p.left - p.right) / 2, cy = p.top + (H - p.top - p.bottom) / 2;
+      return keep.some(q => { const x = cx + (q[0] - (b[0] + b[2]) / 2) * s, y = cy - (my(q[1]) - (y0 + y1) / 2) * s; return x > left - 17 && x < r.right + 17 && y > top - (q[2] || 4) && y - 44 < bottom; });
+    };
+    if (!hid(pad)) return pad;
+    const more = [{ ...pad, right: W - left + 24 }, { ...pad, bottom: H - top + 12 }].filter(p => W - p.left - p.right > 90 && H - p.top - p.bottom > 90 && !hid(p));
+    return more.sort((p, q) => scale(q) - scale(p))[0] || pad;
   },
   overviewPad() {
     const W = innerWidth, H = innerHeight;
@@ -9600,6 +9741,23 @@ function ask(msg, { ok = '\ud655\uc778', cancel = '\ucde8\uc18c', danger = false
     box.querySelector('.btn--primary, .btn--danger').focus();
   });
 }
+// \uc800\uc7a5\ud560 \uc790\ub9ac\uac00 \uc5c6\uc5b4 \uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\ub2e4(v7.3, 02-store \uc758 saveStore \uac00 \ubd80\ub978\ub2e4). \ucc98\uc74c \ud55c \ubc88 \uc54c\ub9ac\uace0, \uc800\uc7a5\ub420 \ub54c\uae4c\uc9c0 \uccab \ud654\uba74\uc5d0 \ub0a8\uae34\ub2e4
+let _saveBad = false;
+function saveTrouble(bad) {
+  if (bad === _saveBad) return;
+  _saveBad = bad;
+  if (bad) setTimeout(() => toast('\uc800\uc7a5\ud560 \uc790\ub9ac\uac00 \uc5c6\uc5b4 \ubc29\uae08 \ubc14\uafbc \uac83\uc744 \uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4', 8000, { label: '\ubc29\ubc95 \ubcf4\uae30', fn: saveHelp }), 0);
+  else toast('\ubc00\ub9b0 \uac83\uae4c\uc9c0 \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4');
+  if (S.screen === 'home') renderSheet(true);
+}
+// \ub2e4\ub978 \uc571\uc5d0\uc11c \uc790\ub9ac\ub97c \ube44\uc6b0\uace0 \ub3cc\uc544\uc654\uc744 \ub54c(\ub610\ub294 \ub098\uac08 \ub54c) \ub2e4\uc2dc \ud574 \ubcf8\ub2e4
+document.addEventListener('visibilitychange', () => { if (_saveBad) saveStore(true); });
+const SAVE_HELP = '\uc571\uc744 \ub2eb\uc73c\uba74 \ubc29\uae08 \ubc14\uafbc \uac83\uc774 \uc0ac\ub77c\uc9d1\ub2c8\ub2e4. \uc124\uc815 \u2192 \ub370\uc774\ud130\uc5d0\uc11c \ubc31\uc5c5 \ud30c\uc77c\uc744 \uba3c\uc800 \uc800\uc7a5\ud574 \ub450\uace0, \uc774 \uc8fc\uc18c\ub97c \ud568\uaed8 \uc4f0\ub294 \ub2e4\ub978 \uc571\uc758 \uc790\ub9c9\u00b7\uae30\ub85d\uc774\ub098 \uc4f0\uc9c0 \uc54a\ub294 \uc990\uaca8\ucc3e\ub294 \uacbd\ub85c\ub97c \uc9c0\uc6b0\uc138\uc694.';
+function saveHelp() { ask(`\uc800\uc7a5\ud560 \uc790\ub9ac\uac00 \uc5c6\uc2b5\ub2c8\ub2e4. \ube0c\ub77c\uc6b0\uc800\uac00 \uc774 \uc8fc\uc18c(${typeof location !== 'undefined' ? location.host : ''})\uc5d0 \uc8fc\ub294 \uc790\ub9ac\ub294 5MB\ucbe4\uc774\uace0, \uac19\uc740 \uc8fc\uc18c\uc758 \uc571\ub4e4\uc774 \ub098\ub220 \uc501\ub2c8\ub2e4. ${SAVE_HELP}`, { ok: '\uc124\uc815 \uc5f4\uae30' }).then(ok => { if (ok) openSettings(); }); }
+function saveAlert() {
+  return _saveBad ? h('div', { class: 'alert', role: 'note', id: 'saveBad' }, h('span', { svg: ic('down', 20) }),
+    h('div', null, h('b', { text: '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud558\uace0 \uc788\uc2b5\ub2c8\ub2e4' }), h('p', { text: SAVE_HELP }))) : null;
+}
 function banner(text) {
   const b = $('#banner');
   if (!text) { b.hidden = true; return; }
@@ -9833,7 +9991,7 @@ function renderChips() {
 function homeSheet() {
   const tabs = h('div', { class: 'seg', role: 'tablist' },
     ...[['recent', '\ucd5c\uadfc \ubaa9\uc801\uc9c0'], ['fav', '\uc990\uaca8\ucc3e\uae30'], ['trips', '\uc8fc\ud589 \uae30\ub85d']].map(([k, label]) => h('button', { type: 'button', role: 'tab', id: 'tab-' + k, 'aria-pressed': S.homeTab === k ? 'true' : 'false', text: label, onclick: () => { if (document.activeElement) document.activeElement.blur(); S.homeTab = k; renderSheet(); } })));
-  if (S.homeTab === 'trips') return [resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...tripsTab()];
+  if (S.homeTab === 'trips') return [saveAlert(), resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...tripsTab()];
   const list = h('ul', { class: 'list' });
   const items = S.homeTab === 'recent' ? store.recents : store.favs;
   if (!items.length) {
@@ -9848,7 +10006,7 @@ function homeSheet() {
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPower', onclick: openPower }, h('span', { svg: ic('batt', 16) }), '\ucda9\uc804\ud560 \uacf3'),
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnCant', onclick: openCanteens }, h('span', { svg: ic('meal', 16) }), '\uacf5\uacf5 \uc2dd\ub2f9')),
     gpsNote());
-  return [resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...(S.homeTab === 'fav' ? froutesSection() : []), list, manage];
+  return [saveAlert(), resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...(S.homeTab === 'fav' ? froutesSection() : []), list, manage];
 }
 
 // \uc704\uce58\ub97c \ubabb \uc4f0\ub294 \uc774\uc720\uc640 \ud574\uacb0 \ubc29\ubc95(\ud55c\uacf3\uc5d0\uc11c \uad00\ub9ac)
@@ -10061,7 +10219,7 @@ function setMyPlace(kind, p) {
   store[kind] = c;
   saveStore();
   refreshPts();
-  toast(`${c.name}\uc744(\ub97c) ${kind === 'home' ? '\uc9d1' : '\ud68c\uc0ac'}\uc73c\ub85c \ub4f1\ub85d\ud588\uc2b5\ub2c8\ub2e4`);
+  toast(`${josa(c.name, '\uc744/\ub97c')} ${kind === 'home' ? '\uc9d1\uc73c\ub85c' : '\ud68c\uc0ac\ub85c'} \ub4f1\ub85d\ud588\uc2b5\ub2c8\ub2e4`);
   S.results = null;
   if (!backToTrip()) go('home');
 }
@@ -10106,12 +10264,16 @@ function tripPoints() {
 }
 
 // \uc704\ucabd \u2018\uacbd\ub85c \uc124\uc815\u2019 \uce78: \uc544\ub798 \uc190\uc7a1\uc774\ub97c \ub204\ub974\uac70\ub098 \uc704\ub85c \ubc00\uba74 \ud55c \uc904(\ucd9c\ubc1c \u2192 \ub3c4\ucc29)\ub85c \uc811\ud600 \uc9c0\ub3c4\uac00 \ub113\uc5b4\uc9c4\ub2e4.
-// \uc811\ud78c \uc904\uc744 \ub204\ub974\uac70\ub098 \uc544\ub798\ub85c \ubc00\uba74 \ub2e4\uc2dc \ud3bc\uce5c\ub2e4. \uc811\uc5b4 \ub454 \uac83\uc740 \uae30\uc5b5\ud574 \ub2e4\uc74c \uacbd\ub85c \ud654\uba74\ub3c4 \uc811\ud78c \ucc44\ub85c
+// \uc811\ud78c \uc904\uc744 \ub204\ub974\uac70\ub098 \uc544\ub798\ub85c \ubc00\uba74 \ub2e4\uc2dc \ud3bc\uce5c\ub2e4. \uc811\uc5b4 \ub454 \uac83\uc740 \uae30\uc5b5\ud574 \ub2e4\uc74c \uacbd\ub85c \ud654\uba74\ub3c4 \uc811\ud78c \ucc44\ub85c.
+// \uac00\ub85c\ub85c \ub215\ud78c \ud734\ub300\ud3f0\ucc98\ub7fc \ub0ae\uc740 \ud654\uba74\uc5d0\uc11c\ub294 \uc811\uc740 \ucc44\ub85c \uc5f0\ub2e4(v7.3) \u2014 \ud3bc\uce5c \uce78\uc774 \ud654\uba74 \ub192\uc774\ub97c \uac70\uc758 \ub2e4 \uc368\uc11c \uc544\ub798 \ubaa9\ub85d\uc758 \uc2dc\uac04\u00b7\uac70\ub9ac\uac00 \ubcf4\uc774\uc9c0 \uc54a\ub294\ub2e4.
+// \uac70\uae30\uc11c \ud3bc\uce5c \uac83\uc740 \uadf8 \uacbd\ub85c \ud654\uba74 \ub3d9\uc548\ub9cc(t.planOpen) \u2014 \uc138\ub85c \ud654\uba74\uc5d0\uc11c \uc815\ud574 \ub454 \uac83\uc740 \ubc14\uafb8\uc9c0 \uc54a\ub294\ub2e4
+const planLow = () => matchMedia(LANDSCAPE).matches;
+const planFolded = () => (planLow() ? !(S.trip && S.trip.planOpen) : !!store.settings.planFold);
 function renderPlan() {
   const t = S.trip;
   if (!t) return;
   const box = $('#plan');
-  const fold = !!store.settings.planFold;
+  const fold = planFolded();
   box.classList.toggle('plan--mini', fold);
   const grip = h('button', { class: 'plan__grip', type: 'button', id: 'planGrip', title: fold ? '\ud3bc\uce58\uae30' : '\uc811\uae30',
     'aria-label': fold ? '\uacbd\ub85c \uc124\uc815 \ud3bc\uce58\uae30' : '\uacbd\ub85c \uc124\uc815 \uc811\uae30(\uc9c0\ub3c4\ub97c \ub113\uac8c)', 'aria-expanded': fold ? 'false' : 'true', onclick: () => setPlanFold(!fold) });
@@ -10173,27 +10335,38 @@ function renderPlan() {
 }
 
 function setPlanFold(v) {
-  if (!!store.settings.planFold === v) return;
-  store.settings.planFold = v; saveStore();
+  if (planFolded() === v) return;
+  if (planLow()) { if (S.trip) S.trip.planOpen = !v; }
+  else { store.settings.planFold = v; saveStore(); }
   renderPlan();
-  // \ub113\uc5b4\uc9c4(\uc881\uc544\uc9c4) \uc9c0\ub3c4 \uc790\ub9ac\uc5d0 \uacbd\ub85c\ub97c \ub2e4\uc2dc \ub9de\ucd98\ub2e4. \uc190\uc73c\ub85c \uc9c0\ub3c4\ub97c \uc62e\uaca8 \ubcf4\ub358 \uc911\uc774\uba74 \uadf8\ub300\ub85c \ub454\ub2e4
+  planRefit();
+}
+// \ub113\uc5b4\uc9c4(\uc881\uc544\uc9c4) \uc9c0\ub3c4 \uc790\ub9ac\uc5d0 \uacbd\ub85c\ub97c \ub2e4\uc2dc \ub9de\ucd98\ub2e4. \uc190\uc73c\ub85c \uc9c0\ub3c4\ub97c \uc62e\uaca8 \ubcf4\ub358 \uc911\uc774\uba74 \uadf8\ub300\ub85c \ub454\ub2e4
+function planRefit() {
   requestAnimationFrame(() => {
     measure();
     const t = S.trip;
     if (S.screen === 'preview' && t && t.routes.length && !S.mapMoved) fitTrip(t);
   });
 }
+// \ud734\ub300\ud3f0\uc744 \ub215\ud788\uac70\ub098 \uc138\uc6e0\uc744 \ub54c(\ucc3d \ud06c\uae30\uac00 \ubc14\ub014 \ub54c): \uc811\uace0 \ud3b4\ub294 \uac83\uc774 \ub2ec\ub77c\uc84c\uc73c\uba74 \ub2e4\uc2dc \uadf8\ub9b0\ub2e4
+function planTurn() {
+  if (S.screen !== 'preview' || !S.trip || $('#plan').classList.contains('plan--mini') === planFolded()) return;
+  renderPlan();
+  planRefit();
+}
 function fitTrip(t) {
   S.mapMoved = false;
-  if (isDock(t) && t.bk.legs) { MV.fit(t.bk.legs.flatMap(l => l.route.coords.filter((_, i) => i % 10 === 0).concat([l.route.coords[l.route.coords.length - 1]]))); return; }
-  if (t.mode === 'transit') { const it = t.tr && t.tr.list[t.tr.sel]; if (it) MV.fit(it.coords.concat([[t.dest.lon, t.dest.lat]])); return; }
-  MV.fit(t.routes.flatMap(r => [r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]));
+  const opt = { keep: (tripPoints() || [t.dest]).map(p => [+p.lon, +p.lat]) };
+  if (isDock(t) && t.bk.legs) { const c = t.bk.legs.find(l => l.kind === 'ride').route.coords; opt.keep.push([...c[0], 32], [...c[c.length - 1], 32]); MV.fit(t.bk.legs.flatMap(l => l.route.coords.filter((_, i) => i % 10 === 0).concat([l.route.coords[l.route.coords.length - 1]])), opt); return; }
+  if (t.mode === 'transit') { const it = t.tr && t.tr.list[t.tr.sel]; if (it) MV.fit(it.coords.concat([[t.dest.lon, t.dest.lat]]), opt); return; }
+  MV.fit(t.routes.flatMap(r => [r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]), opt);
 }
 // \uc190\uac00\ub77d\uc73c\ub85c: \uc190\uc7a1\uc774\ub97c \uc704\ub85c \ubc00\uba74 \uc811\uace0, \uc811\ud78c \uce78(\uc190\uc7a1\uc774 \ud3ec\ud568)\uc744 \uc544\ub798\ub85c \ubc00\uba74 \ud3bc\uce5c\ub2e4. PC \ub294 \uc190\uc7a1\uc774\ub97c \ub9c8\uc6b0\uc2a4\ub85c \ub048\ub2e4
 function initPlanDrag() {
   const plan = $('#plan');
   let st = null, mouse = null, justDragged = 0;
-  const grabbable = el => !!(el.closest('.plan__grip') || (store.settings.planFold && el.closest('.plan__row')));
+  const grabbable = el => !!(el.closest('.plan__grip') || (planFolded() && el.closest('.plan__row')));
   plan.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || !grabbable(e.target)) { st = null; return; }
     st = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, dy: 0, active: false };
@@ -10208,7 +10381,7 @@ function initPlanDrag() {
     }
     st.dy = dy;
     // \ubbf8\ub294 \ucabd\uc73c\ub85c \uc870\uae08 \ub530\ub77c\uc628\ub2e4(\uc811\uae30\ub294 \uc704\ub85c, \ud3bc\uce58\uae30\ub294 \uc544\ub798\ub85c\ub9cc)
-    plan.style.transform = `translateY(${store.settings.planFold ? clamp(dy, 0, 60) * 0.4 : clamp(dy, -90, 0) * 0.5}px)`;
+    plan.style.transform = `translateY(${planFolded() ? clamp(dy, 0, 60) * 0.4 : clamp(dy, -90, 0) * 0.5}px)`;
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
   const end = () => {
@@ -12371,12 +12544,14 @@ function renderFac(fs) {
   const key = top.f.id + ':' + Math.round(top.dist / 100) + ':' + (rest && sleep ? sleep.f.id + Math.round(sleep.dist / 100) : '');
   if (box.dataset.k === key && !box.hidden) return;
   box.dataset.k = key;
+  // \uc774\ub984\uc774 \ub2e4 \ub4e4\uc5b4\uac00\uc9c0 \uc54a\uc73c\uba74 \ub4a4\uc758 \u2018\ud734\uac8c\uc18c\u2019\ub97c \ub5c0\ub2e4(v7.3) \u2014 \uadf8\ub9bc\uc73c\ub85c \ud734\uac8c\uc18c\uc778 \uc904 \uc548\ub2e4. \u2018\ucc9c\uc548\uc0bc\uac70\u2026\u2019\ub85c \uc798\ub824\uc11c\ub294 \uc5b4\ub514\uc778\uc9c0 \uc54c \uc218 \uc5c6\uc5c8\ub2e4
   const line = (x, main) => h('span', { class: main ? 'facbox__main' : 'facbox__sub' },
-    h('b', { text: x.f.label }), h('span', { class: 'num', text: fmtDistStr(Math.max(0, x.dist)) }));
+    h('b', { text: x.f.label, 'data-s': main || x.f.k === 'rest' ? x.f.name : x.f.name + ' \uc27c\ud130', 'data-n': x.f.name }), h('span', { class: 'num', text: fmtDistStr(Math.max(0, x.dist)) }));
   box.replaceChildren(h('span', { class: 'facbox__ic facbox__ic--' + top.f.k, svg: ic(top.f.k === 'rest' ? 'cup' : 'zz', 20) }),
     h('span', { class: 'facbox__txt' }, line(top, true), rest && sleep ? line(sleep, false) : null));
   box.setAttribute('aria-label', `\ub2e4\uc74c ${top.f.label} ${fmtDistStr(Math.max(0, top.dist))} \uc55e \u2014 \ub20c\ub7ec\uc11c \uc55e\uc73c\ub85c \uc9c0\ub0a0 \ud734\uac8c\uc18c \ubcf4\uae30`);
   if (box.hidden) { box.hidden = false; app.classList.add('facon'); }
+  for (const b of box.querySelectorAll('b')) for (const t of [b.dataset.s, b.dataset.n]) if (b.scrollWidth > b.clientWidth + 1) b.textContent = t;
 }
 // \uc55e\uc73c\ub85c \uc9c0\ub0a0 \ud734\uac8c\uc18c\u00b7\uc878\uc74c\uc27c\ud130 \ubaa9\ub85d(\uac70\ub9ac\u00b7\ub3c4\ucc29 \uc608\uc0c1 \uc2dc\uac01\u00b7\ud3b8\uc758\uc2dc\uc124)
 function openFacList() {
@@ -13019,7 +13194,7 @@ async function saveHere() {
       saveStore(true);
       refreshPts();
       const obj = `\u2018${p.name}\u2019${josa(p.name, '\uc744/\ub97c').slice(p.name.length)}`;
-      toast(kind === 'fav' ? `${obj} \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4. \uac80\uc0c9\ucc3d\uc5d0 \uc774\ub984\uc774\ub098 \uba54\ubaa8\ub85c \ucc3e\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4` : `${obj} ${kind === 'home' ? '\uc9d1' : '\ud68c\uc0ac'}\uc73c\ub85c \ub4f1\ub85d\ud588\uc2b5\ub2c8\ub2e4`, 3600);
+      toast(kind === 'fav' ? `${obj} \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4. \uac80\uc0c9\ucc3d\uc5d0 \uc774\ub984\uc774\ub098 \uba54\ubaa8\ub85c \ucc3e\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4` : `${obj} ${kind === 'home' ? '\uc9d1\uc73c\ub85c' : '\ud68c\uc0ac\ub85c'} \ub4f1\ub85d\ud588\uc2b5\ub2c8\ub2e4`, 3600);
       if (S.screen === 'home') { if (kind === 'fav') S.homeTab = 'fav'; renderSheet(); }
     },
   });
@@ -14963,7 +15138,7 @@ function bindUI() {
     const c = $('#caption'); c.textContent = text; c.hidden = false;
     clearTimeout(capT); capT = setTimeout(() => { c.hidden = true; }, 5000);
   });
-  addEventListener('resize', () => { applyWin(); measure(); if (S.nav) { MV.pad = guidePad(); MV.padDirty = true; } });
+  addEventListener('resize', () => { applyWin(); planTurn(); measure(); if (S.nav) { MV.pad = guidePad(); MV.padDirty = true; } });
 }
 
 function boot() {

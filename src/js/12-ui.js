@@ -85,6 +85,23 @@ function ask(msg, { ok = '확인', cancel = '취소', danger = false, alt = null
     box.querySelector('.btn--primary, .btn--danger').focus();
   });
 }
+// 저장할 자리가 없어 저장하지 못했다(v7.3, 02-store 의 saveStore 가 부른다). 처음 한 번 알리고, 저장될 때까지 첫 화면에 남긴다
+let _saveBad = false;
+function saveTrouble(bad) {
+  if (bad === _saveBad) return;
+  _saveBad = bad;
+  if (bad) setTimeout(() => toast('저장할 자리가 없어 방금 바꾼 것을 저장하지 못했습니다', 8000, { label: '방법 보기', fn: saveHelp }), 0);
+  else toast('밀린 것까지 저장했습니다');
+  if (S.screen === 'home') renderSheet(true);
+}
+// 다른 앱에서 자리를 비우고 돌아왔을 때(또는 나갈 때) 다시 해 본다
+document.addEventListener('visibilitychange', () => { if (_saveBad) saveStore(true); });
+const SAVE_HELP = '앱을 닫으면 방금 바꾼 것이 사라집니다. 설정 → 데이터에서 백업 파일을 먼저 저장해 두고, 이 주소를 함께 쓰는 다른 앱의 자막·기록이나 쓰지 않는 즐겨찾는 경로를 지우세요.';
+function saveHelp() { ask(`저장할 자리가 없습니다. 브라우저가 이 주소(${typeof location !== 'undefined' ? location.host : ''})에 주는 자리는 5MB쯤이고, 같은 주소의 앱들이 나눠 씁니다. ${SAVE_HELP}`, { ok: '설정 열기' }).then(ok => { if (ok) openSettings(); }); }
+function saveAlert() {
+  return _saveBad ? h('div', { class: 'alert', role: 'note', id: 'saveBad' }, h('span', { svg: ic('down', 20) }),
+    h('div', null, h('b', { text: '저장하지 못하고 있습니다' }), h('p', { text: SAVE_HELP }))) : null;
+}
 function banner(text) {
   const b = $('#banner');
   if (!text) { b.hidden = true; return; }
@@ -318,7 +335,7 @@ function renderChips() {
 function homeSheet() {
   const tabs = h('div', { class: 'seg', role: 'tablist' },
     ...[['recent', '최근 목적지'], ['fav', '즐겨찾기'], ['trips', '주행 기록']].map(([k, label]) => h('button', { type: 'button', role: 'tab', id: 'tab-' + k, 'aria-pressed': S.homeTab === k ? 'true' : 'false', text: label, onclick: () => { if (document.activeElement) document.activeElement.blur(); S.homeTab = k; renderSheet(); } })));
-  if (S.homeTab === 'trips') return [resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...tripsTab()];
+  if (S.homeTab === 'trips') return [saveAlert(), resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...tripsTab()];
   const list = h('ul', { class: 'list' });
   const items = S.homeTab === 'recent' ? store.recents : store.favs;
   if (!items.length) {
@@ -333,7 +350,7 @@ function homeSheet() {
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnPower', onclick: openPower }, h('span', { svg: ic('batt', 16) }), '충전할 곳'),
       h('button', { class: 'btn btn--sm btn--ghost', type: 'button', id: 'btnCant', onclick: openCanteens }, h('span', { svg: ic('meal', 16) }), '공공 식당')),
     gpsNote());
-  return [resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...(S.homeTab === 'fav' ? froutesSection() : []), list, manage];
+  return [saveAlert(), resumeCard(), gpsAlert(), installCard(), h('div', { class: 'sec-head' }, tabs), ...(S.homeTab === 'fav' ? froutesSection() : []), list, manage];
 }
 
 // 위치를 못 쓰는 이유와 해결 방법(한곳에서 관리)
@@ -546,7 +563,7 @@ function setMyPlace(kind, p) {
   store[kind] = c;
   saveStore();
   refreshPts();
-  toast(`${c.name}을(를) ${kind === 'home' ? '집' : '회사'}으로 등록했습니다`);
+  toast(`${josa(c.name, '을/를')} ${kind === 'home' ? '집으로' : '회사로'} 등록했습니다`);
   S.results = null;
   if (!backToTrip()) go('home');
 }
@@ -591,12 +608,16 @@ function tripPoints() {
 }
 
 // 위쪽 ‘경로 설정’ 칸: 아래 손잡이를 누르거나 위로 밀면 한 줄(출발 → 도착)로 접혀 지도가 넓어진다.
-// 접힌 줄을 누르거나 아래로 밀면 다시 펼친다. 접어 둔 것은 기억해 다음 경로 화면도 접힌 채로
+// 접힌 줄을 누르거나 아래로 밀면 다시 펼친다. 접어 둔 것은 기억해 다음 경로 화면도 접힌 채로.
+// 가로로 눕힌 휴대폰처럼 낮은 화면에서는 접은 채로 연다(v7.3) — 펼친 칸이 화면 높이를 거의 다 써서 아래 목록의 시간·거리가 보이지 않는다.
+// 거기서 펼친 것은 그 경로 화면 동안만(t.planOpen) — 세로 화면에서 정해 둔 것은 바꾸지 않는다
+const planLow = () => matchMedia(LANDSCAPE).matches;
+const planFolded = () => (planLow() ? !(S.trip && S.trip.planOpen) : !!store.settings.planFold);
 function renderPlan() {
   const t = S.trip;
   if (!t) return;
   const box = $('#plan');
-  const fold = !!store.settings.planFold;
+  const fold = planFolded();
   box.classList.toggle('plan--mini', fold);
   const grip = h('button', { class: 'plan__grip', type: 'button', id: 'planGrip', title: fold ? '펼치기' : '접기',
     'aria-label': fold ? '경로 설정 펼치기' : '경로 설정 접기(지도를 넓게)', 'aria-expanded': fold ? 'false' : 'true', onclick: () => setPlanFold(!fold) });
@@ -658,27 +679,38 @@ function renderPlan() {
 }
 
 function setPlanFold(v) {
-  if (!!store.settings.planFold === v) return;
-  store.settings.planFold = v; saveStore();
+  if (planFolded() === v) return;
+  if (planLow()) { if (S.trip) S.trip.planOpen = !v; }
+  else { store.settings.planFold = v; saveStore(); }
   renderPlan();
-  // 넓어진(좁아진) 지도 자리에 경로를 다시 맞춘다. 손으로 지도를 옮겨 보던 중이면 그대로 둔다
+  planRefit();
+}
+// 넓어진(좁아진) 지도 자리에 경로를 다시 맞춘다. 손으로 지도를 옮겨 보던 중이면 그대로 둔다
+function planRefit() {
   requestAnimationFrame(() => {
     measure();
     const t = S.trip;
     if (S.screen === 'preview' && t && t.routes.length && !S.mapMoved) fitTrip(t);
   });
 }
+// 휴대폰을 눕히거나 세웠을 때(창 크기가 바뀔 때): 접고 펴는 것이 달라졌으면 다시 그린다
+function planTurn() {
+  if (S.screen !== 'preview' || !S.trip || $('#plan').classList.contains('plan--mini') === planFolded()) return;
+  renderPlan();
+  planRefit();
+}
 function fitTrip(t) {
   S.mapMoved = false;
-  if (isDock(t) && t.bk.legs) { MV.fit(t.bk.legs.flatMap(l => l.route.coords.filter((_, i) => i % 10 === 0).concat([l.route.coords[l.route.coords.length - 1]]))); return; }
-  if (t.mode === 'transit') { const it = t.tr && t.tr.list[t.tr.sel]; if (it) MV.fit(it.coords.concat([[t.dest.lon, t.dest.lat]])); return; }
-  MV.fit(t.routes.flatMap(r => [r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]));
+  const opt = { keep: (tripPoints() || [t.dest]).map(p => [+p.lon, +p.lat]) };
+  if (isDock(t) && t.bk.legs) { const c = t.bk.legs.find(l => l.kind === 'ride').route.coords; opt.keep.push([...c[0], 32], [...c[c.length - 1], 32]); MV.fit(t.bk.legs.flatMap(l => l.route.coords.filter((_, i) => i % 10 === 0).concat([l.route.coords[l.route.coords.length - 1]])), opt); return; }
+  if (t.mode === 'transit') { const it = t.tr && t.tr.list[t.tr.sel]; if (it) MV.fit(it.coords.concat([[t.dest.lon, t.dest.lat]]), opt); return; }
+  MV.fit(t.routes.flatMap(r => [r.coords[0], ...r.coords.filter((_, i) => i % 20 === 0), r.coords[r.coords.length - 1]]), opt);
 }
 // 손가락으로: 손잡이를 위로 밀면 접고, 접힌 칸(손잡이 포함)을 아래로 밀면 펼친다. PC 는 손잡이를 마우스로 끈다
 function initPlanDrag() {
   const plan = $('#plan');
   let st = null, mouse = null, justDragged = 0;
-  const grabbable = el => !!(el.closest('.plan__grip') || (store.settings.planFold && el.closest('.plan__row')));
+  const grabbable = el => !!(el.closest('.plan__grip') || (planFolded() && el.closest('.plan__row')));
   plan.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || !grabbable(e.target)) { st = null; return; }
     st = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, dy: 0, active: false };
@@ -693,7 +725,7 @@ function initPlanDrag() {
     }
     st.dy = dy;
     // 미는 쪽으로 조금 따라온다(접기는 위로, 펼치기는 아래로만)
-    plan.style.transform = `translateY(${store.settings.planFold ? clamp(dy, 0, 60) * 0.4 : clamp(dy, -90, 0) * 0.5}px)`;
+    plan.style.transform = `translateY(${planFolded() ? clamp(dy, 0, 60) * 0.4 : clamp(dy, -90, 0) * 0.5}px)`;
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
   const end = () => {

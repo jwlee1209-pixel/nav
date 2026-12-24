@@ -2,6 +2,7 @@
 //  · 두 창에 열어 두었을 때: 먼저 연 창이 다른 창에서 넣은 것을 지우지 않고, 지운 것을 되살리지 않는다
 //  · 다른 창이 저장했다는 것을 알면 이 창의 자료·주행 목록에도
 //  · 모두 초기화: 찾아본 말·받아 둔 역 자료까지
+//  · 저장할 자리가 꽉 찼을 때(v7.3): 다시 받을 수 있는 것부터 비우고, 그래도 안 되면 알린다
 const assert = require('assert');
 const load = require('./load');
 let fails = 0, n = 0;
@@ -112,6 +113,29 @@ const saved = b => JSON.parse(b.m.get('gilnavi.v1'));
     const [A] = two();
     A.applyData({ app: 'gilnavi', favs: [place('백업', 1)], view: { c: [126, 35], z: 8 } });
     same([names(A.store.favs), A.store.scache, A.store.view.z], ['백업', [], 8]);
+  });
+  console.log('저장할 자리');
+  // 처음 들어 있는 것에 more 글자까지만 더 넣을 수 있는 저장소
+  const small = (more, init) => {
+    const m = new Map(Object.entries(init)), told = [], size = () => [...m].reduce((a, [k, v]) => a + k.length + v.length, 0), cap = size() + more;
+    const localStorage = { getItem: k => (m.has(k) ? m.get(k) : null), removeItem: k => { m.delete(k); },
+      setItem: (k, v) => { const old = m.get(k); m.set(k, String(v)); if (size() > cap) { if (old == null) m.delete(k); else m.set(k, old); throw new Error('QuotaExceededError'); } } };
+    const X = load(['00-util', '01-geo', '02-store', '05-route'], { localStorage, saveTrouble: bad => told.push(bad) }); X.loadStore();
+    return { X, m, told };
+  };
+  await t('꽉 차면 받아 둔 시간표·찾아본 말을 비우고 저장한다(다른 앱의 것은 그대로)', () => {
+    const { X, m, told } = small(20, { 'gilnavi.v1': START, 'gilnavi.subtt': 'x'.repeat(3000), 'gilnavi.hubs': 'x'.repeat(500), 'gilnavi.resume.v1': '{"keep":1}', '다른 앱': 'y'.repeat(4000) });
+    X.store.favs = [X.cleanPlace(place('새로 넣은 곳', 9)), ...X.store.favs]; X.saveStore(true);
+    const s = JSON.parse(m.get('gilnavi.v1'));
+    same([s.favs[0].name, s.scache, told], ['새로 넣은 곳', [], [false]]);
+    same([m.has('gilnavi.subtt'), m.has('gilnavi.hubs'), m.has('gilnavi.resume.v1'), m.get('다른 앱').length], [false, false, true, 4000]);
+  });
+  await t('비울 것도 없으면 저장된 것을 그대로 두고 알리고, 자리가 나면 밀린 것까지 저장한다', () => {
+    const { X, m, told } = small(20, { 'gilnavi.v1': START, '다른 앱': 'y'.repeat(4000) });
+    X.store.favs = [X.cleanPlace(place('못 넣은 곳', 9)), ...X.store.favs]; X.saveStore(true);
+    same([names(JSON.parse(m.get('gilnavi.v1')).favs), told], ['가,나', [true]]);
+    m.delete('다른 앱'); X.saveStore(true);
+    same([names(JSON.parse(m.get('gilnavi.v1')).favs), told], ['못 넣은 곳,가,나', [true, false]]);
   });
   console.log(fails ? `\n${fails}개 실패` : `\nunit-store: ${n}개 통과`);
   process.exitCode = fails ? 1 : 0;

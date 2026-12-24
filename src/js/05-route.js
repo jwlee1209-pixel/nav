@@ -65,10 +65,19 @@ async function viaValhalla(points, pref, heading, signal, costing = null, mode =
     return o;
   });
   // turn_lanes: 회전마다 차로(OSM turn:lanes — 어느 차로가 어느 쪽으로 가는지, 이 길에 쓸 차로)를 함께 받는다(v5.3 차선 안내)
-  const req = { locations, costing: 'auto', costing_options: { auto }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', turn_lanes: true, alternates: points.length === 2 && pref !== 'easy' ? 2 : 0 };
-  const data = await valhallaExcluding(req, exclude, signal);
-  const trips = [data.trip, ...(data.alternates || []).map(a => a && a.trip)].filter(Boolean);
-  const routes = trips.map((t, k) => normValhalla(t, k)).filter(Boolean);
+  const ask = async a => {
+    const req = { locations, costing: 'auto', costing_options: { auto: a }, units: 'kilometers', language: 'en-US', directions_type: 'maneuvers', turn_lanes: true, alternates: points.length === 2 && pref !== 'easy' ? 2 : 0 };
+    const data = await valhallaExcluding(req, exclude, signal);
+    return [data.trip, ...(data.alternates || []).map(x => x && x.trip)].filter(Boolean).map((t, k) => normValhalla(t, k)).filter(Boolean);
+  };
+  // 배(v7.3): 서버는 보통 강을 건너는 나룻배(차를 싣지 않는 것도)를 길로 쳐서, 조금만 빨라도 배 타는 길을 준다 → 배를 피해 먼저 묻고,
+  // 배 없는 길이 있으면 그것만. 모두 배를 타야 하면(섬) 보통대로 다시 묻는다(피해서 물은 답은 엉뚱한 항구로 가기도 한다)
+  let routes = await ask({ use_ferry: 0, ...auto });
+  const dry = routes.filter(r => !r.hasFerry);
+  if (dry.length) routes = dry;
+  else if (routes.length && !('use_ferry' in auto)) {
+    try { const w = await ask(auto); if (w.length) routes = w; } catch (e) { if (signal && signal.aborted) throw e; /* 앞의 답으로 */ }
+  }
   if (pref === 'short') routes.sort((a, b) => a.distance - b.distance);
   return { engine: 'valhalla', routes };
 }
@@ -153,13 +162,21 @@ function xwayName(no, loc) {
   return !n ? no + '번 고속도로' : n.includes('고속도로') ? n : n + '고속도로';
 }
 const RN_KO = /[가-힣]/, RN_NO = /^\d+(-\d+)?$/, RN_AH = /^AH\s?\d+$/i;      // AH1: 아시안 하이웨이 번호(이정표에 없는 이름이라 부르지 않는다, v7.1)
-// { name 들어설 때 부르는 이름, along 따라갈 때의 이름(다르면), xno 이름이 없던 고속도로의 번호, old v6.9 까지 쓰던 이름(배운 기록을 이어 쓰려고) }
+// 이름 뒤에 괄호로 덧붙은 말은 뺀다(v7.3): ‘풍일로 (낙동강 자전거길)’ → ‘풍일로’
+const bareName = n => String(n || '').replace(/\s*\([^()]*\)/g, '').trim() || String(n || '');
+// 이정표의 영문(v7.3): 지도에 두 말이 함께 적힌 곳은 영문이 앞에 와서 ‘Icheon·Gwangju 방면’이라고 했다. 한글 낱말이 있으면 영문뿐인 낱말은 빼고,
+// ‘봉동(Bongdong)’처럼 괄호로 붙은 영문도 뺀다. 번호와 ‘KTX 광명역’은 그대로
+function signKo(list) {
+  const L = list.map(w => String(w).replace(/\s*\([^()가-힣]*[A-Za-z][^()가-힣]*\)/g, '').trim()).filter(Boolean);
+  return L.some(w => RN_KO.test(w)) ? L.filter(w => RN_KO.test(w) || !/[A-Za-z]/.test(w)) : L;
+}
+// { name 들어설 때 부르는 이름, along 따라갈 때의 이름(다르면), xno 이름이 없던 고속도로의 번호, old v7.2 까지 쓰던 이름(배운 기록을 이어 쓰려고) }
 function roadNames(names, begin = [], hw = false, loc = null) {
   const own = (names || []).filter(n => !RN_AH.test(n)), list = own.length ? own : (begin || []).filter(n => !RN_AH.test(n));
   const old = list.find(n => RN_KO.test(n)) || list.find(n => !/^[\d\s-]+$/.test(n)) || list[0] || '';
   const no = RN_KO.test(old) ? '' : list.map(n => String(n).trim()).find(n => RN_NO.test(n)) || '';
-  if (!no) return { name: old };
-  const b = (begin || []).filter(n => RN_KO.test(n));
+  if (!no) return bareName(old) === old ? { name: old } : { name: bareName(old), old };
+  const b = (begin || []).filter(n => RN_KO.test(n)).map(bareName);
   if (hw && no in XW_NAME) return { name: b.find(n => /고속도로|고속국도/.test(n)) || xwayName(no, loc), xno: no, old };
   const num = no + '번 도로';
   return b.length ? { name: b[0], along: num, old } : { name: num, old };
@@ -184,13 +201,14 @@ function normValhalla(trip, k) {
       const sign = m.sign || {};
       const toward = signText(sign.exit_toward_elements).filter(w => !RN_AH.test(w));
       const branch = signText(sign.exit_branch_elements).filter(w => !RN_AH.test(w));
+      const say = signKo(toward).length ? signKo(toward) : signKo(branch);
       const bi = m.begin_shape_index || 0;
       steps.push({
         idx: base + bi, leg: li, kind, mod: mod || null,
         side: (kind === 'arrive' || kind === 'waypoint') ? (mod || null) : null,
         exit: m.roundabout_exit_count || null,
         ...roadNames(m.street_names, m.begin_street_names, !!m.highway, shape[bi] || null),
-        toward: (toward.length ? toward : branch).slice(0, 2).map(w => (RN_NO.test(w) ? w + '번 도로' : w)).join('·'),
+        toward: say.slice(0, 2).map(w => (RN_NO.test(w) ? w + '번 도로' : w)).join('·'),
         signs: [...toward, ...branch],                 // 이정표 글자 전부(노면 색깔 유도선 글자와 견준다)
         exitRef: signText(sign.exit_number_elements)[0] || '',
         exitName: signText(sign.exit_name_elements)[0] || '',
@@ -905,7 +923,7 @@ function normOsrm(r, k) {
       let toward = s.destinations || '';
       if (toward.includes(':')) toward = toward.split(':').slice(1).join(':');
       const signs = toward.split(',').map(t => t.trim()).filter(Boolean);
-      toward = signs.slice(0, 2).join('·');
+      toward = signKo(signs).slice(0, 2).join('·');
       steps.push({
         idx, leg: li, kind, mod, side, eor, exit,
         angle: (m.type === 'depart' || m.type === 'arrive') ? null : angDiff(m.bearing_before || 0, m.bearing_after || 0),
@@ -1049,6 +1067,26 @@ function tagTunnels(route) {
   return route;
 }
 
+// ── 회전교차로(v7.3) ── out: 나가는 길(이정표가 있으면 ‘○○ 방면’) — 다음 단계(나가기)에 있다. 이 단계의 이름은 회전교차로 자체의 것(‘○○로타리’)이라
+// 부르지 않는다. turn: 들어온 방향에서 본 나가는 쪽(도, 오른쪽 +, 0 은 곧장, 되돌아 나가면 -180) — 그림의 화살표
+function tagRoundabouts(steps, cc, cum) {
+  const total = cum[cum.length - 1], p = d => pointAt(cc, cum, clamp(d, 0, total)).p;
+  steps.forEach((s, i) => {
+    if (s.kind !== 'roundabout') return;
+    const x = steps[i + 1];
+    delete s.out; delete s.turn;
+    if (!x || x.kind !== 'rbexit') return;
+    const tw = x.toward || s.toward;
+    s.out = tw ? `${tw} 방면` : x.name || '';
+    // 들고 나는 곳 바로 곁은 길이 옆으로 휘므로 10 m 떨어진 곳부터 45 m 까지의 방향으로
+    const a0 = p(s.at - 45), a1 = p(s.at - 10), b0 = p(x.at + 10), b1 = p(x.at + 45);
+    if (hav(a0, a1) < 10 || hav(b0, b1) < 10) return;
+    const t = Math.round(angDiff(brg(a0, a1), brg(b0, b1)));
+    // 들어온 길 곁으로 나갈 때: 거의 한 바퀴 돌았으면 되돌아 나간 것, 조금만 돌았으면 바로 오른쪽 길
+    s.turn = Math.abs(t) > 150 ? (x.at - s.at > 2 * hav(s.loc, x.loc) ? -180 : 150) : t;
+  });
+}
+
 // ── 공통 경로 모델 ──
 let _routeSeq = 0;
 function finalizeRoute(coords, steps, meta) {
@@ -1092,6 +1130,7 @@ function finalizeRoute(coords, steps, meta) {
     const nx = steps[i + 1];
     steps[i].span = nx ? Math.max(0, nx.at - steps[i].at) : 0;
   }
+  tagRoundabouts(steps, cc, cum);
   if (typeof attachGuideLines === 'function') attachGuideLines(steps, cc, cum);   // 고속도로 갈림길의 노면 색깔 유도선
   for (const s of steps) {                          // 차선 안내(v5.3): 이 회전에 쓸 차로
     s.lanesRec = s.lanes && s.kind !== 'depart' && s.kind !== 'arrive' && s.kind !== 'waypoint' ? laneRec(s.lanes) : null;

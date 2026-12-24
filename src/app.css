@@ -273,7 +273,7 @@ svg { display: block; flex: none; }
 @keyframes overblink { 50% { background: #8E1B1B; } }
 #app:not([data-screen="guide"]) .cambox { display: none; }
 /* 다음 휴게소(오른쪽 아래): 누르면 앞으로 지날 휴게소 목록. 보이면 ‘현위치로’ 단추는 그 위로 */
-.facbox { position: absolute; z-index: 6; right: var(--sr); bottom: calc(var(--gbar-h, 0px) + var(--sb) + 14px); display: flex; align-items: center; gap: 8px; max-width: min(58vw, calc(260px * var(--gs))); padding: 6px 12px 6px 6px; border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); text-align: left; }
+.facbox { position: absolute; z-index: 6; right: var(--sr); bottom: calc(var(--gbar-h, 0px) + var(--sb) + 14px); display: flex; align-items: center; gap: 8px; max-width: min(calc(100vw - var(--sl) - var(--sr) - var(--spd) - 12px), calc(300px * var(--gs))); padding: 6px 12px 6px 6px; border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); text-align: left; }
 .facbox[hidden] { display: none; }
 .facbox__ic { width: calc(34px * var(--gi)); height: calc(34px * var(--gi)); border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff; background: #0B7A55; }
 .facbox__ic svg { width: calc(20px * var(--gi)); height: calc(20px * var(--gi)); }

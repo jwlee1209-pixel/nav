@@ -42,6 +42,9 @@ function turnCore(s) {
   return { core: right ? '우회전' : '좌회전', short: right ? '우회전' : '좌회전', a: right ? 90 : -90 };
 }
 
+// 말하는 데 걸리는 시간(ms, 어림): 1초에 여섯 글자쯤 + 문장 사이 쉼. rate 는 설정의 말 빠르기
+const sayMs = (text, rate = 1) => (String(text).replace(/[\s.,·]/g, '').length / 6 / (+rate || 1) + 0.3 * String(text).split(/[.,]\s/).length) * 1000;
+
 // 말로 읽을 거리: 300미터, 1.5킬로미터
 function distWords(m) {
   if (m >= 950) {
@@ -184,7 +187,7 @@ function sayStep0(s, dist, { soon = false, target = true } = {}) {
     case 'merge':
       return `${lead}${target && s.name ? s.name + ' ' : ''}${sd ? sd + ' 방향 ' : ''}합류입니다`;
     case 'roundabout':
-      return `${noun}회전교차로에서 ${s.exit ? s.exit + '번째 출구' : '출구'}${target && tNoun ? ', ' + tNoun : ''}입니다`;
+      return `${noun}회전교차로에서 ${s.exit ? s.exit + '번째 출구' : '출구'}${target && s.out ? ', ' + s.out : ''}입니다`;
     case 'ferry':
       return `${lead}페리 탑승입니다`;
     case 'steps':                                   // 도보: 계단·엘리베이터·에스컬레이터·건물 출입
@@ -214,7 +217,7 @@ function showStep(s) {
     case 'exit': return { title: (sd ? sd + ' ' : '') + '출구', sub: exitTarget(s) || sub };
     case 'fork': return { title: sd ? sd + ' 길' : '갈림길 직진', sub };
     case 'merge': return { title: '합류', sub: s.name || sub };
-    case 'roundabout': return { title: '회전교차로', sub: (s.exit ? s.exit + '번째 출구' : '') + (sub ? (s.exit ? ' · ' : '') + sub : '') };
+    case 'roundabout': return { title: '회전교차로', sub: [s.exit ? s.exit + '번째 출구' : '', s.out].filter(Boolean).join(' · ') };
     case 'ferry': return { title: '페리 탑승', sub };
     case 'steps': return { title: '계단', sub };
     case 'elevator': return { title: '엘리베이터', sub };
@@ -260,9 +263,14 @@ function iconFor(s, size = 72) {
     return svgWrap(`<path d="M16 62h68l-10 20H26z" fill="currentColor" stroke-width="6"/><path d="M50 18v40M50 20l24 30H50" stroke-width="8"/>`, size);
   }
   if (k === 'roundabout') {
-    return svgWrap(`<circle cx="50" cy="40" r="19" stroke-width="9"/><path d="M50 92V60"/>` +
-      `<text x="50" y="47" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor" stroke="none" font-family="inherit">${s.exit || ''}</text>` +
-      `<path d="M64 27L78 13" />${_head(82, 9, 45, 0.8)}`, size);
+    // 아래에서 들어와 시계 반대 방향으로 돌아 나가는 쪽(s.turn)으로(v7.3 — 그전에는 화살표가 늘 오른쪽 위였다). 모르면 화살표 없이
+    const cy = 49, R = 18, at = (a, r) => `${f(50 + Math.sin(a * RAD) * r)} ${f(cy - Math.cos(a * RAD) * r)}`;
+    const no = `<text x="50" y="${cy + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor" stroke="none" font-family="inherit">${s.exit || ''}</text>`;
+    if (s.turn == null) return svgWrap(`<circle cx="50" cy="${cy}" r="${R}" stroke-width="9"/><path d="M50 94V${cy + R}"/>${no}`, size);
+    const a = clamp(s.turn, -135, 135), tip = R + 23;
+    return svgWrap(`<circle cx="50" cy="${cy}" r="${R}" stroke-width="9" opacity=".35"/>` +
+      `<path d="M50 94V${cy + R}A${R} ${R} 0 ${a < 0 ? 1 : 0} 0 ${at(a, R)}L${at(a, tip - 13)}" stroke-width="9"/>` +
+      `${_head(50 + Math.sin(a * RAD) * tip, cy - Math.cos(a * RAD) * tip, a, 0.75)}${no}`, size);
   }
   if (k === 'uturn' || (k === 'turn' && turnCore(s).uturn)) {
     return svgWrap(`<path d="M64 92V42a14 14 0 0 0-28 0v22"/>${_head(36, 82, 180)}`, size);

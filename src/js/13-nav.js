@@ -251,12 +251,14 @@ function renderFac(fs) {
   const key = top.f.id + ':' + Math.round(top.dist / 100) + ':' + (rest && sleep ? sleep.f.id + Math.round(sleep.dist / 100) : '');
   if (box.dataset.k === key && !box.hidden) return;
   box.dataset.k = key;
+  // 이름이 다 들어가지 않으면 뒤의 ‘휴게소’를 뗀다(v7.3) — 그림으로 휴게소인 줄 안다. ‘천안삼거…’로 잘려서는 어디인지 알 수 없었다
   const line = (x, main) => h('span', { class: main ? 'facbox__main' : 'facbox__sub' },
-    h('b', { text: x.f.label }), h('span', { class: 'num', text: fmtDistStr(Math.max(0, x.dist)) }));
+    h('b', { text: x.f.label, 'data-s': main || x.f.k === 'rest' ? x.f.name : x.f.name + ' 쉼터', 'data-n': x.f.name }), h('span', { class: 'num', text: fmtDistStr(Math.max(0, x.dist)) }));
   box.replaceChildren(h('span', { class: 'facbox__ic facbox__ic--' + top.f.k, svg: ic(top.f.k === 'rest' ? 'cup' : 'zz', 20) }),
     h('span', { class: 'facbox__txt' }, line(top, true), rest && sleep ? line(sleep, false) : null));
   box.setAttribute('aria-label', `다음 ${top.f.label} ${fmtDistStr(Math.max(0, top.dist))} 앞 — 눌러서 앞으로 지날 휴게소 보기`);
   if (box.hidden) { box.hidden = false; app.classList.add('facon'); }
+  for (const b of box.querySelectorAll('b')) for (const t of [b.dataset.s, b.dataset.n]) if (b.scrollWidth > b.clientWidth + 1) b.textContent = t;
 }
 // 앞으로 지날 휴게소·졸음쉼터 목록(거리·도착 예상 시각·편의시설)
 function openFacList() {
@@ -899,7 +901,7 @@ async function saveHere() {
       saveStore(true);
       refreshPts();
       const obj = `‘${p.name}’${josa(p.name, '을/를').slice(p.name.length)}`;
-      toast(kind === 'fav' ? `${obj} 저장했습니다. 검색창에 이름이나 메모로 찾을 수 있습니다` : `${obj} ${kind === 'home' ? '집' : '회사'}으로 등록했습니다`, 3600);
+      toast(kind === 'fav' ? `${obj} 저장했습니다. 검색창에 이름이나 메모로 찾을 수 있습니다` : `${obj} ${kind === 'home' ? '집으로' : '회사로'} 등록했습니다`, 3600);
       if (S.screen === 'home') { if (kind === 'fav') S.homeTab = 'fav'; renderSheet(); }
     },
   });

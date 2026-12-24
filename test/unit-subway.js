@@ -5,7 +5,9 @@
 const assert = require('assert');
 const load = require('./load');
 const F = require('./fixtures');
-const X = load(['00-util', '01-geo', '07g-subwaydata', '07h-subway', '12b-subway']);
+// 새 역은 여는 날부터 들어가므로(v7.3) 날짜를 고정하고 읽는다
+const onDay = day => load(['00-util', '01-geo', '07g-subwaydata', '07h-subway', '12b-subway'], { Date: class extends Date { static now() { return Date.parse(day + 'T03:00:00Z'); } } });
+const X = onDay('2026-12-24');
 let fails = 0;
 const t = (name, fn) => { try { fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', e.message); } };
 const J = x => JSON.parse(JSON.stringify(x));    // vm 안에서 만든 배열·객체를 이쪽 것으로
@@ -17,7 +19,32 @@ const hasEdge = (li, a, b) => D.lines[li][4].some(([x, y]) => (x === a && y === 
 
 console.log('자료');
 t('기준일: 노선 2026-11-30, 역 2026-07-01', () => assert.deepStrictEqual(D.date, { route: '2026-11-30', stations: '2026-07-01' }));
-t('노선 37개, 역 950곳, 구간 1066개', () => assert.deepStrictEqual([D.lines.length, D.st.length, D.lines.reduce((s, l) => s + l[4].length, 0)], [37, 950, 1066]));
+t('노선 37개, 역 954곳(자료 950 + 새 역 4), 구간 1070개', () => assert.deepStrictEqual([D.lines.length, D.st.length, D.lines.reduce((s, l) => s + l[4].length, 0)], [37, 954, 1070]));
+t('새 역(v7.3): 인천1호선 계양~아라~신검단중앙~검단호수공원, 대경선 왜관~북삼~사곡(왜관~사곡은 끊음), 번호는 맨 뒤에', () => {
+  const i1 = lineNo('인천1호선'), dg = lineNo('대경선'), s = n => find(n);
+  assert.deepStrictEqual(D.st.slice(950).map(x => x[0]), ['아라', '신검단중앙', '검단호수공원', '북삼']);
+  assert(hasEdge(i1, find('계양', '인천1호선'), s('아라')) && hasEdge(i1, s('아라'), s('신검단중앙')) && hasEdge(i1, s('신검단중앙'), s('검단호수공원')));
+  assert(hasEdge(dg, s('왜관'), s('북삼')) && hasEdge(dg, s('북삼'), s('사곡')) && !hasEdge(dg, s('왜관'), s('사곡')));
+  assert(X.hav(ll(s('검단호수공원')), ll(s('신검단중앙'))) < 1500 && X.hav(ll(s('북삼')), ll(s('사곡'))) < 6000);
+});
+t('여는 날부터: 12월 30일에는 양산선이 없고 31일부터 7역, 부산 2호선은 양산중앙까지(환승)', () => {
+  const a = J(onDay('2026-12-30').SUBWAY_DATA), b = J(onDay('2026-12-31').SUBWAY_DATA);
+  assert.deepStrictEqual([a.lines.length, a.st.length], [37, 954]);
+  assert.deepStrictEqual([b.lines.length, b.st.length], [38, 960]);
+  const y = b.lines[37], nm = i => b.st[i][0], on = n => b.st.find(x => x[0] === n)[3].map(li => b.lines[li][0]);
+  assert.deepStrictEqual(y.slice(0, 4), ['양산선', '양산', '#59C3B8', '부산']);
+  assert.deepStrictEqual(y[4].map(([p, q]) => nm(p) + '-' + nm(q)), ['노포-사송', '사송-내송', '내송-양산시청', '양산시청-양산중앙', '양산중앙-신기', '신기-북정']);
+  assert.deepStrictEqual([on('노포'), on('양산중앙'), on('양산')], [['부산 1호선', '양산선'], ['양산선', '부산 2호선'], ['부산 2호선']]);
+  assert.deepStrictEqual(b.st.slice(0, 954).map(x => x[0]), D.st.map(x => x[0]));       // 앞의 번호는 그대로
+});
+t('한국 날짜로: 세계 표준시로 30일 15시(한국 31일 0시)부터', () => {
+  assert.deepStrictEqual([X.kstDay(Date.parse('2026-12-30T14:59:00Z')), X.kstDay(Date.parse('2026-12-30T15:00:00Z'))], ['2026-12-30', '2026-12-31']);
+});
+t('두 번 넣어도 그대로, 자료에 이미 있는 역이면 넣지 않음', () => {
+  const c = J(D);
+  assert.strictEqual(X.subwayAdd(c, '2026-12-24'), 0);
+  assert.deepStrictEqual(c, D);
+});
 t('권역: 수도권 25 · 부산 6 · 대구 4 · 대전 1 · 광주 1', () => {
   const n = {};
   for (const l of D.lines) n[l[3]] = (n[l[3]] || 0) + 1;
@@ -146,8 +173,8 @@ t('장소 카드용: 이름·분류·노선·좌표·역 번호', () => {
 console.log('지도 그림(GeoJSON)');
 const geo = J(X.subwayGeo());
 const stF = geo.features.filter(f => f.properties.k === 'st'), lnF = geo.features.filter(f => f.properties.k === 'line');
-t('역 점 950개(환승역은 n 이 노선 수), 노선 선은 구간마다 노선 하나씩 1066개', () => {
-  assert.deepStrictEqual([stF.length, lnF.length], [950, 1066]);
+t('역 점 954개(환승역은 n 이 노선 수), 노선 선은 구간마다 노선 하나씩 1070개', () => {
+  assert.deepStrictEqual([stF.length, lnF.length], [954, 1070]);
   const k = find('김포공항', '5호선');
   assert.strictEqual(stF.find(f => f.properties.i === k).properties.n, 4);
   assert(lnF.every(f => f.geometry.coordinates.length === 2));

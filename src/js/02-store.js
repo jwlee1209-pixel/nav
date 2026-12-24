@@ -162,16 +162,27 @@ function pullStore() {
 }
 
 let _saveT = 0;
+// 저장할 자리가 없으면(v7.3 — 브라우저는 한 주소에 5 MB 쯤만 주고, 같은 주소의 다른 앱과 나눠 쓴다) 다시 받을 수 있는 것부터 비운다:
+// 받아 둔 지하철 시간표·열차와 버스 시간·가까운 역, 찾아본 말
+const SPARE_KEYS = ['gilnavi.subtt', 'gilnavi.ictt', 'gilnavi.hubs'];
+function makeRoom() {
+  for (const k of SPARE_KEYS) try { localStorage.removeItem(k); } catch (e) { /* 무시 */ }
+  store.scache = [];
+}
 // over: 합치지 않고 이 창의 자료로 바꾼다(모두 초기화·백업 불러오기)
 function saveStore(now, over = false) {
   clearTimeout(_saveT);
   const run = () => {
+    let ok = false;
     try {
       if (!over) pullStore();
-      const raw = JSON.stringify(store);
-      localStorage.setItem(STORE_KEY, raw);
+      let raw = JSON.stringify(store);
+      try { localStorage.setItem(STORE_KEY, raw); }
+      catch (e) { makeRoom(); raw = JSON.stringify(store); localStorage.setItem(STORE_KEY, raw); }
       _seen = _base = raw;
-    } catch (e) { /* 무시 */ }
+      ok = true;
+    } catch (e) { /* 저장하지 못함: 아래에서 알린다. v7.2 까지는 말없이 넘어가, ‘넣었습니다’라고 한 즐겨찾기가 다시 열면 없었다 */ }
+    if (typeof saveTrouble === 'function') saveTrouble(!ok);
   };
   if (now) run(); else _saveT = setTimeout(run, 250);
 }
@@ -282,8 +293,15 @@ function archPull(b, t) {
   for (const x of store.trips) {
     if (!x.id || ARCH.byId.has(x.id)) continue;
     archMem({ ...x });
-    if (ARCH.ok) idbReq(ARCH.db.transaction('trips', 'readonly').objectStore('trips').get(x.id)).then(r => { if (r && okTrip(r) && ARCH.byId.has(r.id)) archMem(r); }).catch(() => {});
+    if (ARCH.ok) archFetch(x.id);
   }
+}
+// 다른 창이 끝낸 주행을 보관함에서 지나간 길까지 읽는다. 그 창이 아직 다 적지 못했으면 조금 뒤에 다시(v7.3 — 서른 번에 두 번쯤 길이 빠져 보였다)
+function archFetch(id, left = 5) {
+  idbReq(ARCH.db.transaction('trips', 'readonly').objectStore('trips').get(id)).then(r => {
+    if (!ARCH.byId.has(id)) return;
+    if (r && okTrip(r)) archMem(r); else if (left > 1) setTimeout(() => archFetch(id, left - 1), 400);
+  }).catch(() => {});
 }
 function archWrite(fn) { archLoad().then(() => { if (ARCH.ok) idbTx('readwrite', fn).catch(() => {}); }); }
 // 끝난 주행 한 건: 기본 저장 자료(최근 300) + 보관함(모두). coords 가 있으면 지나간 길도

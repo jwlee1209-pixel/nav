@@ -69,7 +69,7 @@ const gap = (a, b) => Math.hypot((a[0] - b[0]) * 88000, (a[1] - b[1]) * 111000);
   const v1 = await Promise.all(['sub-case', 'sub-line', 'sub-st', 'sub-name', 'subnear-ring', 'subnear-name', 'subnear-label', 'subnear-line'].map(id => vis(page, id)));
   t('노선·역·가까운 역 층을 켬', () => assert(v1.every(v => v === 'visible'), v1.join(',')));
   const geo = await page.evaluate(() => { const d = window.__navi.MV.map.getSource('subway').serialize().data.features; return { lines: d.filter(f => f.properties.k === 'line').length, st: d.filter(f => f.properties.k === 'st').length, shared: d.filter(f => f.properties.k === 'line' && f.properties.o !== 0).length }; });
-  t('지도 자료: 노선 구간·역 950곳·같은 구간을 지나는 노선은 나란히', () => { assert(geo.lines > 1000, geo.lines); assert.strictEqual(geo.st, 950); assert(geo.shared > 20, geo.shared); });
+  t('지도 자료: 노선 구간·역 954곳(2026-12-31부터 960곳)·같은 구간을 지나는 노선은 나란히', () => { assert(geo.lines > 1000, geo.lines); assert([954, 960].includes(geo.st), geo.st); assert(geo.shared > 20, geo.shared); });
   const bar = await page.evaluate(() => document.querySelector('#subbar').innerText.replace(/\n+/g, ' / '));
   t('위쪽 칸: 지하철 노선도 · 지도를 누르면 그곳에서 가까운 역', () => assert.strictEqual(bar, '지하철 노선도 / 지도를 누르면 그곳에서 가까운 역을 찾습니다'));
   const top = await page.evaluate(() => getComputedStyle(document.querySelector('#top')).display);

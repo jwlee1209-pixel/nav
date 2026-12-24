@@ -309,14 +309,33 @@ const MV = {
     if (p) this.marks.place = this.pin('place', [p.lon, p.lat]);
   },
 
+  // keep: 지도 오른쪽 아래의 단추(교통·내 위치)에 가리지 않아야 할 곳 [[경도, 위도, 그 점 아래로 보여야 할 px(없으면 4)], …](도착지 핀, 대여소의 동그라미와 글자)
   fit(coords, opt = {}) {
     if (!coords || !coords.length) return;
     const b = bboxOf(coords);
-    const pad = opt.padding || this.overviewPad();
+    const pad = opt.padding || (opt.keep ? this.clearPad(b, opt.keep) : this.overviewPad());
     const cur = this.map.getPadding();
     if (cur.top || cur.bottom || cur.left || cur.right) this.map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     if (b[2] - b[0] < 1e-5 && b[3] - b[1] < 1e-5) { this.map.easeTo({ center: [b[0], b[1]], zoom: 16, bearing: 0, pitch: 0, padding: pad, duration: 600 }); return; }
     this.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad, bearing: 0, pitch: 0, duration: opt.duration == null ? 700 : opt.duration, maxZoom: 17 });
+  },
+  // 핀이 단추 뒤에 숨으면 오른쪽이나 아래를 그만큼 더 비운다(v7.3). 둘 가운데 지도가 덜 작아지는 쪽
+  clearPad(b, keep) {
+    const pad = this.overviewPad(), f = document.querySelector('.fabs'), W = innerWidth, H = innerHeight;
+    if (!f || !f.offsetWidth || b[2] - b[0] < 1e-5 && b[3] - b[1] < 1e-5) return pad;
+    const r = f.getBoundingClientRect(), sheet = document.getElementById('sheet');
+    // 단추 줄은 목록 높이에 맞춰 부드럽게 움직이는 중일 수 있어 자리는 셈으로
+    const bottom = W >= 760 || !sheet || !sheet.offsetParent ? r.bottom : H - sheet.offsetHeight - 14, top = bottom - f.offsetHeight, left = r.right - f.offsetWidth;
+    const my = lat => Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / RAD, y0 = my(b[1]), y1 = my(b[3]);
+    const scale = p => Math.min((W - p.left - p.right) / Math.max(1e-6, b[2] - b[0]), (H - p.top - p.bottom) / Math.max(1e-6, y1 - y0), 512 * 2 ** 17 / 360);
+    // 핀은 그 자리 위로 44px, 좌우로 17px
+    const hid = p => {
+      const s = scale(p), cx = p.left + (W - p.left - p.right) / 2, cy = p.top + (H - p.top - p.bottom) / 2;
+      return keep.some(q => { const x = cx + (q[0] - (b[0] + b[2]) / 2) * s, y = cy - (my(q[1]) - (y0 + y1) / 2) * s; return x > left - 17 && x < r.right + 17 && y > top - (q[2] || 4) && y - 44 < bottom; });
+    };
+    if (!hid(pad)) return pad;
+    const more = [{ ...pad, right: W - left + 24 }, { ...pad, bottom: H - top + 12 }].filter(p => W - p.left - p.right > 90 && H - p.top - p.bottom > 90 && !hid(p));
+    return more.sort((p, q) => scale(q) - scale(p))[0] || pad;
   },
   overviewPad() {
     const W = innerWidth, H = innerHeight;

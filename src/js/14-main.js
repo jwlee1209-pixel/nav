@@ -111,7 +111,7 @@ function bindUI() {
     const c = $('#caption'); c.textContent = text; c.hidden = false;
     clearTimeout(capT); capT = setTimeout(() => { c.hidden = true; }, 5000);
   });
-  addEventListener('resize', () => { applyWin(); measure(); if (S.nav) { MV.pad = guidePad(); MV.padDirty = true; } });
+  addEventListener('resize', () => { applyWin(); planTurn(); measure(); if (S.nav) { MV.pad = guidePad(); MV.padDirty = true; } });
 }
 
 function boot() {
