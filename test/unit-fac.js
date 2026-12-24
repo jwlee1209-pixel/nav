@@ -1,6 +1,7 @@
 // 휴게소·졸음쉼터·요금소(v3.4) 시험: node test/unit-fac.js
 //  · 자료(한국도로공사): 휴게소·졸음쉼터·나들목 위치, 요금소 차로 유도선
-//  · 경로 위 시설 고르기: 같은 노선의 고속도로 구간, 양쪽 방향 쌍은 오른쪽 것, 한쪽에만 있는 것은 오른쪽에 있을 때만
+//  · 경로 위 시설 고르기: 같은 노선의 고속도로 구간, 달리는 방향의 것만(v7.2, 자료의 방향 이름으로). 방향을 모르면 양쪽 방향
+//    쌍은 오른쪽 것, 한쪽에만 있는 것은 오른쪽에 있을 때만
 //  · 요금소: 나들목으로 나가거나 들어갈 때 그 나들목 자리를 지나면, 청색(하이패스) 유도선이 있으면
 //  · 안내 문구·때(휴게소 2 km·졸음쉼터 1 km·요금소는 출구를 지난 뒤 ‘잠시 후’), 설정(끄기·일반 차로)
 const assert = require('assert');
@@ -61,6 +62,63 @@ t('한쪽 방향에만 있는 졸음쉼터: 경로 오른쪽이면 넣고 왼쪽
   assert.strictEqual(brief(w), 'sleep:대강(광주광역시)');
   assert.strictEqual(w[0].label, '대강졸음쉼터');
   assert.strictEqual(brief(e), '');
+});
+// v7.2: 졸음쉼터 자료의 좌표는 길 한가운데나 반대쪽에 찍힌 것이 많아, 자료의 방향 이름(‘부산’)으로 가린다
+const spot = (k, name, toward) => X.FAC_DATA[k].find(x => x[0] === name && x[1] === toward);
+// 시설 자리를 옆(side m, 오른쪽이 +)에 두고 그 방향의 도시 쪽(back 이면 반대쪽)으로 달리는 12 km
+const pass = (x, side, back = false) => {
+  const p = [x[3], x[4]], b = X.brg(p, X.GL_AT[x[1]]) + (back ? 180 : 0);
+  return facs(route([xw(x[2] + '고속도로', 12000, b % 360, 1)], X.offsetPt(X.offsetPt(p, (b + 270) % 360, side), (b + 180) % 360, 6000)));
+};
+const named = (list, n) => brief(list.filter(f => f.name === n));
+t('한쪽에만 있는 졸음쉼터(경부 연곡, 부산 방향): 좌표가 어느 쪽에 찍혀 있든 부산으로 갈 때만', () => {
+  const x = spot('sleep', '연곡', '부산');
+  for (const side of [40, 0, -40]) {
+    assert.strictEqual(named(pass(x, side), '연곡'), 'sleep:연곡(부산)', '부산으로 ' + side);
+    assert.strictEqual(named(pass(x, side, true), '연곡'), '', '서울로 ' + side);
+  }
+});
+t('자료의 방향 이름이 틀린 네 곳은 바로잡음(지천은 서울 방향, 몽탄은 두 방향이 서로 바뀜)', () => {
+  const x = spot('sleep', '지천', '부산');
+  assert.strictEqual(named(pass(x, 0), '지천'), ''); assert.strictEqual(named(pass(x, 0, true), '지천'), 'sleep:지천(서울)');
+  const m = spot('sleep', '몽탄', '서울'), r = pass(m, 0, true).find(f => f.name === '몽탄');        // 목포로
+  assert(r.toward === '목포' && r.lat === m[4], JSON.stringify(r));
+  X.facInit();
+  const fixed = X.FAC.all.filter((f, k) => f.k === 'sleep' && f.toward !== X.FAC_DATA.sleep[k - X.FAC_DATA.rest.length][1]);
+  assert.deepStrictEqual([...fixed.map(f => f.name)].sort().join(), '구리남양주,몽탄,몽탄,지천');
+});
+t('두 방향의 좌표가 같은 졸음쉼터(남해 김해)도 달리는 방향의 것', () => {
+  assert.strictEqual(brief(pass(spot('sleep', '김해', '부산'), -9)), 'sleep:김해(부산)');
+  assert.strictEqual(brief(pass(spot('sleep', '김해', '순천'), -9)), 'sleep:김해(순천)');
+});
+t('같은 이름이 두 방향에 3.6 km 떨어져 있으면(통영대전 금산) 달리는 방향의 자리에서 알린다', () => {
+  const N = spot('sleep', '금산', '하남'), S = spot('sleep', '금산', '통영'), a = [N[3], N[4]], b = [S[3], S[4]];
+  const up = N[4] > S[4], hi = up ? a : b, lo = up ? b : a, brg = X.brg(hi, lo), L = X.hav(hi, lo);      // 두 자리를 잇는 길로 남쪽·북쪽
+  const go = (from, dir) => facs(route([xw('통영대전고속도로', L + 10000, dir, 1)], X.offsetPt(from, (dir + 180) % 360, 5000)));
+  const s = go(hi, brg), n = go(lo, (brg + 180) % 360);
+  assert.strictEqual(brief(s), 'sleep:금산(통영)'); assert.strictEqual(brief(n), 'sleep:금산(하남)');
+  assert(Math.abs(s[0].at - (up ? 5000 + L : 5000)) < 60 && Math.abs(n[0].at - (up ? 5000 + L : 5000)) < 60, `${s[0].at} ${n[0].at} ${L}`);
+});
+t('방향을 모를 만큼 짧게(1 km 안) 달리면 예전처럼 오른쪽에 있을 때만', () => {
+  const x = spot('sleep', '하빈', '부산'), p = [x[3], x[4]], b = X.brg(p, X.GL_AT.부산);
+  const go = side => brief(facs(route([xw('경부고속도로', 800, b, 1)], X.offsetPt(X.offsetPt(p, (b + 270) % 360, side), (b + 180) % 360, 400))));
+  assert.deepStrictEqual([go(40), go(-40)], ['sleep:하빈(부산)', '']);
+});
+// 호남고속도로는 곡성부터 광주까지 남서쪽으로 달린다: 천안으로 가는 길인데 천안에서는 멀어진다
+t('크게 굽은 구간(호남 동광주·대덕): 천안 방향 쉼터는 남서쪽으로 갈 때만', () => {
+  for (const [n, dir] of [['동광주', 242], ['대덕', 250]]) {
+    const x = spot('sleep', n, '천안'), p = [x[3], x[4]], go = b => named(facs(route([xw('호남고속도로', 10000, b, 1)], X.offsetPt(p, (b + 180) % 360, 5000))), n);
+    assert.strictEqual(go(dir), `sleep:${n}(천안)`); assert.strictEqual(go(dir - 180), '');
+  }
+});
+t('제 방향의 도시가 바로 곁이라 모르면 다른 쪽 도시에서 멀어지는지로(평택제천 송탄, 평택으로)', () => {
+  const a = spot('sleep', '송탄', '평택'), p = [a[3], a[4]], b = 250;       // 평택 북쪽을 스쳐 서쪽으로
+  const r = route([xw('평택제천고속도로', 16000, b, 1)], X.offsetPt(X.offsetPt(p, (b + 90) % 360, 30), (b + 180) % 360, 8000));
+  assert.strictEqual(X.facWay(r, { toward: '평택', route: '평택제천', lon: a[3], lat: a[4] }, 8000), 1);
+  assert.strictEqual(named(facs(r), '송탄'), 'sleep:송탄(평택)');
+});
+t('자료의 방향 이름이 모두 자리 표에 있음(양방향 빼고)', () => {
+  for (const x of [...X.FAC_DATA.rest, ...X.FAC_DATA.sleep]) assert(x[1] === '양방향' || X.GL_AT[x[1]], x[0] + ' ' + x[1]);
 });
 t('노선 이름이 다르면 120 m 넘게 떨어진 것은 빼고, 일반 도로에서는 넣지 않음', () => {
   assert.strictEqual(brief(facs(west('가상고속도로'))), '');

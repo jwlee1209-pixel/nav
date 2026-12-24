@@ -103,6 +103,20 @@ t('방향의 도시에 가까워지는지로: 경부 신갈에서 남쪽으로 �
   assert.strictEqual(X.glWay(row('부산'), X.offsetPt(J.신갈, N, 700), J.신갈), 0, '1 km 도 달리지 않음');
   assert.strictEqual(X.glWay(['호남지선', '논산', 'J', '공주', '분홍', '', '천안/공주', ''], [127.22, 36.2], [127.15, 36.15]), 0, '제 길바닥 글자에도 있는 이름');
 });
+// v7.2: 도시가 옆에 있거나 길이 크게 굽은 곳
+t('제 도시가 옆쪽이면 다른 쪽 끝에서 멀어지는지로(경부 건천: 부산은 남쪽, 길은 동쪽)', () => {
+  const a = [128.99, 35.862], b = [129.083, 35.842];        // 영천 → 건천
+  assert.deepStrictEqual([X.glHead('경부', '부산', a, b), X.glHead('경부', '서울', a, b)], [1, -1]);
+  assert.deepStrictEqual([X.glHead('경부', '부산', b, a), X.glHead('경부', '서울', b, a)], [-1, 1]);
+});
+t('크게 굽은 호남고속도로: 곡성 → 광주(남서쪽)는 천안 방향, 광주 → 정읍도 천안 방향', () => {
+  const P = { 주암: [127.265, 35.076], 곡성: [127.151, 35.258], 대덕: [127.026, 35.245], 동광주: [126.939, 35.209], 장성: [126.794, 35.317], 정읍: [126.862, 35.6], 익산: [127.105, 36.049] }, L = Object.keys(P);
+  for (let i = 1; i < L.length; i++) {
+    const a = P[L[i - 1]], b = P[L[i]];
+    assert.deepStrictEqual([X.glHead('호남', '천안', a, b), X.glHead('호남', '순천', a, b)], [1, -1], `${L[i - 1]} → ${L[i]}`);
+    assert.deepStrictEqual([X.glHead('호남', '천안', b, a), X.glHead('호남', '순천', b, a)], [-1, 1], `${L[i]} → ${L[i - 1]}`);
+  }
+});
 t('자료의 방향 이름이 모두 자리 표에 있고, 노선마다 적은 방향이 자료에 있음', () => {
   const lab = {};
   for (const x of X.GL_DATA.rows) { assert(X.GL_WAY[x[0]], '노선 ' + x[0]); for (const d of (x[3] || '').split(',')) (lab[x[0]] = lab[x[0]] || new Set()).add(d); }

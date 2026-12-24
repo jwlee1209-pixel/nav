@@ -2,12 +2,16 @@
 // 자료: 한국도로공사 전국휴게소정보표준데이터·전국졸음쉼터표준데이터·고속도로 출입시설(나들목·분기점) 위치 → FAC_DATA(07e)
 //       요금소 차로 노면 유도선(하이패스 청색 …) → GL_DATA.toll(07c)
 //  · 경로 위 휴게소·졸음쉼터: 고속도로 구간에서 경로선 곁(휴게소 450 m·졸음쉼터 250 m 안)에 있고 같은 노선인 것.
-//    방향: 같은 이름이 양쪽 방향에 다 있으면(쌍) 경로 오른쪽에 더 가까운 것, 한쪽에만 있는 것은 경로 오른쪽(진행 방향)에 있어야
+//    방향(v7.2): 자료의 방향 이름(‘부산’)이 가리키는 도시로 가까워지고 있는 것만(facWay). 모르면 예전처럼 — 같은 이름이 양쪽 방향에
+//    다 있으면(쌍) 경로 오른쪽에 더 가까운 것, 한쪽에만 있는 것은 경로 오른쪽(진행 방향)에 있어야. v7.1 까지는 오른쪽·왼쪽만 보았는데
+//    자료의 좌표는 길 한가운데나 반대쪽에 찍힌 것이 많아(실제 길로 지나 본 391곳 가운데 109곳) 반대쪽 것을 알리거나 빠뜨렸다
 //  · 요금소: 고속도로에서 나가거나(출구) 들어오는(진입) 곳 둘레 나들목(같은 노선, 가장 가깝고 이웃과 헷갈리지 않는 것)의
 //    자리를 경로가 지나가면(150 m 안) 그곳. 그 영업소의 차로 유도선 자료에 청색(하이패스)이 있을 때만 안내한다
 //    (나들목 좌표가 요금소가 아닌 곳이면 경로가 지나가지 않아 안내하지 않는다 — 틀린 곳에서 말하지 않게)
 const FAC_CELL = 0.02;
 const FAC = { ready: false, all: [], ic: [], grid: new Map() };
+// 자료의 방향 이름이 틀린 졸음쉼터(v7.2): 지도(OSM)에서 그 쉼터의 길이 붙어 있는 차로가 이름과 반대인 네 곳. 자리(위도)까지 같을 때만 고친다
+const FAC_FIX = { '경부|지천|부산|35.922': '서울', '수도권제1순환|구리남양주|일산|37.590': '판교', '서해안|몽탄|목포|34.953': '서울', '서해안|몽탄|서울|34.946': '목포' };
 const facCell = (lat, lon) => Math.floor(lat / FAC_CELL) * 100000 + Math.floor(lon / FAC_CELL);
 const FAC_FLAG_KO = { F: '주유', L: 'LPG', E: '전기차 충전', M: '경정비', P: '약국', N: '수유실', B: '버스 환승' };
 const FAC_NEAR = { rest: 450, sleep: 250 };
@@ -23,7 +27,7 @@ function facInit() {
   if (typeof FAC_DATA === 'undefined') return false;
   const all = [];
   for (const x of FAC_DATA.rest) all.push({ k: 'rest', name: x[0], toward: x[1], route: x[2], lon: x[3], lat: x[4], type: x[5], flags: x[6] || '' });
-  for (const x of FAC_DATA.sleep) all.push({ k: 'sleep', name: x[0], toward: x[1], route: x[2], lon: x[3], lat: x[4], toilet: !!x[5], park: x[6] || 0 });
+  for (const x of FAC_DATA.sleep) all.push({ k: 'sleep', name: x[0], toward: FAC_FIX[[x[2], x[0], x[1], x[4].toFixed(3)].join('|')] || x[1], route: x[2], lon: x[3], lat: x[4], toilet: !!x[5], park: x[6] || 0 });
   all.forEach((f, i) => { f.id = f.k + i; f.label = facLabel(f); });
   for (const f of all) { const key = facCell(f.lat, f.lon); let a = FAC.grid.get(key); if (!a) FAC.grid.set(key, a = []); a.push(f); }
   FAC.all = all;
@@ -111,6 +115,16 @@ function xwayMask(route) {
   }
   return xw;
 }
+// 그 시설의 방향으로 달리고 있나: 1 그쪽, -1 반대쪽, 0 모름. 같은 고속도로를 달리는 구간에서 시설 앞뒤 8 km 의 두 자리를 견준다
+function facWay(route, f, at) {
+  if (f.toward === '양방향') return 1;
+  const s = route.steps, r = glRoadAt(facStepAt(route, at), [f.lon, f.lat]), same = k => k >= 0 && k < s.length && facXway(s[k]) && glRoadAt(s[k], [f.lon, f.lat]) === r;
+  let i = s.indexOf(facStepAt(route, at)), j = i + 1;
+  while (same(i - 1)) i--;
+  while (same(j)) j++;
+  const p = d => pointAt(route.coords, route.cum, d).p;
+  return glHead(f.route, f.toward, p(Math.max(s[i].at, at - GL_BACK)), p(Math.min(j < s.length ? s[j].at : Infinity, at + GL_BACK)));
+}
 // 경로 위 휴게소·졸음쉼터·요금소(가까운 차례)
 function facsForRoute(route) {
   if (!route || !route.coords || !route.steps || route.mode === 'walk' || !facInit()) return [];
@@ -145,10 +159,14 @@ function facsForRoute(route) {
     groups.get(key).push(c);
   }
   const out = [];
-  for (const g of groups.values()) {
+  for (const all of groups.values()) {
+    for (const c of all) c.way = facWay(route, c.f, c.at);
+    const mine = all.filter(c => c.way > 0), g = mine.length ? mine : all.filter(c => c.way === 0);
+    if (!g.length) continue;                                          // 반대 방향 것뿐
     g.sort((x, y) => y.off - x.off);
-    const c = g[0], pair = g.length >= 2 && g[1].f.toward !== c.f.toward;
-    if (!(pair || c.f.toward === '양방향' || c.off >= 8)) continue;   // 한쪽에만 있는 시설은 경로 오른쪽에
+    // 방향이 분명하거나(쌍의 다른 하나가 반대쪽이어도), 모르면 예전처럼: 쌍이거나 경로 오른쪽
+    const c = g[0], sure = mine.length || all.some(x => x.way < 0), pair = g.length >= 2 && g[1].f.toward !== c.f.toward;
+    if (!(sure || pair || c.off >= 8)) continue;
     out.push({ ...c.f, at: c.at, off: Math.round(c.off) });
   }
   out.push(...tollsForRoute(route));
