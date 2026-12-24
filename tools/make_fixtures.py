@@ -36,7 +36,7 @@ def jpg(w, h):
 p = Presentation()
 s = p.slides.add_slide(p.slide_layouts[0])
 s.shapes.title.text = '길잡이 발표 자료'
-s.placeholders[1].text = '부제목: 2026년 11월 · 말산업연구소'
+s.placeholders[1].text = '부제목: 2026년 11월 · 길잡이연구소'
 s.notes_slide.notes_text_frame.text = '첫 장 메모: 인사와 소개'
 
 s = p.slides.add_slide(p.slide_layouts[1])
