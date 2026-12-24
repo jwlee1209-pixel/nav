@@ -97,8 +97,8 @@ function applyData(d) {
   if (d.roads && typeof d.roads === 'object') {
     for (const k in d.roads) { const v = d.roads[k]; if (v && isFinite(v.r) && isFinite(v.n) && k.length < 90) store.roads[k] = { r: +v.r, n: +v.n, t: +v.t || 0 }; }
   }
-  if (d.view && Array.isArray(d.view.c) && isFinite(d.view.z)) store.view = d.view;
-  if (Array.isArray(d.scache)) store.scache = d.scache.slice(-40);
+  store.view = d.view && Array.isArray(d.view.c) && isFinite(d.view.z) ? d.view : null;
+  store.scache = Array.isArray(d.scache) ? d.scache.slice(-40) : [];      // 초기화·백업 불러오기 뒤에 예전에 찾아본 말이 남지 않게(v7.0)
   store.meta = d.meta && typeof d.meta === 'object' ? { ...d.meta } : {};
   return true;
 }
@@ -107,14 +107,77 @@ function loadStore() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) applyData(JSON.parse(raw));
+    _seen = raw; _base = JSON.stringify(store);
   } catch (e) { /* 저장소를 쓸 수 없는 환경: 기본값으로 동작 */ }
 }
 
+// ───────── 두 창(v7.0) ─────────
+// 저장은 자료 전체를 한 번에 쓰므로, 앱을 두 창에 열어 두면 먼저 연 창이 제가 읽어 둔 옛 자료로 다른 창에서 넣은 즐겨찾기를 지웠다.
+// 쓰기 전에(그리고 다른 창이 저장했다는 알림을 받으면) 그쪽에서 바뀐 것을 먼저 합친다. 잣대는 이 창이 마지막으로 읽거나 쓴 자료(_base):
+// 한쪽만 바꾼 것은 바꾼 쪽, 둘 다 바꾼 것은 이 창 것, 목록은 양쪽에서 넣고 지운 것을 모두 살린다. 지도 위치·검색 캐시는 창마다 제 것
+let _seen = null, _base = '{}';
+const canonOf = v => (Array.isArray(v) ? v.map(canonOf) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { if (v[k] !== undefined) o[k] = canonOf(v[k]); return o; }, {}) : v);
+const sameData = (a, b) => a === b || JSON.stringify(canonOf(a == null ? null : a)) === JSON.stringify(canonOf(b == null ? null : b));
+function mergeList(mine, base, theirs, key, front) {
+  const mapOf = l => new Map(l.map(x => [key(x), x])), M = mapOf(mine), B = mapOf(base), T = mapOf(theirs);
+  // 이 창에서 바꾼 것이 없으면 그쪽 목록 그대로(차례도). 내용이 같은 것은 쓰던 것을 그대로 쓴다(열려 있는 화면이 붙들고 있을 수 있다)
+  if (sameData(mine, base)) return theirs.map(x => { const m = M.get(key(x)); return m && sameData(m, x) ? m : x; });
+  if (sameData(theirs, base)) return mine;
+  const out = [];
+  for (const x of mine) {
+    const k = key(x), t = T.get(k), b = B.get(k), mineSame = b && sameData(x, b);
+    if (mineSame && !t) continue;                          // 그쪽에서 지움
+    out.push(mineSame && t && !sameData(t, b) ? t : x);    // 그쪽에서 고침
+  }
+  const add = theirs.filter(x => !B.has(key(x)) && !M.has(key(x)));       // 그쪽에서 넣음(이 창에서 지운 것은 B 에 있어 되살아나지 않는다)
+  return front ? [...add, ...out] : [...out, ...add];
+}
+function mergeStore(b, t) {
+  const pick = (mine, base, theirs) => (sameData(mine, base) ? theirs : mine);
+  const bs = b.settings || {}, ts = t.settings || {}, arr = x => (Array.isArray(x) ? x : []);
+  for (const k in DEFAULT_SETTINGS) if (k in ts && typeof ts[k] === typeof DEFAULT_SETTINGS[k]) store.settings[k] = pick(store.settings[k], k in bs ? bs[k] : DEFAULT_SETTINGS[k], ts[k]);
+  for (const k of ['home', 'work']) if (!sameData(t[k], b[k])) store[k] = pick(store[k], b[k], cleanPlace(t[k]));
+  const list = (k, clean, key, front) => mergeList(store[k], arr(b[k]), arr(t[k]).map(clean).filter(Boolean), key, front);
+  store.favs = list('favs', cleanPlace, x => x.id, true).slice(0, 100);
+  store.recents = list('recents', cleanPlace, placeKey, true).slice(0, 30);
+  store.froutes = list('froutes', cleanRoute, x => x.id, true).slice(0, FROUTE_MAX);
+  store.trips = list('trips', x => (okTrip(x) ? x : null), x => x.id || x.ts, false).sort((x, y) => x.ts - y.ts).slice(-300);
+  for (const k of ['roads', 'meta']) {
+    const B = b[k] || {}, T = t[k] || {}, M = store[k];
+    for (const q of new Set([...Object.keys(B), ...Object.keys(T)])) if (sameData(M[q], B[q])) { if (q in T) M[q] = T[q]; else delete M[q]; }
+  }
+}
+// 다른 창이 저장한 것이 있으면 합친다. 합쳤으면 true
+function pullStore() {
+  let raw = null, t, b;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return false; }
+  if (!raw || raw === _seen) return false;
+  try { t = JSON.parse(raw); b = JSON.parse(_base); } catch (e) { return false; }
+  _seen = raw;
+  if (!t || typeof t !== 'object') return false;
+  mergeStore(b, t);
+  _base = raw;
+  archPull(b.trips || [], t.trips || []);
+  return true;
+}
+
 let _saveT = 0;
-function saveStore(now) {
+// over: 합치지 않고 이 창의 자료로 바꾼다(모두 초기화·백업 불러오기)
+function saveStore(now, over = false) {
   clearTimeout(_saveT);
-  const run = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 무시 */ } };
+  const run = () => {
+    try {
+      if (!over) pullStore();
+      const raw = JSON.stringify(store);
+      localStorage.setItem(STORE_KEY, raw);
+      _seen = _base = raw;
+    } catch (e) { /* 무시 */ }
+  };
   if (now) run(); else _saveT = setTimeout(run, 250);
+}
+// ‘모두 초기화’에서 함께 지우는 것: 이어서 안내·달리는 중인 주행, 대중교통에서 받아 둔 역·시간표(어디를 찾아봤는지 남는다)
+function wipeLocal() {
+  try { for (const k of Object.keys(localStorage)) if (/^gilnavi\./.test(k) && k !== STORE_KEY) localStorage.removeItem(k); } catch (e) { /* 무시 */ }
 }
 
 // 백업 파일: 기본 저장 자료 + 보관함의 주행 기록 모두(기록 trips·지나간 길 tracks {id: polyline}).
@@ -206,6 +269,21 @@ function archPersist() {
   if (ARCH.asked) return;
   ARCH.asked = true;
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* 없음 */ }
+}
+// 다른 창에서 끝나거나 지운 주행(v7.0)을 이 창의 목록에도. b·t: 앞서 알던 최근 기록과 그 창이 저장한 최근 기록
+// (최근 300건만 견주므로, 오래되어 밀려난 것 — 그쪽 목록의 가장 이른 것보다 앞선 것 — 은 지운 것으로 보지 않는다)
+function archPull(b, t) {
+  if (!ARCH.ready) return;
+  const T = new Set(t.map(x => x.id)), first = t.length ? t[0].ts : -Infinity;
+  for (const x of b) {
+    const r = x.id && !T.has(x.id) && x.ts > first ? ARCH.byId.get(x.id) : null;
+    if (r) { ARCH.byId.delete(x.id); ARCH.list.splice(ARCH.list.indexOf(r), 1); }
+  }
+  for (const x of store.trips) {
+    if (!x.id || ARCH.byId.has(x.id)) continue;
+    archMem({ ...x });
+    if (ARCH.ok) idbReq(ARCH.db.transaction('trips', 'readonly').objectStore('trips').get(x.id)).then(r => { if (r && okTrip(r) && ARCH.byId.has(r.id)) archMem(r); }).catch(() => {});
+  }
 }
 function archWrite(fn) { archLoad().then(() => { if (ARCH.ok) idbTx('readwrite', fn).catch(() => {}); }); }
 // 끝난 주행 한 건: 기본 저장 자료(최근 300) + 보관함(모두). coords 가 있으면 지나간 길도
@@ -406,7 +484,7 @@ function personalize(route, ts = Date.now()) {
   const scale = route.stepDur > 0 ? route.duration / route.stepDur : 1;
   let total = 0, learned = 0;
   const f = route.steps.map(s => {
-    const rf = store.settings.etaLearn ? roadFactor(s.name, band) : null;
+    const rf = store.settings.etaLearn ? roadFactor(alongName(s), band) ?? (s.old ? roadFactor(s.old, band) : null) : null;   // old: 번호로만 배운 기록(v6.9 까지)
     const k = rf != null ? rf : g;
     const d = (s.dur || 0) * scale;
     total += d * k;

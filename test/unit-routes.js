@@ -202,14 +202,78 @@ t('저장 꼴: 우선 경로 표시는 true 일 때만 남음', () => {
 console.log('길 이름');
 t('고속도로는 노선 번호보다 한글 이름(‘1’이 아니라 ‘경부고속도로’)', () => {
   assert.strictEqual(X.roadName(['1', '경부고속도로']), '경부고속도로');
-  assert.strictEqual(X.roadName(['40', 'AH1']), 'AH1');
-  assert.strictEqual(X.roadName(['40']), '40');
+  assert.strictEqual(X.roadName(['AH1']), 'AH1');
   assert.strictEqual(X.roadName(['세종대로']), '세종대로');
   assert.strictEqual(X.roadName([]), '');
   const trip = JSON.parse(JSON.stringify(T.hwy.trip));
   trip.legs[0].maneuvers[2].street_names = ['1', '도시고속화도로'];
   const r = X.normValhalla(trip, 0);
   assert(r.steps.some(s => s.name === '도시고속화도로') && !r.steps.some(s => s.name === '1'), r.steps.map(s => s.name).join());
+});
+// v7.0: 가는 동안 이름이 바뀌는 길은 서버가 번호만 준다 — v6.9 까지는 ‘57로 좌회전입니다’
+t('번호만 온 길은 ‘57번 도로’, 들어설 때 이름이 있으면 그 이름(따라갈 때는 번호)', () => {
+  assert.strictEqual(X.roadName(['57']), '57번 도로');
+  assert.strictEqual(X.roadName(['38', '424']), '38번 도로');
+  assert.strictEqual(X.roadName(['40', 'AH1']), '40번 도로', '아시안 하이웨이 번호보다 노선 번호');
+  assert.strictEqual(X.roadName(['30-1']), '30-1번 도로');
+  const { name, along, old, xno } = X.roadNames(['31'], ['31', '가온로']);
+  assert.deepStrictEqual([name, along, old, xno], ['가온로', '31번 도로', '31', undefined]);
+  assert.strictEqual(X.roadName(undefined, ['다온로']), '다온로', '이름이 처음에만 있을 때');
+  const trip = JSON.parse(JSON.stringify(T.hwy.trip)), m = trip.legs[0].maneuvers;
+  const k = m.findIndex(x => (x.street_names || [])[0] === '원남로');       // 우회전해 들어서는 길
+  m[k].street_names = ['57'];
+  let r = X.normValhalla(trip, 0);
+  assert.strictEqual(X.sayStep(r.steps[k], 300), '300미터 앞에서 57번 도로로 우회전입니다');
+  assert(r.roads.every(x => x !== '57') && X.alongName(r.steps[k]) === '57번 도로', r.roads.join());
+  m[k].begin_street_names = ['57', '다온로'];
+  r = X.normValhalla(trip, 0);
+  assert.strictEqual(X.sayStep(r.steps[k], 300), '300미터 앞에서 다온로로 우회전입니다');
+  assert.strictEqual(X.alongName(r.steps[k]), '57번 도로');
+});
+t('번호만 온 고속도로는 이름으로(한 번호에 이름이 둘이면 자리로)', () => {
+  const x = (no, loc) => X.roadNames([no], [], true, loc);
+  assert.deepStrictEqual({ ...x('35', [127.6, 35.7]) }, { name: '통영대전고속도로', xno: '35', old: '35' });
+  assert.strictEqual(x('35', [127.4, 36.9]).name, '중부고속도로');
+  assert.strictEqual(x('12', [126.5, 35.0]).name, '무안광주고속도로');
+  assert.strictEqual(x('12', [128.0, 35.6]).name, '광주대구고속도로');
+  assert.strictEqual(x('25', [127.0, 35.5]).name, '호남고속도로');
+  assert.strictEqual(x('25', [127.1, 36.5]).name, '논산천안고속도로');
+  assert.strictEqual(x('251', [127.2, 36.2]).name, '호남고속도로지선');
+  assert.strictEqual(x('17', [126.9, 37.3]).name, '17번 고속도로', '이름이 여럿이라 가리지 못하면 번호로');
+  assert.strictEqual(x('17', [126.9, 36.5]).name, '익산평택고속도로');
+  assert.strictEqual(x('176', [127.2, 37.5]).name, '176번 도로', '고속도로 번호가 아니면');
+  assert.strictEqual(X.roadName(['35'], [], false, [127.6, 35.7]), '35번 도로', '일반국도 35호선');
+  assert.strictEqual(X.roadName(['35'], ['35', '중부고속도로'], true, [127.4, 36.9]), '중부고속도로');
+});
+t('예비 경로 서버(OSRM)도 같은 규칙: 이름이 없으면 노선 번호로', () => {
+  const o = F.osrmResponse().routes[0], st = o.legs[0].steps;
+  st[1].name = ''; st[1].ref = '57;AH1';
+  st[2].name = ''; st[2].ref = '35'; st[2].intersections = [{ classes: ['motorway'] }];
+  const r = X.normOsrm(o, 0);
+  assert.strictEqual(r.steps[1].name, '57번 도로');
+  assert.strictEqual(r.steps[2].name, '중부고속도로');       // 시험 자리(서울)의 35번 고속도로
+  assert.strictEqual(r.steps[0].name, '세종대로');
+});
+t('이정표에 번호만 있으면 ‘21번 도로 방면’', () => {
+  const trip = JSON.parse(JSON.stringify(T.hwy.trip)), m = trip.legs[0].maneuvers;
+  const k = 3;
+  m[k].type = 20; m[k].sign = { exit_branch_elements: [{ text: '21' }] };
+  const s = X.normValhalla(trip, 0).steps[k];
+  assert.strictEqual(s.toward, '21번 도로');
+  assert.deepStrictEqual([...s.signs], ['21']);
+  assert.strictEqual(X.sayStep(s, 500), '500미터 앞에서 오른쪽 방향, 21번 도로 방면 출구입니다');
+});
+t('번호로만 배운 도로 속도(v6.9 까지)를 이어 쓴다', () => {
+  const day = Date.UTC(2026, 10, 25, 5), keep = X.store.roads;       // 수요일 낮 14시(한국)
+  X.store.roads = {};
+  X.learnRoad('57', 'day', 2, Date.now()); X.learnRoad('57', 'day', 2, Date.now());
+  const step = (name, more) => ({ name, dur: 100, ...more });
+  const p = X.personalize({ steps: [step('57번 도로', { old: '57' }), step('마루로')], stepDur: 200, duration: 200 }, day);
+  const near = (a, b, msg) => assert(Math.abs(a - b) < 1e-6, `${msg || ''} ${a} ≠ ${b}`);
+  near(p.factors[0], 2); assert(p.factors[1] !== 2);
+  X.learnRoad('57번 도로', 'day', 3, Date.now()); X.learnRoad('57번 도로', 'day', 3, Date.now());
+  near(X.personalize({ steps: [step('다온로', { along: '57번 도로', old: '57' })], stepDur: 100, duration: 100 }, day).factors[0], 3, '새로 배운 것이 먼저');
+  X.store.roads = keep;
 });
 
 console.log('원래 경로로 되돌아갈지');

@@ -80,13 +80,13 @@ function tollsForRoute(route) {
       let j = i + 1;
       while (j < steps.length && GL_KINDS.has(steps[j].kind) && steps[j].at - s.at < 3000) j++;
       if (steps[j] && facXway(steps[j])) continue;
-      io = 'out'; r = glRoad(prev.name); from = s.at; to = s.at + 3000;
+      io = 'out'; r = glRoadAt(prev, s.loc); from = s.at; to = s.at + 3000;
     } else if (!facXway(prev) && facXway(s)) {
       // 들어가기: 일반 도로에서 고속도로로(다른 고속도로에서 분기점 진출로를 거쳐 온 것은 아님)
       let k = i - 1;
       while (k > 0 && (GL_KINDS.has(steps[k].kind) || !steps[k].name)) k--;
       if (facXway(steps[k])) continue;
-      io = 'in'; r = glRoad(s.name); from = s.at - 3000; to = s.at;
+      io = 'in'; r = glRoadAt(s, s.loc); from = s.at - 3000; to = s.at;
     } else continue;
     const ic = facNearestIc(r, s.loc, 'I', 3000);
     if (!ic) continue;
@@ -138,7 +138,7 @@ function facsForRoute(route) {
   // 같은 노선만(경로 바로 곁 120 m 안은 노선 이름이 달라도 — 자료와 지도의 노선 이름이 다를 수 있다), 같은 이름끼리 묶어 방향 가리기
   const groups = new Map();
   for (const c of best.values()) {
-    const r = glRoad(facStepAt(route, c.at).name);
+    const r = glRoadAt(facStepAt(route, c.at), [c.f.lon, c.f.lat]);
     if (r !== c.f.route && c.d > 120) continue;
     const key = c.f.k + '|' + c.f.name + '|' + c.f.route;
     if (!groups.has(key)) groups.set(key, []);

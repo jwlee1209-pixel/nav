@@ -18,8 +18,12 @@ const GL_GROUP = 1500;     // 첫 갈래에서 이만큼 안의 갈래까지 한
 function glRoad(name) {
   let s = String(name || '').replace(/\(.*?\)/g, '').replace(/\s/g, '').replace(/고속도로|고속국도/g, '');
   if (!/지선$/.test(s)) s = s.replace(/선$/, '');
-  return (GL_DATA.alias && GL_DATA.alias[s]) || s;
+  return (GL_DATA.alias && GL_DATA.alias[s]) || GL_ALIAS[s] || s;
 }
+// 지도(OSM)의 이름 → 자료의 노선 이름(v7.0): 바뀌었거나 구간마다 따로 부르는 이름
+const GL_ALIAS = { 서산영덕: '당진영덕', 논산천안: '호남', 천안논산: '호남', 대구부산: '중앙', 서울춘천: '서울양양', 평택영월: '평택제천', 새만금포항지선: '새만금포항' };
+// 그 자리에서의 노선. 이름이 없어 번호로 찾은 고속도로(xno)는 한 단계 안에서도 노선이 바뀔 수 있다(35번: 중부 → 통영대전)
+const glRoadAt = (s, loc) => glRoad((s.xno && xwayName(s.xno, loc || s.loc)) || s.name);
 // 갈림길 이름 줄이기(fac 와 같게): ‘신갈JC’·‘신갈분기점’ → ‘신갈’, ‘남세종하이패스IC’ → ‘남세종’
 const GL_SUFFIX = /(분기점|나들목|영업소|톨게이트|요금소|휴게소|졸음쉼터|쉼터|하이패스|스마트|IC|JCT|JC|TG)$/i;
 function glFac(name) {
@@ -41,9 +45,9 @@ const glSigns = s => (s.signs && s.signs.length ? s.signs : (s.toward ? [s.towar
 // 방면(한글 지명)이 적힌 이정표인가 — 노선 번호(‘50’)만 있는 것은 길바닥 글자와 견줄 수 없어 없는 것으로 본다
 const glSigned = s => glSigns(s).some(t => /[가-힣]/.test(t));
 // 고속도로 단계의 노선(자료 이름) — 이름에 ‘고속도로’가 있거나 고속도로 단계이고 자료에 있는 노선
-function glRoadOf(s, idx) {
+function glRoadOf(s, idx, loc) {
   if (!s || !s.name) return '';
-  const r = glRoad(s.name);
+  const r = glRoadAt(s, loc);
   return r && (/고속도로|고속국도/.test(s.name) || (s.hw && idx.has(r))) ? r : '';
 }
 
@@ -123,13 +127,13 @@ function attachGuideLines(steps) {
   for (let i = 1; i < steps.length; i++) {
     const s = steps[i];
     if (!GL_KINDS.has(s.kind)) continue;
-    const rA = glRoadOf(steps[i - 1], idx);
+    const rA = glRoadOf(steps[i - 1], idx, s.loc);
     const facs = rA && idx.get(rA);
     if (!facs) continue;
     // 한 갈림길: 첫 갈래와 그 뒤 GL_GROUP 안의 갈래들(다른 고속도로에 올라서면 끝)
     let j = i + 1;
     while (j < steps.length && GL_KINDS.has(steps[j].kind) && steps[j].at - s.at <= GL_GROUP) {
-      const r = glRoadOf(steps[j - 1], idx);
+      const r = glRoadOf(steps[j - 1], idx, steps[j].loc);
       if (r && r !== rA) break;
       j++;
     }
@@ -147,7 +151,7 @@ function attachGuideLines(steps) {
     // 들어올 때의 이정표(방향): rA 에 올라선 단계와 그 앞 진입로
     const entry = new Set();
     for (let k = i - 1; k >= 1; k--) {
-      if (glRoadOf(steps[k - 1], idx) !== rA) { for (let q = k; q >= Math.max(0, k - 2) && steps[k].at - steps[q].at < 3000; q--) for (const w of glWordsOf(glSigns(steps[q]))) entry.add(w); break; }
+      if (glRoadOf(steps[k - 1], idx, steps[k].loc) !== rA) { for (let q = k; q >= Math.max(0, k - 2) && steps[k].at - steps[q].at < 3000; q--) for (const w of glWordsOf(glSigns(steps[q]))) entry.add(w); break; }
     }
     // 갈림길 찾기
     const rowsOf = (f, c) => { const e = facs.get(f); return e ? (e[c].length ? e[c] : e[c === 'J' ? 'I' : 'J']) : []; };

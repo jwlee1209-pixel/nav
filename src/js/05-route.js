@@ -136,10 +136,36 @@ const VAL_TYPE = {
 const signText = arr => (arr || []).map(x => x && x.text).filter(Boolean);
 
 // 길 이름: Valhalla 는 고속도로·자동차전용도로에서 노선 번호(‘1’)를 이름(‘경부고속도로’)보다 앞에 준다 —
-// 한글 이름이 있으면 그것, 없으면 숫자만이 아닌 이름, 그것도 없으면 첫 이름
-function roadName(names) {
-  return names.find(n => /[가-힣]/.test(n)) || names.find(n => !/^[\d\s-]+$/.test(n)) || names[0] || '';
+// 한글 이름이 있으면 그것. 가는 동안 이름이 바뀌는 길은 번호만 오므로 ‘57번 도로’, 고속도로는 번호로 이름을 찾는다(v7.0 —
+// 그전에는 ‘57로 좌회전입니다’라고 말했고, 이름 없는 고속도로에서는 휴게소·요금소·유도선도 안내하지 못했다).
+// 한 번호에 이름이 둘이면 자리([경도, 위도])로 가리고, 가리지 못하면 ‘17번 고속도로’
+const XW_NAME = {
+  1: '경부', 10: '남해', 12: p => (p[0] < 126.87 ? '무안광주' : '광주대구'), 14: '함양울산', 15: '서해안', 16: '울산', 17: p => (p[1] < 37 ? '익산평택' : ''),
+  20: p => (p[0] < 127.1 ? '새만금전주' : '새만금포항'), 25: p => (p[1] < 36.085 ? '호남' : '논산천안'), 27: '순천완주', 29: '세종포천', 30: '서산영덕', 32: '당진청주',
+  35: p => (p[1] < 36.45 ? '통영대전' : '중부'), 37: '제2중부', 40: '평택제천', 45: '중부내륙', 50: '영동', 52: '광주원주', 55: '중앙', 60: '서울양양', 65: '동해',
+  100: '수도권제1순환', 102: '남해고속도로제1지선', 104: '남해고속도로제2지선', 105: '남해고속도로제3지선', 110: '제2경인', 120: '경인', 130: '인천국제공항',
+  151: '서천공주', 153: '평택시흥', 171: '', 173: '익산평택고속도로지선', 202: '', 204: '새만금포항고속도로지선', 251: '호남고속도로지선', 253: '고창담양', 300: '대전남부순환', 301: '상주영천',
+  400: '수도권제2순환', 451: '중부내륙고속도로지선', 500: '광주외곽순환', 551: '중앙고속도로지선', 600: '부산외곽순환', 700: '대구외곽순환',
+};
+function xwayName(no, loc) {
+  if (!(no in XW_NAME)) return '';
+  const v = XW_NAME[no], n = typeof v === 'function' ? (loc ? v(loc) : '') : v;
+  return !n ? no + '번 고속도로' : n.includes('고속도로') ? n : n + '고속도로';
 }
+const RN_KO = /[가-힣]/, RN_NO = /^\d+(-\d+)?$/;
+// { name 들어설 때 부르는 이름, along 따라갈 때의 이름(다르면), xno 이름이 없던 고속도로의 번호, old v6.9 까지 쓰던 이름(배운 기록을 이어 쓰려고) }
+function roadNames(names, begin = [], hw = false, loc = null) {
+  const list = names && names.length ? names : begin || [];
+  const old = list.find(n => RN_KO.test(n)) || list.find(n => !/^[\d\s-]+$/.test(n)) || list[0] || '';
+  const no = RN_KO.test(old) ? '' : list.map(n => String(n).trim()).find(n => RN_NO.test(n)) || '';
+  if (!no) return { name: old };
+  const b = (begin || []).filter(n => RN_KO.test(n));
+  if (hw && no in XW_NAME) return { name: b.find(n => /고속도로|고속국도/.test(n)) || xwayName(no, loc), xno: no, old };
+  const num = no + '번 도로';
+  return b.length ? { name: b[0], along: num, old } : { name: num, old };
+}
+const roadName = (names, begin, hw, loc) => roadNames(names, begin, hw, loc).name;
+const alongName = s => (s && (s.along || s.name)) || '';      // 그 길을 따라가는 동안의 이름
 function normValhalla(trip, k) {
   const legs = trip.legs || [];
   if (!legs.length) return null;
@@ -158,12 +184,13 @@ function normValhalla(trip, k) {
       const sign = m.sign || {};
       const toward = signText(sign.exit_toward_elements);
       const branch = signText(sign.exit_branch_elements);
+      const bi = m.begin_shape_index || 0;
       steps.push({
-        idx: base + (m.begin_shape_index || 0), leg: li, kind, mod: mod || null,
+        idx: base + bi, leg: li, kind, mod: mod || null,
         side: (kind === 'arrive' || kind === 'waypoint') ? (mod || null) : null,
         exit: m.roundabout_exit_count || null,
-        name: roadName(m.street_names || m.begin_street_names || []),
-        toward: toward.length ? toward.slice(0, 2).join('·') : (branch.length ? branch.slice(0, 2).join('·') : ''),
+        ...roadNames(m.street_names, m.begin_street_names, !!m.highway, shape[bi] || null),
+        toward: (toward.length ? toward : branch).slice(0, 2).map(w => (RN_NO.test(w) ? w + '번 도로' : w)).join('·'),
         signs: [...toward, ...branch],                 // 이정표 글자 전부(노면 색깔 유도선 글자와 견준다)
         exitRef: signText(sign.exit_number_elements)[0] || '',
         exitName: signText(sign.exit_name_elements)[0] || '',
@@ -706,7 +733,7 @@ function joiner() {
   const server = (r, x0, x1, { after = false, head = false, end = false } = {}) => {
     const { stepAt, T } = clockOn(r), pc = linePiece(r.coords, r.cum, x0, x1), base = put(pc.pts);
     for (const [a, b] of r.srv || [[0, r.cum[r.cum.length - 1]]]) if (Math.min(b, x1) > Math.max(a, x0)) marks.push({ srv: true, i: base, a: Math.max(a, x0) - x0, b: Math.min(b, x1) - x0 });
-    const list = after && head ? [{ kind: 'continue', mod: null, name: (stepAt(x0) || {}).name || '', leg: 0, x: x0 }] : [];
+    const list = after && head ? [{ kind: 'continue', mod: null, name: alongName(stepAt(x0)), leg: 0, x: x0 }] : [];
     for (const s of r.steps) {
       if (!(after ? s.at > x0 + 0.5 : s.at >= x0)) continue;
       if (!(s.at < x1 - 0.5 || (end && s.kind === 'arrive'))) continue;
@@ -808,7 +835,7 @@ function buildSpliced(r, tr, tc, cuts, mode, s0 = null) {
   for (const c of cuts) {
     const first = !!c.lead || (x === 0 && c.P.rd < 0.5);        // 경로 처음부터 기록한 길
     if (!first && c.P.rd > x + 0.5) J.server(r, x, c.P.rd, { after: x > 0, head: !endTurn });
-    endTurn = trackPart(c, first, c.trail ? '' : ((stepAt(c.N.rd) || {}).name || ''));
+    endTurn = trackPart(c, first, c.trail ? '' : alongName(stepAt(c.N.rd)));
     x = c.N.rd;
   }
   const lastCut = cuts[cuts.length - 1];
@@ -882,7 +909,7 @@ function normOsrm(r, k) {
       steps.push({
         idx, leg: li, kind, mod, side, eor, exit,
         angle: (m.type === 'depart' || m.type === 'arrive') ? null : angDiff(m.bearing_before || 0, m.bearing_after || 0),
-        name: s.name || (s.ref ? s.ref + '번 도로' : ''), ref: s.ref || '',
+        ...roadNames(s.name ? [s.name] : String(s.ref || '').split(/[;,]/).map(x => x.trim()).filter(Boolean), [], cls.includes('motorway'), sc[0]), ref: s.ref || '',
         toward, signs, exitRef: s.exits || '', exitName: '',
         hw: cls.includes('motorway'), toll: cls.includes('toll'),
         len: s.distance || 0, dur: s.duration || 0,
@@ -1072,7 +1099,7 @@ function finalizeRoute(coords, steps, meta) {
   }
   // 주요 경유 도로(길이 기준 상위 2개)
   const byName = new Map();
-  for (const s of steps) if (s.name && s.span > 0 && s.name !== SPLICE.name) byName.set(s.name, (byName.get(s.name) || 0) + s.span);
+  for (const s of steps) { const nm = alongName(s); if (nm && s.span > 0 && nm !== SPLICE.name) byName.set(nm, (byName.get(nm) || 0) + s.span); }
   const roads = [...byName.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
   return {
     id: meta.engine + '-' + meta.k + '-' + Date.now().toString(36) + '-' + (++_routeSeq),

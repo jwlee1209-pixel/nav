@@ -382,7 +382,7 @@ class Guide {
       if (this.segIdx != null && ci === this.segIdx + 1) {
         const s = steps[this.segIdx];
         const act = (now - this.segT0) / 1000, pred = (s.dur || 0) * durScale;
-        if (s.name && (s.span || 0) >= 300 && pred >= 20) this.ev('segment', { name: s.name, act, pred, t: this.segT0, learn: this.segOk && on && !back && act > 0 });
+        if (s.name && (s.span || 0) >= 300 && pred >= 20) this.ev('segment', { name: alongName(s), act, pred, t: this.segT0, learn: this.segOk && on && !back && act > 0 });
       }
       const backward = this.segIdx != null && ci < this.segIdx;   // GPS 가 돌아와 뒤로 바로잡음
       this.segOk = on && !back && !backward && (this.segIdx != null || this.d - (cur ? cur.at : 0) < 40);
@@ -513,7 +513,7 @@ class Guide {
       const far = B ? 1000 : W ? 400 : hw ? 5000 : 2500;
       if (dist > far) {
         set.add('straight');
-        const road = cur.name || '';
+        const road = alongName(cur);
         this.say(`${road ? josa(road, '을/를') + ' 따라 ' : ''}${distWords(dist)} 직진입니다`);
       }
     }

@@ -68,6 +68,21 @@ t('노선 이름이 다르면 120 m 넘게 떨어진 것은 빼고, 일반 도�
   const near = route([xw('가상고속도로', 6000, 270, 1)], X.offsetPt(X.offsetPt(JIRI_N, 180, 60), 90, 3000));   // 북쪽 휴게소 60 m 곁
   assert.strictEqual(brief(facs(near)), 'rest:지리산(광주)');
 });
+// v7.0: 이름이 없던(번호만 온) 고속도로에서도 — v6.9 까지는 ‘12’라는 길로 보아 휴게소·요금소·유도선을 안내하지 못했다
+t('번호만 온 고속도로(12)는 이름을 찾아 휴게소를 안내하고, 같은 번호의 일반도로에서는 안내하지 않음', () => {
+  const no = (hw, at = JIRI) => route([{ m: 6000, type: 1, names: ['12'], hw, brg: 270 }], X.offsetPt(at, 90, 3000));
+  const r = no(true);
+  assert.strictEqual(r.steps[0].name, '광주대구고속도로');
+  assert.strictEqual(brief(facs(r)), 'rest:지리산(광주)');
+  assert.strictEqual(brief(facs(no(false))), '');
+});
+t('한 단계 안에서 이름이 바뀌는 고속도로(35: 중부 → 통영대전)는 그 자리의 노선으로 견준다', () => {
+  const step = X.normValhalla(F.xtrip([{ m: 6000, type: 1, names: ['35'], hw: true, brg: 180 }], [127.45, 36.9]), 0).steps[0];
+  assert.strictEqual(step.name, '중부고속도로');
+  assert.strictEqual(X.glRoadAt(step, [127.45, 36.9]), '중부');
+  assert.strictEqual(X.glRoadAt(step, [127.6, 35.7]), '통영대전');
+  assert.strictEqual(X.glRoadAt({ name: '중부고속도로' }, [127.6, 35.7]), '중부', '이름이 온 길은 그 이름대로');
+});
 t('도보 경로는 없음', () => {
   const r = west(); r.mode = 'walk';
   assert.strictEqual(facs(r).length, 0);
@@ -88,6 +103,10 @@ t('나들목으로 들어갈 때(일반 도로 → 고속도로): 하이패스 �
   const f = facs(inNamwon()).filter(x => x.k === 'toll');
   assert.strictEqual(brief(f), 'toll:남원/in');
   assert(f[0].blue && f[0].orange && Math.abs(f[0].at - 1200) < 30, JSON.stringify(f[0]));
+});
+t('번호만 온 고속도로에서 나갈 때도 요금소', () => {
+  const r = route([{ m: 6000, type: 1, names: ['12'], hw: true, brg: 250 }, { m: 600, type: 20, names: [], hw: true, brg: 250, toward: ['남원'] }, { m: 1200, type: 10, names: ['춘향로'], hw: false, brg: 250, kmh: 50 }], X.offsetPt(NAMWON, 70, 6600));
+  assert.strictEqual(brief(facs(r).filter(x => x.k === 'toll')), 'toll:남원/out');
 });
 t('경로가 나들목 자리를 지나지 않으면(150 m 넘게) 요금소 자리를 모르므로 없음', () => {
   const r = route([xw('광주대구고속도로', 6000, 250, 1), { m: 600, type: 20, names: [], hw: true, brg: 340 }, { m: 1200, type: 10, names: ['춘향로'], hw: false, brg: 340 }], X.offsetPt(NAMWON, 70, 6600));

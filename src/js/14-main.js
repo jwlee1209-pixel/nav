@@ -20,11 +20,14 @@ function bindUI() {
   q.addEventListener('input', () => { if (S.screen !== 'search') go('search'); else if (!S.searching) { if (S.results && q.value.trim() !== S.lastQuery) S.results = null; renderSheet(); } });
   q.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
   $('#searchForm').addEventListener('submit', e => { e.preventDefault(); setTimeout(doSearch, 0); });
-  $('#qClear').onclick = () => { S.results = null; back(); };
+  $('#qClear').onclick = () => { dropSearch(); back(); };
   $('#btnSettings').onclick = openSettings;
 
   $('#btnLocate').onclick = () => {
-    if (!S.me) { toast(gpsMsg('long') || '현재 위치를 찾는 중입니다…', 4500); if (S.gps === 'idle') GPS.start(); return; }
+    // 한 번 거절했거나 위치가 꺼져 있었어도 누르면 다시 청한다(v7.0) — 그사이 허용했거나 켰을 수 있다
+    if (!S.me && ['idle', 'denied', 'unavail'].includes(S.gps)) { GPS.tell = true; GPS.start(); }
+    if (!S.me) { toast(gpsMsg('long') || '현재 위치를 찾는 중입니다…', 4500); return; }
+    if (meOld()) GPS.ask();
     if (S.subway && SUBV.pin) subToMe(false);      // 지하철 노선도: 핀을 빼고 내 위치 기준으로
     S.followHome = true; MV.follow = true;
     MV.map.easeTo({ center: [S.me.lon, S.me.lat], zoom: Math.max(MV.map.getZoom(), 16), bearing: 0, pitch: 0, duration: 600 });
@@ -113,6 +116,10 @@ function bindUI() {
 
 function boot() {
   loadStore();
+  // 다른 창에서 저장한 즐겨찾기·설정을 이 창에도(v7.0). 잠들어 있던 창은 알림을 못 받을 수 있어 다시 보일 때도 본다
+  const pulled = () => { if (!pullStore()) return; refreshPts(); applyTheme(); if (S.screen === 'home') renderSheet(true); };
+  addEventListener('storage', e => { if (e.key === STORE_KEY) pulled(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pulled(); });
   Voice.init();
   applyWin();   // 작은 창(팝업 화면·화면 분할)이면 처음부터 줄인 화면으로
   const mode = applyTheme();

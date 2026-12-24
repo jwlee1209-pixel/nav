@@ -20,23 +20,24 @@ const J = x => JSON.parse(JSON.stringify(x));
 
 (async () => {
   console.log('공식 예매 단추');
-  t('안드로이드: 코레일톡·SRT·티머니GO 앱 실행(intent — 없으면 플레이 스토어)', () => {
+  // v7.0: 2026-09-01 열차부터 SRT 노선도 코레일+(옛 코레일톡)에서 예매한다 → SRT 단추를 뺐다
+  t('안드로이드: 코레일+·티머니GO 앱 실행(intent — 없으면 플레이 스토어), SRT 단추 없음', () => {
     const b = J(X.bookingTargets(['rail', 'bus'], { android: true, mobile: true }));
-    assert.deepStrictEqual(b.map(x => [x.name, x.sub]), [['코레일톡', 'KTX·ITX·무궁화'], ['SRT', '수서·동탄·평택지제'], ['티머니GO', '고속·시외버스']]);
-    assert.deepStrictEqual(b.map(x => x.href), ['com.korail.talk', 'kr.co.srail.newapp', 'kr.co.tmoney.tia'].map(p => `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${p};end`));
+    assert.deepStrictEqual(b.map(x => [x.name, x.sub]), [['코레일+', 'KTX(수서 포함)·ITX·무궁화'], ['티머니GO', '고속·시외버스']]);
+    assert.deepStrictEqual(b.map(x => x.href), ['com.korail.talk', 'kr.co.tmoney.tia'].map(p => `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${p};end`));
     assert(b.every(x => !x.blank));
   });
   t('아이폰: 앱 스토어(새 창)', () => {
     const b = J(X.bookingTargets(['rail', 'bus'], { android: false, mobile: true }));
-    assert.deepStrictEqual(b.map(x => x.href), ['https://apps.apple.com/kr/app/id1000558562', 'https://apps.apple.com/kr/app/id1350286957', 'https://apps.apple.com/kr/app/id1483433931']);
+    assert.deepStrictEqual(b.map(x => x.href), ['https://apps.apple.com/kr/app/id1000558562', 'https://apps.apple.com/kr/app/id1483433931']);
     assert(b.every(x => x.blank));
   });
-  t('컴퓨터: 누리집 — 코레일·SRT·고속버스·시외버스', () => {
+  t('컴퓨터: 누리집 — 코레일·고속버스·시외버스', () => {
     const b = J(X.bookingTargets(['rail', 'bus'], { android: false, mobile: false }));
-    assert.deepStrictEqual(b.map(x => [x.name, x.href]), [['코레일', 'https://www.letskorail.com/'], ['SRT', 'https://etk.srail.kr/'], ['고속버스', 'https://www.kobus.co.kr/'], ['시외버스', 'https://txbus.t-money.co.kr/']]);
+    assert.deepStrictEqual(b.map(x => [x.name, x.href]), [['코레일', 'https://www.korail.com/'], ['고속버스', 'https://www.kobus.co.kr/'], ['시외버스', 'https://txbus.t-money.co.kr/']]);
   });
   t('기차만·버스만', () => {
-    assert.deepStrictEqual(J(X.bookingTargets(['rail'], { mobile: false })).map(x => x.key), ['korail', 'srt']);
+    assert.deepStrictEqual(J(X.bookingTargets(['rail'], { mobile: false })).map(x => x.key), ['korail']);
     assert.deepStrictEqual(J(X.bookingTargets(['bus'], { mobile: true, android: true })).map(x => x.key), ['bus']);
   });
 
@@ -47,6 +48,11 @@ const J = x => JSON.parse(JSON.stringify(x));
     assert(X.isRailStation({ name: '서울역', cat: '지하철역', sub: 36 }));
     assert(X.isRailStation({ name: '가온역', cat: '기차역' }));
     assert(X.isRailStation({ name: '동대구역', cat: '' }));
+  });
+  t('새로 생긴 노선의 역(v7.0): 중부내륙선·동해선·서해선·목포보성선', () => {
+    for (const n of ['문경역', '수안보온천역', '울진역', '후포역', '합덕역', '신보성역', '해남역']) assert(X.isRailStation({ name: n, cat: '역' }), n);
+    assert(X.isRailStation({ name: '판교역', cat: '지하철역', sub: 10 }));
+    assert(!X.isRailStation({ name: '화성시청', cat: '관공서' }));
   });
   t('기차역이 아님: 지하철만 서는 역(강남역·시청역), 역이 아닌 곳', () => {
     assert(!X.isRailStation({ name: '강남역', cat: '역' }));
@@ -130,14 +136,14 @@ const J = x => JSON.parse(JSON.stringify(x));
   t('열차 시간표: 출발 차례, 열차 이름·번호, 도착(자정 넘어가면 24시대), 걸리는 시간, 일반실 요금, SRT', () => {
     const v = J(X.parseTrainTimes(TR, at('2026-12-02T14:20')));
     assert.strictEqual(v.length, 37);
-    assert.deepStrictEqual(v.slice(0, 2).map(x => [x.dep, x.arr, x.waste, x.what, x.fare, x.srt]), [[330, 480, 150, 'KTX 100', 59800, false], [360, 510, 150, '무궁화 101', 28600, false]]);
-    const late = v[v.length - 1], srt = v.find(x => x.srt);
+    assert.deepStrictEqual(v.slice(0, 2).map(x => [x.dep, x.arr, x.waste, x.what, x.fare]), [[330, 480, 150, 'KTX 100', 59800], [360, 510, 150, '무궁화 101', 28600]]);
+    const late = v[v.length - 1], srt = v.find(x => x.cls === 'SRT');
     assert.deepStrictEqual([late.what, late.dep, late.arr], ['무궁화 134', 1350, 1500]);
     assert.deepStrictEqual([srt.what, srt.dep, srt.arr, srt.waste, srt.fare, srt.cls], ['SRT 301', 910, 1055, 145, 52600, 'SRT']);
     assert.strictEqual(v.find(x => x.what === 'KTX 999').runDay, '토일');
   });
   t('열차 요금: 그날이 평일·토요일·일요일(공휴일)이면 generalFare 의 평일·주말·공휴일', () => {
-    const fare = d => J(X.parseTrainTimes(TR, at(d))).find(x => x.srt).fare;
+    const fare = d => J(X.parseTrainTimes(TR, at(d))).find(x => x.cls === 'SRT').fare;
     assert.deepStrictEqual(['2026-12-02T14:20', '2026-12-05T14:20', '2026-12-06T14:20', '2026-12-25T14:20', '2026-12-03T01:30'].map(fare), [52600, 54600, 55600, 55600, 52600]);
   });
   t('열차: 시각을 못 읽는 편은 뺌, 걸리는 시간이 없으면 출발·도착으로', () => {

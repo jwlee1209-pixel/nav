@@ -56,7 +56,7 @@ function exitTarget(s) {
   return [s.exitName, s.toward ? s.toward + ' 방면' : ''].filter(Boolean).join(' ');
 }
 function rampTarget(s) {
-  return [s.name, s.toward ? s.toward + ' 방면' : ''].filter(Boolean).join(' ');
+  return [s.name, s.toward && s.toward !== s.name ? s.toward + ' 방면' : ''].filter(Boolean).join(' ');   // 이정표가 그 길 이름뿐이면 한 번만
 }
 
 const GL_SAY_AT = 1500;    // 노면 색깔 유도선: 이 거리 안의 안내부터 색을 말하고 보인다

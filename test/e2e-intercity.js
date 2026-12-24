@@ -1,13 +1,13 @@
 // 기차·고속버스·시외버스(v4.5·v4.6) 시험(가짜 네트워크): node test/e2e-intercity.js
 //  · 대중교통 경로 화면에서 먼 길(곧은 거리 40km 이상)이면 ‘기차·고속버스·시외버스’ 칸, 가까운 길은 없음
-//  · 키 없음: ‘ODsay 키 넣기’와 예매 단추(컴퓨터는 누리집 — 코레일·SRT·고속버스·시외버스)
+//  · 키 없음: ‘ODsay 키 넣기’와 예매 단추(컴퓨터는 누리집 — 코레일·고속버스·시외버스. SRT 노선도 코레일에서 — v7.0)
 //  · 키 있음: 출발 쪽·도착 쪽 곁의 기차역·고속·시외버스터미널(가까운 차례), 누르면 장소 카드(기차 예매 줄), 뒤로 → 경로 화면
 //  · 시간표·요금(v4.6, 시계 고정): 기차(편 없는 짝은 넘겨 가온역 → 나래남역)·고속·시외버스의 남은 편 넷(출발·열차·등급·도착·
-//    걸리는 시간·요금), 오늘 남은 편 수, 줄을 누르면 그 예매(SRT 열차는 SRT), 막차 뒤엔 다음 날 첫 편, 토요일만 다니는 열차
+//    걸리는 시간·요금), 오늘 남은 편 수, 줄을 누르면 그 예매, 막차 뒤엔 다음 날 첫 편, 토요일만 다니는 열차
 //  · 먼 길 대중교통 길(v4.7): ODsay 도시간 길에 역·터미널까지 도시내 길을 이어 붙임(1호선 → KTX → 300번 버스), 못 찾은 곳은 ‘이동’,
 //    지도(끊은 선), 안내 화면(걷기 → 1호선 → 걷기 → KTX 타기·내릴 역까지 km → 걷기 → 버스 …, ‘이동’ 구간 말)
 //  · 장소 카드의 예매 줄: 기차역(천안아산역)·버스터미널(동서울터미널), 아닌 곳은 없음
-//  · 안드로이드는 앱 실행 intent(코레일톡·SRT·티머니GO), 아이폰은 앱 스토어, 320px 에서 넘치지 않음
+//  · 안드로이드는 앱 실행 intent(코레일+·티머니GO), 아이폰은 앱 스토어, 320px 에서 넘치지 않음
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const assert = require('assert');
@@ -87,8 +87,8 @@ const INTENT = pkg => `intent://#Intent;action=android.intent.action.MAIN;catego
     assert(/^곧은 거리 1[34]\dkm$/.test(A1.dist), A1.dist);
   });
   const B1 = await books(a.page, '#icCard');
-  t('컴퓨터: 누리집 단추 — 코레일·SRT·고속버스·시외버스(새 창)', () => assert.deepStrictEqual(B1, [
-    ['코레일', '누리집', 'https://www.letskorail.com/', '_blank'], ['SRT', '누리집', 'https://etk.srail.kr/', '_blank'],
+  t('컴퓨터: 누리집 단추 — 코레일·고속버스·시외버스(새 창)', () => assert.deepStrictEqual(B1, [
+    ['코레일', '누리집', 'https://www.korail.com/', '_blank'],
     ['고속버스', '누리집', 'https://www.kobus.co.kr/', '_blank'], ['시외버스', '누리집', 'https://txbus.t-money.co.kr/', '_blank']]));
   t('키가 없으면 ODsay 에 묻지 않음', () => assert.strictEqual(a.log.filter(x => x.startsWith('odsay-pointSearch')).length, 0));
   // 가까운 길은 칸 없음
@@ -101,7 +101,7 @@ const INTENT = pkg => `intent://#Intent;action=android.intent.action.MAIN;catego
   const R1 = await card({ name: '천안아산역', cat: '역', addr: '', lat: 36.7945, lon: 127.1046 });
   const R2 = await card({ name: '동서울터미널', cat: '버스터미널', addr: '', lat: 37.5345, lon: 127.0946 });
   const R3 = await card({ name: '가온카페', cat: '카페', addr: '', lat: 37.57, lon: 126.98 });
-  t('장소 카드: 기차역은 ‘기차 예매’(코레일·SRT), 버스터미널은 ‘고속·시외버스 예매’, 다른 곳은 없음', () => assert.deepStrictEqual([R1, R2, R3], [['기차 예매', ['코레일', 'SRT']], ['고속·시외버스 예매', ['고속버스', '시외버스']], null]));
+  t('장소 카드: 기차역은 ‘기차 예매’(코레일), 버스터미널은 ‘고속·시외버스 예매’, 다른 곳은 없음', () => assert.deepStrictEqual([R1, R2, R3], [['기차 예매', ['코레일']], ['고속·시외버스 예매', ['고속버스', '시외버스']], null]));
   t('키 없음 오류 없음', () => assert.deepStrictEqual(a.errors, []));
   await a.context.close();
 
@@ -129,9 +129,8 @@ const INTENT = pkg => `intent://#Intent;action=android.intent.action.MAIN;catego
   t('고속버스: 우등·프리미엄·일반 번갈아, 등급별 요금', () => assert.deepStrictEqual(S1[1].rows, ROWS_WED.exp));
   t('시외버스: 1시간마다', () => assert.deepStrictEqual(S1[2].rows, ROWS_WED.city));
   t('오늘 남은 편 수(기차 18·고속 13·시외 7)', () => assert.deepStrictEqual(S1.map(x => x.left), ['오늘 남은 18편 — 나머지는 예매 앱에서', '오늘 남은 13편 — 나머지는 예매 앱에서', '오늘 남은 7편 — 나머지는 예매 앱에서']));
-  t('컴퓨터: 줄을 누르면 누리집 예매 — 열차는 코레일(SRT 열차는 SRT), 고속버스·시외버스 누리집', () => {
-    const K = ['korail', 'https://www.letskorail.com/', '_blank'], R = ['srt', 'https://etk.srail.kr/', '_blank'];
-    assert.deepStrictEqual(S1[0].hrefs, [K, K, R, K]);
+  t('컴퓨터: 줄을 누르면 누리집 예매 — 열차는 코레일(SRT 로 적힌 열차도), 고속버스·시외버스 누리집', () => {
+    assert.deepStrictEqual(S1[0].hrefs, Array(4).fill(['korail', 'https://www.korail.com/', '_blank']));
     assert.deepStrictEqual(S1[1].hrefs, Array(4).fill(['kobus', 'https://www.kobus.co.kr/', '_blank']));
     assert.deepStrictEqual(S1[2].hrefs, Array(4).fill(['txbus', 'https://txbus.t-money.co.kr/', '_blank']));
   });
@@ -154,7 +153,7 @@ const INTENT = pkg => `intent://#Intent;action=android.intent.action.MAIN;catego
   await k.page.click('#icCard .ichubs >> nth=1 >> .ichub >> nth=0');
   await k.page.waitForFunction(() => window.__navi.S.screen === 'place');
   const C1 = await k.page.evaluate(() => [document.querySelector('.place__name').textContent, document.querySelector('.place__meta').textContent.split(' · ')[0], [...document.querySelectorAll('#placeBook .bookbtn b')].map(x => x.textContent)]);
-  t('도착 쪽 기차역 → 장소 카드(기차역, 기차 예매)', () => assert.deepStrictEqual(C1, ['나래역', '기차역', ['코레일', 'SRT']]));
+  t('도착 쪽 기차역 → 장소 카드(기차역, 기차 예매)', () => assert.deepStrictEqual(C1, ['나래역', '기차역', ['코레일']]));
   await k.page.click('#qClear');
   await k.page.waitForFunction(() => window.__navi.S.screen === 'preview' && document.querySelector('#icCard'));
   const back = await k.page.evaluate(() => [window.__navi.S.trip.dest.name, document.querySelectorAll('#icCard .ichub').length, document.querySelectorAll('#icCard .icrow').length]);
@@ -245,22 +244,21 @@ const INTENT = pkg => `intent://#Intent;action=android.intent.action.MAIN;catego
   const n = await newPage(browser, { ua: ANDROID, key: 'TEST/key+=' });
   await transitTo(n.page, FAR);
   const B2 = await books(n.page, '#icCard');
-  t('안드로이드: 코레일톡·SRT·티머니GO 앱 실행(없으면 플레이 스토어)', () => assert.deepStrictEqual(B2, [
-    ['코레일톡', 'KTX·ITX·무궁화', 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.korail.talk;end', null],
-    ['SRT', '수서·동탄·평택지제', 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=kr.co.srail.newapp;end', null],
+  t('안드로이드: 코레일+·티머니GO 앱 실행(없으면 플레이 스토어)', () => assert.deepStrictEqual(B2, [
+    ['코레일+', 'KTX(수서 포함)·ITX·무궁화', 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.korail.talk;end', null],
     ['티머니GO', '고속·시외버스', 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=kr.co.tmoney.tia;end', null]]));
   await schedDone(n.page);
   const S2 = await scheds(n.page);
-  t('안드로이드: 시간표 줄을 누르면 앱 — 열차는 코레일톡(SRT 열차는 SRT), 버스는 티머니GO', () => {
-    const K = ['korail', INTENT('com.korail.talk'), null], R = ['srt', INTENT('kr.co.srail.newapp'), null], B = ['bus', INTENT('kr.co.tmoney.tia'), null];
-    assert.deepStrictEqual(S2.map(x => x.hrefs), [[K, K, R, K], [B, B, B, B], [B, B, B, B]]);
+  t('안드로이드: 시간표 줄을 누르면 앱 — 열차는 코레일+, 버스는 티머니GO', () => {
+    const K = ['korail', INTENT('com.korail.talk'), null], B = ['bus', INTENT('kr.co.tmoney.tia'), null];
+    assert.deepStrictEqual(S2.map(x => x.hrefs), [[K, K, K, K], [B, B, B, B], [B, B, B, B]]);
   });
   t('안드로이드 오류 없음', () => assert.deepStrictEqual(n.errors, []));
   await n.context.close();
   const i = await newPage(browser, { ua: IPHONE, key: 'TEST/key+=', time: LATE });
   await transitTo(i.page, FAR);
   const B3 = await books(i.page, '#icCard');
-  t('아이폰: 앱 스토어(설치되어 있으면 ‘열기’)', () => assert.deepStrictEqual(B3.map(x => x[2]), ['https://apps.apple.com/kr/app/id1000558562', 'https://apps.apple.com/kr/app/id1350286957', 'https://apps.apple.com/kr/app/id1483433931']));
+  t('아이폰: 앱 스토어(설치되어 있으면 ‘열기’)', () => assert.deepStrictEqual(B3.map(x => x[2]), ['https://apps.apple.com/kr/app/id1000558562', 'https://apps.apple.com/kr/app/id1483433931']));
   await schedDone(i.page);
   const S3 = await scheds(i.page);
   t('막차 뒤(수 23:10): 남은 편 없음 + 다음 날 첫 편', () => {

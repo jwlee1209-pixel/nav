@@ -1,8 +1,10 @@
-// gilnavi service worker: the app page is network-first (always fresh when online),
-// icons and manifest are cache-first. Map tiles, search and routing requests are not touched.
+// gilnavi service worker: the app page is network-first (always fresh when online). If the whole
+// page does not arrive within WAIT ms (weak signal), the saved copy opens at once and the late answer
+// is only saved for the next time (v7.0). Icons and manifest are cache-first. Map tiles, search and routing requests are not touched.
 // Only files directly in this folder belong to the app. Sub-folders hold other apps on the
 // same site (e.g. ppt/ = PPT editor) and are never touched or cached here (v2.2).
-const CACHE = 'gilnavi-v6.9';
+const CACHE = 'gilnavi-v7.0';
+const WAIT = 3000;
 const SHELL = ['./', './manifest.json', './icon-192.png', './icon-512.png', './cameras.json', './fuel.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -23,10 +25,13 @@ self.addEventListener('fetch', e => {
   const isPage = rest === '' || rest === 'index.html';
   if (!isPage && req.mode === 'navigate') return;
   if (isPage) {
-    e.respondWith(fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./', copy)); }
-      return res;
-    }).catch(() => caches.match('./')));
+    const saved = () => caches.match('./');
+    // Read the whole body first: with a weak signal the headers come quickly and the rest does not.
+    const net = fetch(req).then(res => (res.ok ? res.arrayBuffer().then(buf => ({ buf, type: res.headers.get('content-type') || 'text/html; charset=utf-8' })) : Promise.reject(res)));
+    const page = x => new Response(x.buf, { headers: { 'content-type': x.type } });
+    e.waitUntil(net.then(x => caches.open(CACHE).then(c => c.put('./', page(x)))).catch(() => {}));
+    const late = new Promise(r => setTimeout(r, WAIT)).then(saved).then(hit => hit || net.then(page));
+    e.respondWith(Promise.race([net.then(page), late]).catch(x => saved().then(hit => hit || (x instanceof Response ? x : Response.error()))));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req)));

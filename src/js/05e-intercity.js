@@ -1,17 +1,17 @@
 // ───────────────────────── 기차·고속버스·시외버스(v4.5) ─────────────────────────
 // 먼 길(곧은 거리 40km 이상)을 대중교통으로 볼 때와 기차역·버스터미널 장소 카드에서 공식 예매 앱·누리집으로 넘긴다.
 //  · 예매 조건(날짜·역·편)을 앱에 넘기는 공개된 방법은 없어 앱 첫 화면만 연다(여정·개인정보는 주소에 넣지 않는다).
-//    기차: 코레일톡(KTX·ITX·무궁화 — com.korail.talk)·SRT(수서·동탄·평택지제 — kr.co.srail.newapp)
+//    기차: 코레일+(com.korail.talk — 2026년 8월에 코레일톡이 바뀐 앱). 9월 1일 열차부터 SRT 노선(수서·동탄·평택지제)도 KTX 로
+//    합쳐져 이 앱과 코레일 누리집에서 예매한다(SRT 앱·누리집은 8월 31일까지). v7.0 에서 SRT 단추를 뺐다
 //    고속·시외버스: 티머니GO(kr.co.tmoney.tia)
-//    컴퓨터는 누리집: 코레일 letskorail.com · SRT etk.srail.kr · 고속버스 kobus.co.kr · 시외버스 txbus.t-money.co.kr
+//    컴퓨터는 누리집: 코레일 korail.com · 고속버스 kobus.co.kr · 시외버스 txbus.t-money.co.kr
 //    안드로이드는 intent 로 앱을 연다(없으면 플레이 스토어), 아이폰은 앱 스토어 쪽(설치되어 있으면 ‘열기’).
 //  · ODsay 키가 있으면 출발지·도착지 곁(20km 안 — 안 되면 8km)의 기차역(stationClass 3)·고속버스터미널(4)·시외버스터미널(6)을
 //    pointSearch 로 찾아 종류마다 가까운 둘씩 보이고, 누르면 그 장소 카드(여기로 길 안내·택시·예매). 30일 이 기기에 둔다.
 //  · 그 역·터미널 짝 사이의 오늘 남은 열차·버스 시간과 요금(v4.6 — 아래 ‘시간표·요금’)
 const IC_MIN_M = 40000;          // 이보다 먼 길(곧은 거리)이면 대중교통 화면에 ‘기차·고속버스·시외버스’ 칸
 const BOOK = {
-  korail: { name: '코레일톡', sub: 'KTX·ITX·무궁화', pkg: 'com.korail.talk', ios: 'https://apps.apple.com/kr/app/id1000558562', web: 'https://www.letskorail.com/', webName: '코레일' },
-  srt: { name: 'SRT', sub: '수서·동탄·평택지제', pkg: 'kr.co.srail.newapp', ios: 'https://apps.apple.com/kr/app/id1350286957', web: 'https://etk.srail.kr/', webName: 'SRT' },
+  korail: { name: '코레일+', sub: 'KTX(수서 포함)·ITX·무궁화', pkg: 'com.korail.talk', ios: 'https://apps.apple.com/kr/app/id1000558562', web: 'https://www.korail.com/', webName: '코레일' },
   bus: { name: '티머니GO', sub: '고속·시외버스', pkg: 'kr.co.tmoney.tia', ios: 'https://apps.apple.com/kr/app/id1483433931' },
   kobus: { webName: '고속버스', web: 'https://www.kobus.co.kr/' },
   txbus: { webName: '시외버스', web: 'https://txbus.t-money.co.kr/' },
@@ -26,7 +26,7 @@ function bookingTargets(kinds, env) {
   };
   const web = k => ({ key: k, name: BOOK[k].webName, sub: '누리집', href: BOOK[k].web, blank: true });
   const out = [];
-  if (kinds.includes('rail')) out.push(...(env.mobile ? [app('korail'), app('srt')] : [web('korail'), web('srt')]));
+  if (kinds.includes('rail')) out.push(env.mobile ? app('korail') : web('korail'));
   if (kinds.includes('bus')) out.push(...(env.mobile ? [app('bus')] : [web('kobus'), web('txbus')]));
   return out;
 }
@@ -37,7 +37,11 @@ const RAIL_HUBS = new Set(('서울 용산 영등포 광명 수원 수서 동탄 
   + '신경주 경주 울산 태화강 북울산 남창 포항 영덕 진영 창원중앙 창원 마산 함안 진주 하동 광양 '
   + '공주 논산 계룡 익산 김제 정읍 장성 광주송정 광주 나주 목포 전주 남원 곡성 구례구 순천 여천 여수엑스포 보성 벌교 '
   + '청량리 상봉 덕소 양평 용문 원주 서원주 만종 횡성 둔내 평창 진부 강릉 정동진 묵호 동해 삼척 제천 단양 풍기 영주 안동 의성 영천 '
-  + '충주 음성 증평 오근장 홍성 예산 서천 장항 군산 춘천 남춘천 가평 청평').split(' '));
+  + '충주 음성 증평 오근장 홍성 예산 서천 장항 군산 춘천 남춘천 가평 청평 '
+  // 새로 생긴 노선(v7.0): 중부내륙선(판교~문경 KTX-이음), 동해선 영덕~삼척·서해선 홍성~서화성·목포보성선(ITX-마음·누리로·무궁화)
+  + '판교 부발 가남 감곡장호원 앙성온천 살미 수안보온천 연풍 문경 '
+  + '영해 고래불 후포 평해 기성 매화 울진 죽변 흥부 옥원 임원 근덕 '
+  + '합덕 인주 안중 향남 화성시청 서화성 신보성 장동 전남장흥 강진 해남 영암').split(' '));
 const railKey = n => String(n || '').replace(/\(.*?\)/g, '').replace(/\s/g, '').replace(/역$/, '');
 // 기차역인가: ODsay 로 찾은 기차역, 또는 이름이 큰 역(검색의 ‘역’, 노선도의 지하철역, ‘…역’)
 const isRailStation = p => !!p && (p.cat === '기차역' || ((p.cat === '역' || p.sub != null || /역$/.test(p.name || '')) && RAIL_HUBS.has(railKey(p.name))));
@@ -128,7 +132,7 @@ function icRunsOn(runDay, date) {
   if (r) { const a = (IC_DOW.indexOf(r[1]) + 6) % 7, b = (IC_DOW.indexOf(r[2]) + 6) % 7, x = (d + 6) % 7; return a <= b ? x >= a && x <= b : x >= a || x <= b; }
   return s.includes(c);
 }
-// trainServiceTime result → [{ dep, arr, waste, what(KTX 101), cls, srt, fare(일반실), runDay }] (출발 차례)
+// trainServiceTime result → [{ dep, arr, waste, what(KTX 101), cls, fare(일반실), runDay }] (출발 차례)
 // 요금은 그날(운행일)이 평일·토요일·일요일(공휴일)인지에 따라 generalFare 의 weekday·weekend·holiday, 없으면 fare.general
 function parseTrainTimes(r, date = new Date()) {
   const list = Array.isArray(r && r.station) ? r.station : [];
@@ -140,7 +144,7 @@ function parseTrainTimes(r, date = new Date()) {
     const cls = String(x.trainClass || x.railName || '열차').trim();
     const f = x.fare && typeof x.fare === 'object' ? x.fare : {}, g = x.generalFare && typeof x.generalFare === 'object' ? x.generalFare : {};
     const fare = wk.map(k => icWon(g[k])).find(Boolean) || icWon(f.general) || icWon(g.weekday) || icWon(typeof x.fare === 'object' ? '' : x.fare);
-    return { dep, arr: isFinite(arr) ? arr : dep + waste, waste, cls, what: [cls, x.trainNo].filter(v => v != null && v !== '').join(' '), srt: /SRT/i.test(cls), fare, runDay: String(x.runDay || '') };
+    return { dep, arr: isFinite(arr) ? arr : dep + waste, waste, cls, what: [cls, x.trainNo].filter(v => v != null && v !== '').join(' '), fare, runDay: String(x.runDay || '') };
   }).filter(x => isFinite(x.dep) && isFinite(x.waste)).sort((a, b) => a.dep - b.dep);
 }
 const IC_BUS_CLS = { 1: '일반', 2: '우등', 3: '프리미엄', 4: '심야 일반', 5: '심야 우등', 6: '심야 프리미엄', 7: '주말 프리미엄', 8: '주말 심야 프리미엄' };

@@ -1,21 +1,35 @@
 // ───────────────────────── 위치 · 길 안내 진행 · 설정 ─────────────────────────
 const GPS = {
   id: null,
+  tell: false,       // ‘내 위치’를 눌러 다시 청한 것 — 이번에도 안 되면 까닭을 알린다
   start() {
     if (!('geolocation' in navigator)) { S.gps = 'off'; return; }
     if (window.isSecureContext === false) { S.gps = 'insecure'; return; }
     S.gps = 'wait';
     try {
+      if (this.id != null) navigator.geolocation.clearWatch(this.id);
       this.id = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 1000, timeout: 25000 });
     } catch (e) { S.gps = 'off'; }
   },
+  // 지금 위치를 한 번 더 청한다
+  ask() { try { navigator.geolocation.getCurrentPosition(onPos, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }); } catch (e) { /* 없으면 기다린다 */ } },
 };
+// ── 예전 위치(v7.0) ── 앱을 뒤에 두면 위치가 오지 않아, 몇 시간 뒤에 다시 열면 S.me 는 마지막으로 보던 자리다.
+// 다시 열 때 새로 청하고, 길을 찾기 전에 3초까지 기다린다. 그래도 안 오면 아는 자리로 찾아 두고(t.oldMe), 새 위치가 오면 거기서 다시 찾는다
+const ME_OLD = 60e3;
+const meOld = () => !!S.me && Date.now() - S.me.t > ME_OLD;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && meOld()) GPS.ask(); });
+async function freshMe(signal) {
+  GPS.ask();
+  for (let i = 0; i < 20 && meOld() && !signal.aborted; i++) await sleep(150);
+}
 
 function onPos(pos) {
   const c = pos.coords;
   const fix = { lon: c.longitude, lat: c.latitude, acc: c.accuracy || 30, speed: c.speed, heading: c.heading, t: Date.now() };
   const first = !S.me;
   S.me = fix;
+  GPS.tell = false;
   if (S.gps !== 'ok') { S.gps = 'ok'; if (S.screen === 'home') renderSheet(); }
   if (first) { applyTheme(); if (S.screen === 'home') renderChips(); }
   if (S.rec) freeFix(fix);            // 기록만 하며 달리기(v6.0)
@@ -26,13 +40,18 @@ function onPos(pos) {
   MV.setAccuracy(fix);
   if (first && S.screen === 'home') { S.followHome = true; MV.follow = true; MV.map.easeTo({ center: [fix.lon, fix.lat], zoom: Math.max(MV.map.getZoom(), 15), duration: 900 }); }
   $('#btnLocate').setAttribute('aria-pressed', MV.follow && !MV.guideCam ? 'true' : 'false');
-  if (S.trip && !S.trip.origin && tripEmpty(S.trip) && S.screen === 'preview') computeRoutes();
+  if (S.trip && !S.trip.origin && S.screen === 'preview') {
+    const was = S.trip.oldMe; S.trip.oldMe = null;
+    if (tripEmpty(S.trip)) computeRoutes();
+    else if (was && hav([was.lon, was.lat], [fix.lon, fix.lat]) > Math.max(100, fix.acc)) { toast('새로 잡힌 현재 위치에서 길을 다시 찾습니다'); computeRoutes(); }
+  }
   if (S.subway) refreshSub();     // 지하철 노선도: 가까운 역·거리를 내 위치에 맞춰
 }
 function onPosErr(err) {
   if (err.code === 1) S.gps = isLocalFile() ? 'localfile' : 'denied';
   else if (err.code === 2) S.gps = 'unavail';
   else return;  // 시간 초과: 계속 기다림
+  if (GPS.tell) { GPS.tell = false; toast(gpsMsg('long'), 4500); }
   if (S.screen === 'home') renderSheet();
   if (S.screen === 'preview' && S.trip && !S.trip.origin && (S.trip.mode === 'transit' ? tripEmpty(S.trip) : !S.trip.routes.length)) computeRoutes();
   if (S.nav && !S.nav.sim) banner(gpsMsg('short') || 'GPS 신호를 찾는 중…');
@@ -366,7 +385,7 @@ function renderGuide(st) {
   $('#mpDist').textContent = d.n; $('#mpUnit').textContent = d.u;
   const goal = n.legs ? legGoal(n) : { name: n.dest.label || n.dest.name, sub: n.dest.addr };
   $('#mpTitle').textContent = s.kind === 'arrive' ? goal.name : show.title;
-  let sub = s.kind === 'arrive' ? (show.sub || goal.sub || '') : (show.sub || (st.cur && st.cur.name ? st.cur.name + ' 따라' : ''));
+  let sub = s.kind === 'arrive' ? (show.sub || goal.sub || '') : (show.sub || (alongName(st.cur) ? alongName(st.cur) + ' 따라' : ''));
   // 터널 뒤 첫 안내(v5.5): 터널을 지나기 전에는 터널 출구에서의 거리도(터널 안의 남은 거리는 어림이다)
   if (s.tun && n.mode !== 'walk' && (st.d < s.tun.e || st.est)) {
     const g = fmtDist(s.tun.gap);
@@ -714,7 +733,7 @@ function openSettings() {
       row('백업 파일로 저장', '집·회사·즐겨찾기·즐겨찾는 경로·설정·주행 기록(모두, 지나간 길 포함)을 파일로 — 다른 기기로 옮기거나 따로 보관할 때', h('button', { class: 'btn btn--sm', type: 'button', id: 'btnExport', onclick: () => exportFile() }, h('span', { svg: ic('down', 16) }), '저장')),
       autoBackupRow(st),
       row('백업 파일 불러오기', '지금 데이터는 백업 내용으로 바뀝니다', h('button', { class: 'btn btn--sm', type: 'button', onclick: importFile }, h('span', { svg: ic('up', 16) }), '불러오기')),
-      row('모두 초기화', null, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '초기화', onclick: async () => { if (await ask('집·회사·즐겨찾기·즐겨찾는 경로·기록·설정을 모두 지울까요?', { ok: '모두 지우기', danger: true })) { applyData({}); store.settings = { ...DEFAULT_SETTINGS }; saveStore(true); archClear(); refreshPts(); applyTheme(); toast('초기화했습니다'); openSettings(); } } }))),
+      row('모두 초기화', null, h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '초기화', onclick: async () => { if (await ask('집·회사·즐겨찾기·즐겨찾는 경로·기록·설정을 모두 지울까요?', { ok: '모두 지우기', danger: true })) { applyData({}); store.settings = { ...DEFAULT_SETTINGS }; archClear(); wipeLocal(); saveStore(true, true); $('#q').value = ''; S.results = null; refreshPts(); applyTheme(); toast('초기화했습니다'); openSettings(); } } }))),
     h('section', { class: 'group' }, h('h2', { text: '앱 정보' }),
       row('버전', null, h('span', { class: 'num', style: 'font-weight:700', text: 'v' + APP_VERSION })),
       row('앱 주소', '휴대폰에서는 이 주소로 열어야 위치(GPS)를 쓸 수 있습니다.', h('span', { class: 'num', style: 'font-weight:700;user-select:all;word-break:break-all', text: APP_URL })),
@@ -803,7 +822,7 @@ function importFile() {
       try {
         const d = JSON.parse(rd.result);
         if (d.app !== 'gilnavi') throw new Error('not ours');
-        applyData(d); saveStore(true); const nt = archReplace(d.trips, d.tracks); TL_LINES.clear(); refreshPts(); applyTheme();
+        applyData(d); saveStore(true, true); const nt = archReplace(d.trips, d.tracks); TL_LINES.clear(); refreshPts(); applyTheme();
         toast(nt ? `백업을 불러왔습니다 · 주행 기록 ${nt.toLocaleString('ko-KR')}건` : '백업을 불러왔습니다'); openSettings();
       } catch (e) { toast('길잡이 내비 백업 파일이 아닙니다'); }
     };
@@ -934,13 +953,13 @@ function openPlaces() {
         h('button', { class: 'btn btn--sm', type: 'button', text: p ? '변경' : '등록', onclick: () => { closeOverlay(); beginPick(kind); } }),
         p ? h('button', { class: 'btn btn--sm btn--ghost', type: 'button', text: '삭제', onclick: () => { store[kind] = null; saveStore(); refreshPts(); openPlaces(); } }) : null));
   };
-  const favRows = store.favs.length ? store.favs.map((f, i) => {
+  const favRows = store.favs.length ? store.favs.map(f => {
     const name = h('input', { class: 'field field--wide', value: f.name, maxlength: '40', 'aria-label': '이름', id: 'fav-' + f.id,
       onchange: e => { f.name = e.target.value.trim() || f.name; saveStore(); refreshPts(); } });
     const memo = h('input', { class: 'field field--wide field--memo', value: f.memo || '', maxlength: '120', placeholder: '메모', 'aria-label': '메모', id: 'favm-' + f.id,
       onchange: e => { const v = e.target.value.trim(); if (v) f.memo = v; else delete f.memo; saveStore(); } });
     return h('div', { class: 'row' }, h('div', { class: 'row__label' }, name, memo, h('span', { text: f.addr || '' })),
-      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', 'aria-label': '삭제', svg: ic('trash', 18), onclick: () => { store.favs.splice(i, 1); saveStore(); refreshPts(); openPlaces(); } }));
+      h('button', { class: 'btn btn--sm btn--ghost', type: 'button', 'aria-label': '삭제', svg: ic('trash', 18), onclick: () => { store.favs = store.favs.filter(x => x !== f && x.id !== f.id); saveStore(); refreshPts(); openPlaces(); } }));
   }) : [h('p', { class: 'empty', text: '장소 카드에서 ‘저장’을 누르거나 ‘현재 위치 저장’을 하면 여기에 모입니다. 이름과 메모는 바로 고칠 수 있습니다.' })];
   const here = row('현재 위치 저장', '지금 있는 곳을 이름·메모와 함께 저장합니다. 검색창에 이름이나 메모를 쓰면 찾아 줍니다.',
     h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { closeOverlay(); saveHere(); } }, h('span', { svg: ic('pin', 16) }), '저장'));

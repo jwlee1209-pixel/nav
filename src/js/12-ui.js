@@ -102,8 +102,10 @@ function go(screen) {
   // 지하철 노선도는 노선도 화면과 거기서 연 장소 카드에서만(다른 화면으로 가면 끈다)
   if (S.subway && screen !== 'subway' && screen !== 'place') { S.subway = false; MV.setSubway(false); }
   if (screen !== 'place') S.placeBack = null;
+  if (screen === 'home' && S.trip) dropTrip();      // 첫 화면에는 찾던 길을 남기지 않는다
   if (screen === 'subway') renderSubbar();
-  if (screen !== 'place' && screen !== 'search') { MV.setPlaceMark(null); MV.setHits(null); }
+  // 찾기에서 떠나면 찾던 것은 그만두고 지난 결과도 잊는다(v7.0): 늦게 온 결과가 지도를 옮기거나, 나중에 연 장소 카드의 ‘뒤로’가 예전 검색으로 가지 않게
+  if (screen !== 'place' && screen !== 'search') { MV.setPlaceMark(null); MV.setHits(null); dropSearch(); }
   if (prev === 'trip' && screen !== 'trip') { S.tripView = null; S.tl = null; MV.setLines(null); if (screen !== 'preview') { MV.clearRoutes(); MV.setTripMarks(null, [], null); } }
   if (screen === 'home') { S.pick = null; $('#q').value = ''; $('#q').placeholder = '어디로 갈까요?'; $('#q').blur(); }
   $('#qClear').hidden = !(screen === 'search' || screen === 'place');
@@ -113,17 +115,27 @@ function go(screen) {
   if (prev === 'home' && screen !== 'home') holdBack();
   requestAnimationFrame(measure);
 }
+function dropSearch() { if (S.searchCtl) S.searchCtl.abort(); S.searchCtl = null; S.searching = false; S.results = null; }
+// 경로 화면에서 연 찾기·장소 카드에서 나갈 때: 그 경로 화면으로
+function backToTrip() {
+  if (!S.trip) return false;
+  S.pick = null; go('preview'); fitTrip(S.trip);
+  return true;
+}
 function back() {
+  // 작은 창(확인·저장·안내)이 떠 있으면 그것부터 — 창 바깥을 누른 것과 같이 닫는다(v7.0)
+  const dlg = $('#dialog');
+  if (!dlg.hidden) { if (dlg.onclick) dlg.onclick({ target: dlg }); if (!dlg.hidden) { dlg.hidden = true; dlg.replaceChildren(); } return; }
   if (!$('#overlay').hidden) { closeOverlay(); return; }
   if (S.screen === 'guide') { $('#gEnd').click(); return; }
   if (S.screen === 'place') {
     if (S.placeBack && S.subway) { const pb = S.placeBack; S.placeBack = null; openPlace(pb, { keepView: true }); return; }      // 역 카드 → 그 역을 고른 장소 카드
-    if (S.place && S.place.backTrip && S.trip) { go('preview'); fitTrip(S.trip); return; }      // 경로 화면에서 연 역·터미널 카드 → 그 경로 화면
-    if (S.results) go('search'); else if (S.pick && S.trip) go('preview'); else if (S.subway) { go('subway'); refreshSub(true); } else go('home');
+    if (S.placeFrom === 'preview' && backToTrip()) return;      // 경로 화면에서 연 카드(역·터미널, 경유지, 지도의 내 장소) → 그 경로 화면
+    if (S.results || S.searching) { go('search'); if (S.results) MV.setHits(S.results.items); } else if (backToTrip()) return; else if (S.subway) { go('subway'); refreshSub(true); } else go('home');
     return;
   }
   if (S.screen === 'subway') { closeSubway(); return; }
-  if (S.screen === 'search') { if (S.pick && S.trip && S.pick !== 'home' && S.pick !== 'work') { S.pick = null; go('preview'); } else go('home'); return; }
+  if (S.screen === 'search') { if (!backToTrip()) go('home'); return; }
   if (S.screen === 'preview') { cancelTrip(); return; }
   if (S.screen === 'trip') {
     if (S.tl && S.tripView) { S.tripView = null; renderSheet(); drawTripLines(); return; }      // 겹쳐 보기에서 연 기록 → 겹쳐 보기로
@@ -133,8 +145,10 @@ function back() {
 window.addEventListener('popstate', () => {
   S.pushed = false;
   back();
-  if (S.screen !== 'home') holdBack();
+  if (S.screen !== 'home' || !$('#overlay').hidden) holdBack();
 });
+// 첫 화면에서 작은 창을 열었을 때도 ‘뒤로’가 앱이 아니라 그 창을 닫게
+new MutationObserver(() => { if (!$('#dialog').hidden) holdBack(); }).observe($('#dialog'), { attributes: true, attributeFilter: ['hidden'] });
 
 // 떠 있는 요소 높이를 CSS 변수로(버튼·지도 여백 계산용)
 // ── 작은 창(v5.6): 갤럭시 팝업 화면·화면 분할처럼 앱 창이 작으면 안내 화면을 줄인다 ──
@@ -430,16 +444,14 @@ async function doSearch() {
   // 앱을 켜자마자 찾으면 아직 현재 위치를 모른다 → 3초까지 기다린다. 끝내 모르면 지도 가운데에서 가까운 순(v6.7)
   for (let i = 0; i < 20 && !S.me && S.gps === 'wait' && performance.now() < 30000; i++) { await sleep(150); if (ctl.signal.aborted) return; }
   const near = S.me || (MV.map ? { lat: MV.map.getCenter().lat, lon: MV.map.getCenter().lng } : null), fromMap = !S.me;
-  try {
-    S.results = { ...await searchPlaces(q, near, ctl.signal), fromMap };
-  } catch (e) {
-    if (ctl.signal.aborted) return;
-    S.results = { items: [], errors: ['검색'] };
-  }
-  S.searching = false;
+  let r;
+  try { r = { ...await searchPlaces(q, near, ctl.signal), fromMap }; } catch (e) { r = { items: [], errors: ['검색'] }; }
+  if (ctl.signal.aborted) return;            // 그사이 새로 찾았거나 다른 화면으로 갔다
+  S.results = r; S.searching = false;
+  if (S.screen !== 'search') return;         // 기다리다가 내 장소 카드를 열었으면 지도를 옮기지 않는다(‘뒤로’ 오면 결과가 있다)
   $('#q').blur();
-  if (S.screen === 'search') renderSheet();
-  showHits(S.results);
+  renderSheet();
+  showHits(r);
 }
 function showHits(r) {
   MV.setHits(r.items);
@@ -463,6 +475,7 @@ function hitOrder(r) {
 // keepView: 지도를 그대로(역 카드에서 뒤로 돌아올 때)
 function openPlace(p, { keepView = false } = {}) {
   if (p.sub == null) S.placeBack = null;            // 새 장소 카드(역 카드가 아니면) — 역 카드에서 돌아올 곳은 없다
+  if (S.screen !== 'place') S.placeFrom = S.screen; // ‘뒤로’ 갈 곳
   S.place = p;
   go('place');
   MV.setPlaceMark(p.tap && S.subway ? null : p);    // 노선도에서 누른 곳은 빨간 핀이 이미 있다
@@ -535,7 +548,7 @@ function setMyPlace(kind, p) {
   refreshPts();
   toast(`${c.name}을(를) ${kind === 'home' ? '집' : '회사'}으로 등록했습니다`);
   S.results = null;
-  go('home');
+  if (!backToTrip()) go('home');
 }
 
 function refreshPts() {
@@ -562,13 +575,13 @@ const modePref = m => (m === 'walk' || m === 'bike' || m === 'taxi' ? 'fast' : m
 const noStops = t => t.mode === 'transit' || t.mode === 'taxi' || isDock(t);
 // 아직 경로(대중교통이면 찾은 결과·지도 앱으로 넘기는 칸)가 없는가 — 위치가 들어오면 그때 찾는다
 const tripEmpty = t => (t.mode === 'transit' ? !(t.tr && (t.tr.done || t.tr.loading)) : !t.routes.length && !t.loading && !(t.mode === 'bike' && t.bk && t.bk.stop));
-function cancelTrip() {
+function dropTrip() {
   if (S.routeCtl) S.routeCtl.abort();
   S.trip = null;
   MV.clearRoutes();
   MV.setTripMarks(null, [], null);
-  go('home');
 }
+function cancelTrip() { dropTrip(); go('home'); }
 
 function tripPoints() {
   const t = S.trip;
@@ -718,6 +731,15 @@ async function computeRoutes() {
   const t = S.trip;
   if (!t) return;
   if (S.routeCtl) S.routeCtl.abort();
+  if (!t.origin && meOld()) {        // 앱을 오래 뒤에 두었다가 연 것: 새 위치를 잠깐 기다린다(v7.0)
+    const ctl = S.routeCtl = new AbortController();
+    t.loading = true; t.err = ''; t.routes = [];
+    MV.clearRoutes(); renderSheet();
+    await freshMe(ctl.signal);
+    if (ctl.signal.aborted || S.trip !== t) return;
+    t.loading = false;
+  }
+  t.oldMe = !t.origin && meOld() ? S.me : null;
   // 도보·경유지·기록한 길 따라가기에서는 지나는 곳을 쓰지 않는다
   if (t.pass && t.pass.length && ((t.mode || 'car') !== 'car' || t.stops.length || t.follow)) {
     t.pass = []; t.passErr = '';
@@ -982,7 +1004,7 @@ async function passRoute(t, { quiet = false } = {}) {
     seq.forEach((p, i) => {
       const near = nearestOnLine(r.coords, [p.lon, p.lat], 0, r.coords.length - 1, r.cum);
       const st = r.steps.filter(s => s.at <= near.along + 1).pop();
-      p.name = near.d < Math.max(400, p.reach + 50) && st && st.name ? st.name : '';
+      p.name = near.d < Math.max(400, p.reach + 50) ? alongName(st) : '';
       p.lvl = lv[i]; p.wait = false;
     });
     t.passBusy = false;

@@ -4,7 +4,7 @@
 //    (그 카드에서 뒤로 가면 다시 이 경로 화면)
 //  · 공식 예매 앱·누리집 단추(05e-intercity.js). 기차역·버스터미널 장소 카드에도 예매 단추 줄(bookingBox)
 //  · 시간표·요금(v4.6): 양쪽 곁을 다 찾으면 기차·고속버스·시외버스마다 가까운 역(터미널) 짝의 오늘 남은 편 넷 — 출발·도착 시각,
-//    걸리는 시간, 요금(열차는 일반실, 버스는 등급별). 줄을 누르면 그 예매 앱(SRT 열차는 SRT)
+//    걸리는 시간, 요금(열차는 일반실, 버스는 등급별). 줄을 누르면 그 예매 앱
 const ICV = { key: '', o: null, d: null, sch: null };      // 지금 칸의 출발·도착 곁 { loading, v, err }, 시간표 { rail, exp, city }
 function intercityCard(t) {
   const o = t.origin || (S.me ? { lat: S.me.lat, lon: S.me.lon, name: '현재 위치' } : null), d = t.dest;
@@ -71,7 +71,7 @@ function hubCol(title, near, st) {
   return col;
 }
 // 곁의 역·터미널 장소 카드(뒤로 가면 이 경로 화면으로)
-function openHub(x) { openPlace({ name: x.name, addr: HUB_KO[x.cls], cat: HUB_KO[x.cls], lat: x.lat, lon: x.lon, backTrip: true }); }
+function openHub(x) { openPlace({ name: x.name, addr: HUB_KO[x.cls], cat: HUB_KO[x.cls], lat: x.lat, lon: x.lon }); }
 // 공식 예매 단추 줄. wide: 경로 화면의 칸(제목 없이 단추만 크게)
 function bookingBox(kinds, wide = false) {
   const list = bookingTargets(kinds, ENV);
@@ -82,9 +82,9 @@ function bookingBox(kinds, wide = false) {
 }
 // ── 시간표(v4.6) ──
 const IC_KIND = { rail: ['기차', 'subway', 'rail'], exp: ['고속버스', 'bus', 'bus'], city: ['시외버스', 'bus', 'bus'] };
-// 줄을 누르면 열 예매: 열차는 코레일톡(SRT 열차는 SRT), 버스는 티머니GO(컴퓨터는 고속버스·시외버스 누리집)
-function rideBooking(kind, x) {
-  const key = kind === 'rail' ? (x.srt ? 'srt' : 'korail') : ENV.mobile ? 'bus' : kind === 'exp' ? 'kobus' : 'txbus';
+// 줄을 누르면 열 예매: 열차는 코레일+, 버스는 티머니GO(컴퓨터는 고속버스·시외버스 누리집)
+function rideBooking(kind) {
+  const key = kind === 'rail' ? 'korail' : ENV.mobile ? 'bus' : kind === 'exp' ? 'kobus' : 'txbus';
   return bookingTargets([kind === 'rail' ? 'rail' : 'bus'], ENV).find(b => b.key === key) || null;
 }
 function schedBox(kind, st) {
@@ -102,7 +102,7 @@ function schedBox(kind, st) {
     return box;
   }
   box.append(h('div', { class: 'icsch__rows' }, ...nx.list.map(x => {
-    const b = rideBooking(kind, x);
+    const b = rideBooking(kind);
     return h('a', { class: 'icrow', href: b ? b.href : null, target: b && b.blank ? '_blank' : null, rel: 'noopener', title: b ? `${b.name}에서 예매` : null, dataset: { book: b ? b.key : '' },
       'aria-label': `${hhmm(x.dep)} 출발 ${x.what || label}${isFinite(x.arr) ? `, ${hhmm(x.arr)} 도착` : ''}${x.fare ? `, ${fmtWon(x.fare)}` : ''}` },
       h('b', { class: 'icrow__dep num', text: hhmm(x.dep) }),

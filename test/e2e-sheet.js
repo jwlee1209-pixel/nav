@@ -1,4 +1,5 @@
 // 아래 목록(시트)을 손가락으로 끌어 접기·펼치기 시험(실제 터치 입력, CDP): node test/e2e-sheet.js
+//  · 경로 화면의 붙어 있는 단추 칸 아래로 뒤의 글자가 비치지 않음, 낮은 화면에서 지도 단추가 위 단추와 겹치지 않음(v7.0)
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const assert = require('assert');
@@ -121,6 +122,35 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await tap(box.x + 60, box.y + box.height / 2);
   const s9 = await state();
   t('짧게 누르면 항목이 열림', () => { assert.strictEqual(s9a.size, 'peek'); assert.strictEqual(s9.screen, 'place'); });
+
+  // 10. 경로 화면: 붙어 있는 단추 칸(저장·모의 주행·안내 시작) 아래는 빈 바탕이어야 한다
+  await page.evaluate(d => window.__navi.startTrip(d, { mode: 'car' }), { name: '시험극장', addr: '', lat: F.P.G[1], lon: F.P.G[0] });
+  await page.waitForFunction(() => { const y = window.__navi.S.trip; return y && !y.loading && y.routes.length > 1; }, null, { timeout: 30000 });
+  await sleep(600);
+  // 단추 칸 아래 띠의 색(화면을 찍어 읽는다): 바탕색이 아닌 점의 수
+  const below = async top => {
+    await page.evaluate(y => { document.querySelector('#sheetBody').scrollTop = y; }, top); await sleep(150);
+    const box = await page.evaluate(() => { const g = document.querySelector('.go').getBoundingClientRect(), b = document.querySelector('#sheetBody').getBoundingClientRect(); return { x: b.left + 14, y: g.bottom + 1, width: b.width - 28, height: b.bottom - g.bottom - 2 }; });
+    const png = (await page.screenshot({ clip: box })).toString('base64');
+    const n = await page.evaluate(async src => { const im = new Image(); im.src = 'data:image/png;base64,' + src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) k++; return k; }, png);
+    return [Math.round(box.height), n];
+  };
+  const bl = []; for (const y of [0, 40, 75, 110]) bl.push(await below(y));
+  t('단추 칸 아래로 다음 카드의 글자가 비치지 않음(네 자리에서)', () => assert(bl.every(x => x[0] >= 8 && x[1] === 0), JSON.stringify(bl)));
+  await page.evaluate(() => history.back()); await sleep(400);
+
+  // 11. 낮은 화면: 지도 오른쪽 단추들이 위의 설정·바로 가기와 겹치지 않는다
+  for (const [w, hh] of [[740, 360], [800, 360], [360, 480], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: hh }); await sleep(500);
+    const bad = await page.evaluate(() => {
+      const r = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent).map(e => [s, e.getBoundingClientRect()]);
+      const F1 = r('.fabs .fab'), top = [...r('#btnSettings'), ...r('#searchForm'), ...r('#chips .chip'), ...r('#sheet')], out = [];
+      const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      F1.forEach(([, a], i) => { for (const [s, b] of top) if (hit(a, b)) out.push(i + '↔' + s); F1.forEach(([, b], j) => { if (j > i && hit(a, b)) out.push(i + '↔' + j); }); if (a.left < 0 || a.right > innerWidth) out.push(i + ' 화면 밖'); });
+      return [F1.length, out];
+    });
+    t(`${w}×${hh}: 지하철·교통·내 위치 단추가 서로나 위 단추와 겹치지 않음`, () => { assert(bad[0] >= 3, String(bad[0])); assert.deepStrictEqual(bad[1], []); });
+  }
 
   t('페이지 오류 없음', () => assert.strictEqual(errors.length, 0, errors.join(' | ')));
   await browser.close();
