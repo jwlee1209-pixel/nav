@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v6.8">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v6.9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1160,7 +1160,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '6.8';
+const APP_VERSION = '6.9';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -9330,6 +9330,8 @@ function banner(text) {
 }
 
 // \u2500\u2500 \ud654\uba74 \uc804\ud658 \u2500\u2500
+// \ud734\ub300\ud3f0\uc758 \u2018\ub4a4\ub85c\u2019\uac00 \uc571\uc744 \ub2eb\uc9c0 \uc54a\uace0 \uc571 \uc548\uc5d0\uc11c \ud55c \ub2e8\uacc4 \ub3cc\uc544\uac00\uac8c \ubc29\ubb38 \uae30\ub85d\uc744 \ud558\ub098 \uc313\uc544 \ub454\ub2e4(\uc544\ub798 popstate \uc5d0\uc11c \ubc1b\ub294\ub2e4)
+function holdBack() { if (!S.pushed) { try { history.pushState({ nv: 1 }, ''); S.pushed = true; } catch (e) { /* \ubb34\uc2dc */ } } }
 function go(screen) {
   const prev = S.screen;
   S.screen = screen;
@@ -9346,7 +9348,7 @@ function go(screen) {
   renderSheet();
   if (screen === 'home') renderChips();
   if (screen === 'preview') renderPlan();
-  if (prev === 'home' && screen !== 'home' && !S.pushed) { try { history.pushState({ nv: 1 }, ''); S.pushed = true; } catch (e) { /* \ubb34\uc2dc */ } }
+  if (prev === 'home' && screen !== 'home') holdBack();
   requestAnimationFrame(measure);
 }
 function back() {
@@ -9369,7 +9371,7 @@ function back() {
 window.addEventListener('popstate', () => {
   S.pushed = false;
   back();
-  if (S.screen !== 'home') { try { history.pushState({ nv: 1 }, ''); S.pushed = true; } catch (e) { /* \ubb34\uc2dc */ } }
+  if (S.screen !== 'home') holdBack();
 });
 
 // \ub5a0 \uc788\ub294 \uc694\uc18c \ub192\uc774\ub97c CSS \ubcc0\uc218\ub85c(\ubc84\ud2bc\u00b7\uc9c0\ub3c4 \uc5ec\ubc31 \uacc4\uc0b0\uc6a9)
@@ -11672,7 +11674,6 @@ function openFuel(kind = '', at = '') {
   Object.assign(FU, { kind: store.settings.fuelKind === 'lpg' ? 'lpg' : 'gas', at: at || (fuelRoute() ? 'way' : 'me'), max: FUEL_MORE });
   if (FU.at === 'way' && !fuelRoute()) FU.at = 'me';
   openOverlay('\uc8fc\uc720\uc18c\u00b7\uac00\uc2a4\ucda9\uc804\uc18c', [h('div', { id: 'fuelBox', class: 'power cant fuel' })]);
-  if (!S.pushed) { try { history.pushState({ nv: 1 }, ''); S.pushed = true; } catch (e) { /* \ubb34\uc2dc */ } }      // \ud734\ub300\ud3f0\uc758 \u2018\ub4a4\ub85c\u2019\ub97c \ub204\ub974\uba74 \uc571\uc774 \uc544\ub2c8\ub77c \uc774 \ubaa9\ub85d\uc774 \ub2eb\ud788\uac8c
   drawFuel();
   loadFuel();
 }
@@ -12447,6 +12448,7 @@ function openOverlay(title, content) {
       h('h1', { text: title })),
     h('div', { class: 'ov__body' }, h('div', { class: 'ov__inner' }, ...content)));
   ov.hidden = false;
+  holdBack();                  // \uccab \ud654\uba74\uc5d0\uc11c \uc5f0 \uc124\uc815\u00b7\ucda9\uc804\ud560 \uacf3\u00b7\uacf5\uacf5 \uc2dd\ub2f9 \u2026\uc5d0\uc11c \u2018\ub4a4\ub85c\u2019\ub97c \ub204\ub974\uba74 \uc571\uc774 \uc544\ub2c8\ub77c \uadf8 \ud654\uba74\uc774 \ub2eb\ud788\uac8c(v6.9)
 }
 function closeOverlay() {
   $('#overlay').hidden = true;

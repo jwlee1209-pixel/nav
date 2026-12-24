@@ -627,6 +627,7 @@ function openOverlay(title, content) {
       h('h1', { text: title })),
     h('div', { class: 'ov__body' }, h('div', { class: 'ov__inner' }, ...content)));
   ov.hidden = false;
+  holdBack();                  // 첫 화면에서 연 설정·충전할 곳·공공 식당 …에서 ‘뒤로’를 누르면 앱이 아니라 그 화면이 닫히게(v6.9)
 }
 function closeOverlay() {
   $('#overlay').hidden = true;

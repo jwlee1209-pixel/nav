@@ -15,7 +15,6 @@ function openFuel(kind = '', at = '') {
   Object.assign(FU, { kind: store.settings.fuelKind === 'lpg' ? 'lpg' : 'gas', at: at || (fuelRoute() ? 'way' : 'me'), max: FUEL_MORE });
   if (FU.at === 'way' && !fuelRoute()) FU.at = 'me';
   openOverlay('주유소·가스충전소', [h('div', { id: 'fuelBox', class: 'power cant fuel' })]);
-  if (!S.pushed) { try { history.pushState({ nv: 1 }, ''); S.pushed = true; } catch (e) { /* 무시 */ } }      // 휴대폰의 ‘뒤로’를 누르면 앱이 아니라 이 목록이 닫히게
   drawFuel();
   loadFuel();
 }

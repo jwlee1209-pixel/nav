@@ -92,6 +92,8 @@ function banner(text) {
 }
 
 // ── 화면 전환 ──
+// 휴대폰의 ‘뒤로’가 앱을 닫지 않고 앱 안에서 한 단계 돌아가게 방문 기록을 하나 쌓아 둔다(아래 popstate 에서 받는다)
+function holdBack() { if (!S.pushed) { try { history.pushState({ nv: 1 }, ''); S.pushed = true; } catch (e) { /* 무시 */ } } }
 function go(screen) {
   const prev = S.screen;
   S.screen = screen;
@@ -108,7 +110,7 @@ function go(screen) {
   renderSheet();
   if (screen === 'home') renderChips();
   if (screen === 'preview') renderPlan();
-  if (prev === 'home' && screen !== 'home' && !S.pushed) { try { history.pushState({ nv: 1 }, ''); S.pushed = true; } catch (e) { /* 무시 */ } }
+  if (prev === 'home' && screen !== 'home') holdBack();
   requestAnimationFrame(measure);
 }
 function back() {
@@ -131,7 +133,7 @@ function back() {
 window.addEventListener('popstate', () => {
   S.pushed = false;
   back();
-  if (S.screen !== 'home') { try { history.pushState({ nv: 1 }, ''); S.pushed = true; } catch (e) { /* 무시 */ } }
+  if (S.screen !== 'home') holdBack();
 });
 
 // 떠 있는 요소 높이를 CSS 변수로(버튼·지도 여백 계산용)
