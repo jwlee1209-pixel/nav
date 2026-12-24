@@ -9,6 +9,8 @@ function bindUI() {
   $('#btnSubway').onclick = openSubway;
   $('#btnRecenter').replaceChildren(h('span', { svg: ic('nav', 20, true) }), '현위치로');
   $('#gOverview').innerHTML = ic('overview', 24);
+  $('#gFuel').innerHTML = ic('pump', 24);
+  $('#gFuel').onclick = () => { if (S.nav) openFuel(); };
   $('#grip').onclick = () => { const z = $('#sheet').dataset.size; setSheetSize(z === 'peek' ? 'full' : 'peek'); };   // 접기·크게 → 보통, 보통 → 크게
   initSheetDrag();
   initPlanDrag();
@@ -165,6 +167,7 @@ function boot() {
     legSkip, nextLeg, pickDock, bikeLegsOf, _docks,
     BAT, DIM, CHG, batWatch, setDim, dimPeek, openPower, resumeLoad, loadCharge, aheadSay,
     CT, openCanteens, cantAll, cantOpen,
+    FU, FuelDB, openFuel, fuelNear, fuelWay, fuelRoute,
     TF, findTrips, monthSums, openTripLines, pickLines, exportFile, backupDue,
     ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }

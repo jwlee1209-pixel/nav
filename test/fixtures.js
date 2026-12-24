@@ -417,6 +417,30 @@ const STORES = [
   { name: '세븐일레븐 라온점', lon: 126.9988, lat: 37.5715 }, { name: '이마트24 마루점', lon: 127.0002, lat: 37.5704 },
 ];
 
+// 주유소·가스충전소(v6.8, 모두 지어낸 것). FUEL_DB = 앱에 든 목록의 자리에 넣는 것, FUEL_OSM = 지도 자료에 있는 것, FUEL_VW = 브이월드에 있는 것
+//  시험 길: 세종대로(북쪽) → 종로(동쪽) → 삼일대로 → 율곡로(동쪽) → 대학로(남쪽)
+const FUEL_ROWS = [      // [이름, 경도, 위도, 상표, 주소, 표시]
+  ['가온주유소', 126.97835, 37.56950, 'S', '가온로 12', ''],                 // 세종대로 오른쪽 길가
+  ['나래셀프주유소', 126.99200, 37.57530, 'G', '나래로 3', ''],               // 율곡로 왼쪽
+  ['다솜주유소/충전소', 126.98900, 37.57420, 'H', '다솜로 7', ''],            // 율곡로 오른쪽(시험의 쉬운 길은 37.5745), 가스도
+  ['라온주유소', 126.97700, 37.56600, 'A', '라온로 1', '?'],                  // 내 곁(길에서는 벗어남), 영업 확인
+  ['마루(서울방향)주유소', 126.98300, 37.56000, 'A', '가상고속도로 21', 'x'],
+  ...Array.from({ length: 24 }, (_, i) => [`한별${i + 1}주유소`, +(126.95 - i * 0.004).toFixed(5), 37.54, ['S', 'G', 'H', 'O', 'N', ''][i % 6], `한별로 ${i + 1}`, '']),
+];
+const FUEL_DB = { v: 1, gas: { at: '2026-10', src: '전국주유소표준데이터', n: FUEL_ROWS.length, reg: ['서울 가상구'], t: FUEL_ROWS.map(r => [r[0], Math.round((r[2] - 33) * 1e5), Math.round((r[1] - 124) * 1e5), r[3], 0, r[4], '', r[5]].join('|').replace(/\|+$/, '')).join('\n') } };
+const FUEL_OSM = [
+  { name: 'SK에너지', lon: 126.97842, lat: 37.56955, street: '세종대로' },    // 가온주유소와 같은 곳
+  { name: '새별주유소', lon: 126.99985, lat: 37.57300, street: '대학로' },    // 대학로 왼쪽(남쪽으로 가므로 동쪽)
+  { name: 'E1 하늘충전소', lon: 126.98100, lat: 37.57150, street: '종로' },
+  { name: '', lon: 126.97500, lat: 37.56300, street: '이름없는길' },
+  { name: '라온수소충전소', lon: 126.97810, lat: 37.56660, street: '세종대로' },
+];
+const FUEL_VW = [
+  { title: '샛별주유소', category: '교통시설 > 주유소', road: '서울특별시 가상구 샛별로 9', x: 126.97620, y: 37.56850 },
+  { title: '샛별LPG충전소', category: '교통시설 > 가스충전소', road: '서울특별시 가상구 샛별로 11', x: 126.97640, y: 37.56880 },
+  { title: '가온아파트 전기차충전소', category: '교통시설 > 전기차충전소', road: '서울특별시 가상구 가온로 20', x: 126.97790, y: 37.56670 },
+];
+
 // 지점이 많은 가게(v6.7 가까운 순, 지어낸 이름 ‘가온커피’): 시청 둘레 3km 안 12곳 · 4~11km 40곳 · 다른 도시 70곳.
 //  vw = 브이월드의 이름(지점 이름까지), osm = 지도 자료의 이름(대개 지점 이름이 없고, 열에 셋은 빠져 있다. 자리도 20m쯤 다르다)
 const CHAIN = (() => {
@@ -432,4 +456,4 @@ const CHAIN = (() => {
 // 브이월드에는 아직 없고 지도 자료에만 있는 새 지점
 const CHAIN_NEW = { lon: 126.98620, lat: 37.56050 };
 
-module.exports = { CHAIN, CHAIN_NEW, DOCKS, cornerTrip, cornerResponse, P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths, CHARGE_PUB, CHARGE_RAIL, STORES };
+module.exports = { FUEL_DB, FUEL_OSM, FUEL_VW, CHAIN, CHAIN_NEW, DOCKS, cornerTrip, cornerResponse, P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths, CHARGE_PUB, CHARGE_RAIL, STORES };

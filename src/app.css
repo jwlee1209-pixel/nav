@@ -922,6 +922,35 @@ button.mrow:hover { background: var(--surface-2); }
 .cantcard__btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .cantcard__btns .btn { text-decoration: none; background: var(--surface); }
 .cantcard .note { margin: 10px 0 0; }
+/* 주유소·가스충전소(v6.8) */
+.fuel__b { font-size: 12px; font-weight: 800; letter-spacing: -.03em; color: #fff; background: #5A6470; white-space: nowrap; }
+.fuel__b[data-b="S"] { background: #D5202C; }
+.fuel__b[data-b="G"] { background: #00787A; }
+.fuel__b[data-b="H"] { background: #0B4EA2; }
+.fuel__b[data-b="O"] { background: #F2C200; color: #3A2C00; font-size: 10.5px; }
+.fuel__b[data-b="A"] { background: #B8450C; }
+.fuel__b[data-b="N"] { background: #1E7A35; }
+.fuel__b[data-b="E"] { background: #6B3FC4; }
+.fuel__it { align-items: flex-start; }
+.fuel__it .item__name { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.fuel__it .item__dist { margin-top: 2px; }
+.fuel__q { color: var(--warn); font-weight: 700; }
+.fuel__wait { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-weight: 500; }
+.fuel .handoff .btn, .fuelcard .handoff .btn { background: var(--surface); }
+.fuelcard { margin-top: 12px; }
+.fuelcard > .btn { text-decoration: none; }
+.gbtn--fuel { display: none; }
+#app[data-mode="car"] .gbtn--fuel { display: grid; }
+:root[data-win="small"] #app .gbtn--fuel { display: none; }
+/* 안내 글자 ‘보통’은 남은 시간과 단추가 한 줄 → 하나가 더 들어가면 두 줄이 되어 지도를 가린다. 주유기만 막대 위 오른쪽으로 띄운다(휴게소 칸·‘현위치로’보다 위) */
+:root[data-gtext="m"] #app .gbtn--fuel { position: absolute; right: var(--sr); bottom: calc(100% + 132px); background: var(--surface); box-shadow: var(--shadow); }
+@media (min-width: 760px), (orientation: landscape) and (max-height: 560px) and (min-width: 520px) { :root[data-gtext="m"] #app .gbtn--fuel { right: 0; bottom: calc(100% + 8px); } }
+/* 안내 중에 연 목록: 달리면서 볼 수 있게 크게 */
+[data-screen="guide"] .fuel .item__name { font-size: 18px; }
+[data-screen="guide"] .fuel .item__addr { font-size: 15px; }
+[data-screen="guide"] .fuel .item__dist { font-size: 18px; font-weight: 800; color: var(--text); }
+[data-screen="guide"] .fuel .seg button { min-height: 46px; font-size: 16px; }
+[data-screen="guide"] .fuel__it { padding-top: 12px; padding-bottom: 12px; }
 /* 이어서 안내(첫 화면) */
 .resume { display: flex; align-items: center; gap: 2px; margin: 2px 0 10px; padding: 4px 2px 4px 4px; border-radius: 16px; background: var(--accent-soft); }
 .resume__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 8px; text-align: left; }

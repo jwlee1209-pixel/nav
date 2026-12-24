@@ -39,6 +39,7 @@ const DEFAULT_SETTINGS = {
   bikeApp: '',           // 대여소 자전거를 빌리는 앱(seoulbike·tmoneygo) — 마지막으로 연 것
   batWarn: true,         // 배터리(v6.4): 도착하기 전에 꺼질 것 같거나 20·10·5% 가 되면 알림
   batDim: 15,            // 안내 중 배터리가 이만큼(%) 남으면 절전 화면을 저절로(0 끄기)
+  fuelKind: 'gas',       // 주유소 찾기(v6.8): gas 주유소 · lpg 가스충전소 — 마지막으로 고른 대로
 };
 
 const store = {

@@ -41,6 +41,8 @@ const IC = {
   batt: '<rect x="2.5" y="7" width="16.5" height="10" rx="2.6"/><path d="M22 10.7v2.6"/><path d="m11.6 9-2.4 3.4h3.2L10 15.6"/>',
   store: '<path d="M4.5 10v9.5h15V10"/><path d="M3 9.2 5 4.5h14l2 4.7a2.6 2.6 0 0 1-4.5 1 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0 2.6 2.6 0 0 1-4.5-1z"/><path d="M9.5 19.5v-5h5v5"/>',
   meal: '<path d="M7.2 3.5v17M4.4 3.5v4.4a2.8 2.8 0 0 0 5.6 0V3.5"/><path d="M17.6 20.5v-7.2h-3V8.6c0-2.9 1.3-4.7 3-5.1z"/>',
+  pump: '<path d="M4.8 20.5V5.6A1.6 1.6 0 0 1 6.4 4h5.2A1.6 1.6 0 0 1 13.2 5.6v14.9M3.2 20.5h11.6M7.3 8h3.4"/><path d="M13.2 12h1.5a1.7 1.7 0 0 1 1.7 1.7v2.9a1.7 1.7 0 0 0 3.4 0V9.3l-3-3"/>',
+  flame: '<path d="M12.4 3.2c.5 3.7 5.8 5.5 5.8 10.6a6.2 6.2 0 0 1-12.4 0c0-2.3 1.1-3.9 2.4-5.3.2 1.6.9 2.5 1.9 2.9.2-3.1.4-5.9 2.3-8.2z"/>',
   layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m4 12.6 8 4.2 8-4.2M4 16.4l8 4.2 8-4.2"/>',
 };
 const ic = (n, size = 22, fill = false) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -290,6 +292,7 @@ function renderChips() {
     kids.push(h('button', { class: 'chip chip--' + k, type: 'button', onclick: () => p ? startTrip({ ...p, label }) : beginPick(k) },
       h('span', { svg: ic(k, 17) }), p ? label : label + ' 등록'));
   }
+  kids.push(fuelChip());                   // 주유소·가스충전소(v6.8)
   // 즐겨찾는 경로: 많이 쓴 것 4개(같으면 나중에 등록한 것 먼저)
   for (const r of [...store.froutes].sort((a, b) => (b.pri ? 1 : 0) - (a.pri ? 1 : 0) || (b.n || 0) - (a.n || 0)).slice(0, 4)) kids.push(h('button', { class: 'chip chip--route' + (r.pri ? ' chip--pri' : ''), type: 'button', title: `${r.pri ? '우선 경로' : '즐겨찾는 경로'}: ${r.from.name || '출발지'} → ${r.dest.name || '도착지'}`, onclick: () => followFav(r) }, h('span', { svg: ic('route', 16) }), r.name));
   for (const f of store.favs.slice(0, 8)) kids.push(h('button', { class: 'chip chip--fav', type: 'button', onclick: () => startTrip(f) }, h('span', { svg: ic('star', 16, true) }), f.name));
@@ -381,7 +384,7 @@ function searchSheet() {
   const out = [];
   if (S.searching) out.push(h('div', { class: 'loading' }, h('span', { class: 'spinner' }), '검색하는 중…'));
   const loc = localMatches(q);
-  out.push(...[powerHint(q), cantHint(q)].filter(Boolean));
+  out.push(...[powerHint(q), cantHint(q), fuelHint(q)].filter(Boolean));
   const done = S.results && !S.searching && q.trim() === S.lastQuery;
   if (done && q.trim() && loc.length) {     // 검색을 눌러도 내 장소(이름·메모)가 맞으면 맨 위에
     out.push(h('div', { class: 'sec-head' }, h('h2', { text: `내 장소 ${loc.length}곳` })));
@@ -416,6 +419,8 @@ function searchSheet() {
 async function doSearch() {
   const q = $('#q').value.trim();
   if (!q) return;
+  const fuel = fuelAsk(q);                 // ‘주유소’·‘LPG’만 적었으면 지도 검색 대신 그 목록을(v6.8)
+  if (fuel) { $('#q').blur(); if (S.screen !== 'search') go('search'); openFuel(fuel); return; }
   if (S.searchCtl) S.searchCtl.abort();
   const ctl = S.searchCtl = new AbortController();
   S.searching = true; S.lastQuery = q;
@@ -492,12 +497,12 @@ function placeSheet() {
   } else if (pk === 'origin' && S.trip) {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { S.trip.origin = p; S.pick = null; S.results = null; go('preview'); computeRoutes(); } }, '출발지로 설정'));
   } else if (pk === 'stop' && S.trip) {
-    acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { S.trip.stops.push(p); S.trip.follow = null; S.pick = null; S.results = null; go('preview'); computeRoutes(); } }, h('span', { svg: ic('plus', 20) }), '경유지로 추가'));
+    acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { putStop(p); S.trip.follow = null; S.pick = null; S.results = null; go('preview'); computeRoutes(); } }, h('span', { svg: ic('plus', 20) }), '경유지로 추가'));
   } else {
     acts.append(h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { if (S.trip && pk === 'dest') { S.trip.dest = p; S.trip.follow = null; S.pick = null; S.results = null; go('preview'); computeRoutes(); } else startTrip(p); } }, h('span', { svg: ic('nav', 20, true) }), '여기로 길 안내'));
     // 지하철역·충전할 곳(v6.4, near): 걸어서 가는 길을 바로(3km 안일 때). 핀 기준이면 핀에서 출발
     if ((stn != null || p.near) && !S.trip && sd != null && sd <= SUB_NEAR_M) acts.append(h('button', { class: 'btn', type: 'button', id: 'btnWalkSt', onclick: () => startTrip(p, { mode: 'walk', origin: sf && sf.origin }) }, h('span', { svg: ic('walk', 20) }), '걸어서'));
-    if (S.trip && S.trip.stops.length < 3 && pk !== 'dest') acts.append(h('button', { class: 'btn', type: 'button', onclick: () => { S.trip.stops.push(p); S.trip.follow = null; S.results = null; go('preview'); computeRoutes(); } }, '경유지로'));
+    if (S.trip && S.trip.stops.length < 3 && pk !== 'dest') acts.append(h('button', { class: 'btn', type: 'button', onclick: () => { putStop(p); S.trip.follow = null; S.results = null; go('preview'); computeRoutes(); } }, '경유지로'));
   }
   const fav = isFav(p);
   acts.append(h('button', { class: 'btn', type: 'button', 'aria-pressed': fav ? 'true' : 'false', 'aria-label': fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기',
@@ -505,6 +510,7 @@ function placeSheet() {
     h('span', { svg: ic('star', 20, fav) }), fav ? '저장됨' : '저장'));
   out.push(acts);
   if (ct) out.push(cantCard(ct));
+  if (p.fuel) out.push(fuelCard(p));                  // 주유소·가스충전소(v6.8)
   const bk = bookingKinds(p);                          // 기차역·버스터미널: 공식 예매 앱(v4.5)
   if (bk.length) out.push(bookingBox(bk));
   if (stn != null) out.push(stationTimes(stn));      // 지하철역: 다음 열차(시간표)·실시간은 지도 앱으로(v4.2)

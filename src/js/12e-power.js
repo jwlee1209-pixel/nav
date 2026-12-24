@@ -112,11 +112,12 @@ async function powerGo(x) {
   startTrip(p, { mode: 'walk' });
   if (S.trip) S.trip.after = back;
 }
-// 안내 중 들를 곳을 다음 경유지로 넣고 다시 찾는다
-function powerStop(p) {
+// 안내 중 들를 곳을 경유지로 넣고 다시 찾는다. k 남은 경유지 가운데 몇 번째 뒤에(0 = 바로 다음)
+function powerStop(p, k = 0) {
   const n = S.nav, q = cleanPlace(p);
   if (!n || !q || !S.me) return;
-  n.stops = [...n.stops.slice(0, n.visited), q, ...n.stops.slice(n.visited)];
+  const i = Math.min(n.stops.length, n.visited + k);
+  n.stops = [...n.stops.slice(0, i), q, ...n.stops.slice(i)];
   n.follow = null;
   MV.setTripMarks(null, n.stops.slice(n.visited), n.dest);
   toast(`${q.name}에 들렀다 갑니다`, 3000);

@@ -122,10 +122,13 @@ function pickOdStations(list, i) {
 
 // 실시간 도착은 지도 앱의 역 화면으로: 카카오맵 검색(앱은 역 자리 가까이에서), 네이버 지도 검색.
 // 수도권 밖은 ‘부산 서면역’처럼 도시 이름을 붙여 찾는다
-function stationLinks(i, appUrl = 'https://jwlee1209-pixel.github.io/nav/') {
+function stationLinks(i, appUrl) {
   const s = subSt(i), region = subLine(s[3][0])[3];
-  const q = (region === '수도권' ? '' : region + ' ') + subName(i), Q = encodeURIComponent(q), A = encodeURIComponent(appUrl);
-  const p = `${s[2].toFixed(6)},${s[1].toFixed(6)}`;
+  return mapLinks((region === '수도권' ? '' : region + ' ') + subName(i), { lat: s[2], lon: s[1] }, appUrl);
+}
+// 카카오맵·네이버 지도에서 그 이름으로 찾은 화면(역, 주유소 v6.8). at 이 자리 가까이에서
+function mapLinks(q, at, appUrl = 'https://jwlee1209-pixel.github.io/nav/') {
+  const Q = encodeURIComponent(q), A = encodeURIComponent(appUrl), p = `${at.lat.toFixed(6)},${at.lon.toFixed(6)}`;
   const kakaoWeb = `https://map.kakao.com/link/search/${Q}`;
   return {
     q, kakaoWeb,

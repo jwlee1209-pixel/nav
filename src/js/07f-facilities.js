@@ -101,17 +101,20 @@ function tollsForRoute(route) {
   return out;
 }
 
+// 선분마다 고속도로인지(1·0)
+function xwayMask(route) {
+  const n = route.coords.length, steps = route.steps || [], xw = new Uint8Array(n);
+  for (let k = 0; k < steps.length; k++) {
+    if (!facXway(steps[k])) continue;
+    const a = steps[k].idx, b = k + 1 < steps.length ? steps[k + 1].idx : n - 1;
+    for (let i = a; i < b; i++) xw[i] = 1;
+  }
+  return xw;
+}
 // 경로 위 휴게소·졸음쉼터·요금소(가까운 차례)
 function facsForRoute(route) {
   if (!route || !route.coords || !route.steps || route.mode === 'walk' || !facInit()) return [];
-  const { coords, cum, steps } = route;
-  // 고속도로 단계의 선분만 본다
-  const xw = new Uint8Array(coords.length);
-  for (let k = 0; k < steps.length; k++) {
-    if (!facXway(steps[k])) continue;
-    const a = steps[k].idx, b = k + 1 < steps.length ? steps[k + 1].idx : coords.length - 1;
-    for (let i = a; i < b; i++) xw[i] = 1;
-  }
+  const { coords, cum } = route, xw = xwayMask(route);      // 고속도로 단계의 선분만 본다
   const best = new Map(), M = 0.0055;
   for (let i = 0; i < coords.length - 1; i++) {
     if (!xw[i]) continue;
