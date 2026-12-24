@@ -109,7 +109,7 @@ ff = s.shapes.build_freeform(Inches(7.5), Inches(4.5))
 ff.add_line_segments([(Inches(9.5), Inches(1)), (Inches(11.5), Inches(4.5)), (Inches(9.5), Inches(3.4))], close=True)
 fs = ff.convert_to_shape(); fs.fill.solid(); fs.fill.fore_color.rgb = RGBColor(0xE0, 0x6C, 0x00)
 tb = s.shapes.add_textbox(Inches(0.6), Inches(4.4), Inches(6), Inches(1))
-run = tb.text_frame.paragraphs[0].add_run(); run.text = '하이퍼링크 글자'; run.hyperlink.address = 'https://www.kra.co.kr'
+run = tb.text_frame.paragraphs[0].add_run(); run.text = '하이퍼링크 글자'; run.hyperlink.address = 'https://example.com'
 tb2 = s.shapes.add_textbox(Inches(0.6), Inches(5.6), Inches(12), Inches(1.4))
 tf = tb2.text_frame; tf.word_wrap = True
 tf.text = '긴 문장 자동 줄바꿈 시험: 슬라이드 편집기는 글자 상자 너비에 맞춰 줄을 바꾸고, 저장한 뒤에도 같은 모양을 유지해야 합니다. The quick brown fox jumps over the lazy dog.'
