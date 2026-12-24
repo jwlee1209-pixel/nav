@@ -202,7 +202,7 @@ t('저장 꼴: 우선 경로 표시는 true 일 때만 남음', () => {
 console.log('길 이름');
 t('고속도로는 노선 번호보다 한글 이름(‘1’이 아니라 ‘경부고속도로’)', () => {
   assert.strictEqual(X.roadName(['1', '경부고속도로']), '경부고속도로');
-  assert.strictEqual(X.roadName(['AH1']), 'AH1');
+  assert.strictEqual(X.roadName(['NH14']), 'NH14', '번호만이 아닌 이름은 그대로');
   assert.strictEqual(X.roadName(['세종대로']), '세종대로');
   assert.strictEqual(X.roadName([]), '');
   const trip = JSON.parse(JSON.stringify(T.hwy.trip));
@@ -253,6 +253,14 @@ t('예비 경로 서버(OSRM)도 같은 규칙: 이름이 없으면 노선 번�
   assert.strictEqual(r.steps[1].name, '57번 도로');
   assert.strictEqual(r.steps[2].name, '중부고속도로');       // 시험 자리(서울)의 35번 고속도로
   assert.strictEqual(r.steps[0].name, '세종대로');
+});
+t('아시안 하이웨이 번호(AH1)는 이름으로 부르지 않음(v7.1)', () => {
+  const nm = (...a) => X.roadNames(...a).name;
+  assert.strictEqual(nm(['AH1', '1'], [], false), '1번 도로');
+  assert.strictEqual(nm(['AH1', '1'], ['AH1', '1', '통일로'], false), '통일로');
+  assert.strictEqual(nm(['1', 'AH1'], [], true), '경부고속도로');
+  assert.strictEqual(nm(['AH1'], [], false), '');
+  assert.strictEqual(nm(['AH1'], ['가온로'], false), '가온로');
 });
 t('이정표에 번호만 있으면 ‘21번 도로 방면’', () => {
   const trip = JSON.parse(JSON.stringify(T.hwy.trip)), m = trip.legs[0].maneuvers;

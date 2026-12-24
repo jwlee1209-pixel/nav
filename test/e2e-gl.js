@@ -12,9 +12,10 @@ fs.mkdirSync(OUT, { recursive: true });
 const FILE = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓', m); };
-const P = F.P;
+// 신갈분기점 3.2 km 북쪽에서 출발(v7.1: 갈림길의 자리와 달리는 방향까지 맞아야 색을 붙인다)
+const A = G.offsetPt([127.1036, 37.29], 0, 3200);
 
-// 출발(서울시청 앞 가짜 지도)에서 남쪽으로: 고속도로 3.2 km → 출구 → 진출로 갈래(왼쪽) → 영동고속도로 → 나들목 → 도착
+// 남쪽으로: 고속도로 3.2 km → 출구 → 진출로 갈래(왼쪽) → 영동고속도로 → 나들목 → 도착
 const KO = name => ['1', name];
 const SEGS = [
   { m: 3200, type: 1, names: KO('경부고속도로'), hw: true, brg: 180 },
@@ -24,12 +25,12 @@ const SEGS = [
   { m: 500, type: 20, names: [], hw: true, toward: ['동수원'], brg: 280 },
   { m: 700, type: 10, names: ['동수원로'], hw: false, brg: 0 },
 ];
-const TRIP = F.xtrip(SEGS, P.A);
+const TRIP = F.xtrip(SEGS, A);
 const END = G.decodePolyline(TRIP.legs[0].shape, 6).pop();
 
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, geolocation: { latitude: P.A[1], longitude: P.A[0], accuracy: 8 }, permissions: ['geolocation'], locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, geolocation: { latitude: A[1], longitude: A[0], accuracy: 8 }, permissions: ['geolocation'], locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   await mock.install(context);
   await context.route(/valhalla1\.openstreetmap\.de\/route/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ trip: TRIP, alternates: [] }) }));
   const seed = { settings: { theme: 'day', fullscreen: false }, work: { name: '수원 사무실', addr: '가상 주소', lat: END[1], lon: END[0] } };
@@ -46,7 +47,7 @@ const END = G.decodePolyline(TRIP.legs[0].shape, 6).pop();
 
   await page.goto(FILE);
   await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 15000 });
-  await ev(([lon, lat]) => window.__navi.onPos({ coords: { longitude: lon, latitude: lat, accuracy: 6, speed: 0, heading: null } }), P.A);
+  await ev(([lon, lat]) => window.__navi.onPos({ coords: { longitude: lon, latitude: lat, accuracy: 6, speed: 0, heading: null } }), A);
   await page.waitForTimeout(500);
 
   console.log('경로: 신갈분기점에 녹색 유도선');

@@ -152,10 +152,10 @@ function xwayName(no, loc) {
   const v = XW_NAME[no], n = typeof v === 'function' ? (loc ? v(loc) : '') : v;
   return !n ? no + '번 고속도로' : n.includes('고속도로') ? n : n + '고속도로';
 }
-const RN_KO = /[가-힣]/, RN_NO = /^\d+(-\d+)?$/;
+const RN_KO = /[가-힣]/, RN_NO = /^\d+(-\d+)?$/, RN_AH = /^AH\s?\d+$/i;      // AH1: 아시안 하이웨이 번호(이정표에 없는 이름이라 부르지 않는다, v7.1)
 // { name 들어설 때 부르는 이름, along 따라갈 때의 이름(다르면), xno 이름이 없던 고속도로의 번호, old v6.9 까지 쓰던 이름(배운 기록을 이어 쓰려고) }
 function roadNames(names, begin = [], hw = false, loc = null) {
-  const list = names && names.length ? names : begin || [];
+  const own = (names || []).filter(n => !RN_AH.test(n)), list = own.length ? own : (begin || []).filter(n => !RN_AH.test(n));
   const old = list.find(n => RN_KO.test(n)) || list.find(n => !/^[\d\s-]+$/.test(n)) || list[0] || '';
   const no = RN_KO.test(old) ? '' : list.map(n => String(n).trim()).find(n => RN_NO.test(n)) || '';
   if (!no) return { name: old };
@@ -182,8 +182,8 @@ function normValhalla(trip, k) {
       if (kind === 'depart' && li > 0) kind = 'skip';
       if (kind === 'arrive' && li < legs.length - 1) kind = 'waypoint';
       const sign = m.sign || {};
-      const toward = signText(sign.exit_toward_elements);
-      const branch = signText(sign.exit_branch_elements);
+      const toward = signText(sign.exit_toward_elements).filter(w => !RN_AH.test(w));
+      const branch = signText(sign.exit_branch_elements).filter(w => !RN_AH.test(w));
       const bi = m.begin_shape_index || 0;
       steps.push({
         idx: base + bi, leg: li, kind, mod: mod || null,
@@ -1092,7 +1092,7 @@ function finalizeRoute(coords, steps, meta) {
     const nx = steps[i + 1];
     steps[i].span = nx ? Math.max(0, nx.at - steps[i].at) : 0;
   }
-  if (typeof attachGuideLines === 'function') attachGuideLines(steps);   // 고속도로 갈림길의 노면 색깔 유도선
+  if (typeof attachGuideLines === 'function') attachGuideLines(steps, cc, cum);   // 고속도로 갈림길의 노면 색깔 유도선
   for (const s of steps) {                          // 차선 안내(v5.3): 이 회전에 쓸 차로
     s.lanesRec = s.lanes && s.kind !== 'depart' && s.kind !== 'arrive' && s.kind !== 'waypoint' ? laneRec(s.lanes) : null;
     s.laneSay = s.lanesRec ? lanePhrase(s.lanesRec) : '';
