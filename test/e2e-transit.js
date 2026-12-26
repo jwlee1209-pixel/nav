@@ -2,8 +2,8 @@
 //  · 키 없이: ‘대중교통’ → 카카오맵으로 넘기는 칸(ODsay 에 묻지 않음), 정렬 단추
 //  · 설정 → 대중교통: 키 시험(틀린 키·맞는 키), 키를 넣고 닫으면 다시 찾기
 //  · 경로 카드(시간·요금·환승·걷기·구간 띠·탈 곳), 지도에 그리기, 정렬(다시 묻지 않음), 카드 고르기
-//  · 모의 이동: 걷기 → 타기 → 내리기 → 갈아타기 → 도착(말·화면), 기록에 넣지 않음
-//  · 실제 안내: 손으로 넘기기(도착했어요·탔어요·내렸어요), 끝내기
+//  · 모의 이동: 걷기 → 타기 → 내리기 → 갈아타기 → 출구로 나가기 → 도착(말·화면), 기록에 넣지 않음
+//  · 실제 안내: 손으로 넘기기(도착했어요·탔어요·내렸어요·나왔어요), 끝내기
 //  · 700m 안: ‘도보로 찾기’, 기본 이동 방법 = 대중교통, 320px 화면, 안드로이드에서 앱으로 넘기는 주소
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -29,7 +29,7 @@ async function newPage(browser, { ua, width = 390 } = {}) {
     if (!fs.existsSync(fp)) return r.fulfill({ status: 404, body: 'nf' });
     r.fulfill({ status: 200, headers: { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }, body: fs.readFileSync(fp) });
   });
-  const log = await mock.install(context, {});
+  const log = await mock.install(context, { bike: true });      // bike: 걷는 길을 요청한 두 곳을 잇는 ㄱ자로(v7.4)
   await context.addInitScript(() => {
     window.__said = [];
     if (window.speechSynthesis) { speechSynthesis.speak = u => window.__said.push(u.text); speechSynthesis.cancel = () => {}; }
@@ -101,16 +101,27 @@ async function newPage(browser, { ua, width = 390 } = {}) {
   t('키를 넣고 닫으면 다시 찾음(ODsay 한 번)', () => assert.strictEqual(odsayN(), before + 1));
 
   // 3. 경로 카드
-  const cards = await page.$$eval('.rcard--tr', cs => cs.map(c => ({ time: c.querySelector('.rcard__time').textContent, info: c.querySelector('.rcard__info').textContent, bar: [...c.querySelectorAll('.tbar__seg')].map(s => s.textContent), via: c.querySelector('.rcard__via').textContent, label: c.getAttribute('aria-label') })));
+  // 추천(v7.4): 걸리는 시간(기다리기까지) + 갈아타기 한 번에 5분 → 지하철만(tr2) · 버스만(tr1) · 버스 + 지하철(tr0)
+  const order = async () => page.$$eval('.rcard--tr', xs => xs.map(x => x.dataset.id));
+  // 고른 길의 걷는 길(경로 서버)을 다 받을 때까지
+  const ways = () => page.waitForFunction(() => { const t = window.__navi.S.trip.tr, l = t.list[t.sel].legs; return l.filter(x => x.kind === 'walk').every(x => x.way || x.noWay); }, null, { timeout: 15000 });
+  const o0 = await order(), t2 = await page.$$eval('.rcard--tr .rcard__time', xs => xs.map(x => x.textContent));
+  t('추천: 29분(환승 없음) → 28분(환승 1번 — 1분 빠른 것으로는 앞에 오지 않는다) → 33분', () => assert.deepStrictEqual([o0, t2], [['tr2', 'tr0', 'tr1'], ['29분', '28분', '33분']]));
+  await ways();
+  const o0w = await order(), t2w = await page.$$eval('.rcard--tr .rcard__time', xs => xs.map(x => x.textContent));
+  t('실제 걷는 길이 어림과 비슷하면 시간·차례 그대로', () => assert.deepStrictEqual([o0w, t2w], [o0, t2]));
+  const cards = await page.$$eval('.rcard--tr', cs => cs.map(c => ({ id: c.dataset.id, time: c.querySelector('.rcard__time').textContent, info: c.querySelector('.rcard__info').textContent, bar: [...c.querySelectorAll('.tbar__seg')].map(s => s.textContent), via: c.querySelector('.rcard__via').textContent, label: c.getAttribute('aria-label') })));
   t('카드 3장', () => assert.strictEqual(cards.length, 3));
-  t('추천 카드: 20분·1,500원·환승 1번·걷기 590m', () => assert(cards[0].time === '20분' && /1,500원/.test(cards[0].info) && /환승 1번/.test(cards[0].info) && /걷기 590m/.test(cards[0].info), JSON.stringify(cards[0])));
-  t('구간 띠: 걷기 분·버스 번호·지하철 노선', () => assert.deepStrictEqual(cards[0].bar, ['3', '472', '3', '4호선', '4']));
+  const c0 = cards.find(c => c.id === 'tr0');
+  t('카드: 28분(기다리기까지)·1,500원·환승 1번·걷기 590m', () => assert(c0.time === '28분' && /1,500원/.test(c0.info) && /환승 1번/.test(c0.info) && /걷기 590m/.test(c0.info), JSON.stringify(c0)));
+  t('구간 띠: 걷기 분·버스 번호·지하철 노선', () => assert.deepStrictEqual(c0.bar, ['3', '472', '4', '4호선', '6']));
   const ov = await page.$$eval('.tbar', bs => bs.map(b => [...b.children].every(c => c.scrollWidth <= c.clientWidth + 1)));
   t('구간 띠 글이 잘리지 않음', () => assert.deepStrictEqual(ov, [true, true, true]));
-  t('탈 곳·배차', () => assert.strictEqual(cards[0].via, '가온시청앞 정류장에서 472·7212번 버스 · 배차 약 8분'));
-  t('화면 낭독기: 구간을 말로', () => assert(cards[0].label.includes('도보 3분, 472·7212번 버스 3정거장, 도보 3분, 4호선 2개 역, 도보 4분'), cards[0].label));
-  t('환승 없음', () => assert(/환승 없음/.test(cards[1].info)));
+  t('탈 곳·배차', () => assert.strictEqual(c0.via, '가온시청앞 정류장에서 472·7212번 버스 · 배차 약 8분'));
+  t('화면 낭독기: 구간을 말로', () => assert(c0.label.includes('도보 3분, 472·7212번 버스 3정거장, 도보 4분, 4호선 2개 역, 도보 6분'), c0.label));
+  t('환승 없음', () => assert(/환승 없음/.test(cards.find(c => c.id === 'tr1').info)));
   const feats = () => page.evaluate(() => { const d = window.__navi.MV.map.getSource('transit').serialize().data; return d.features.map(f => f.properties.k + (f.properties.c ? ':' + f.properties.c : '')); });
+  await page.click('.rcard--tr[data-id="tr0"]');
   const f0 = await feats();
   t('지도: 걷기 점선·노선 색 선·정류장', () => {
     assert(f0.includes('walk') && f0.includes('ride:#3D5BAB') && f0.includes('ride:#00A5DE'), f0.join(' '));
@@ -121,21 +132,21 @@ async function newPage(browser, { ua, width = 390 } = {}) {
   await page.screenshot({ path: path.join(OUT, 'transit-3-list.png') });
   // 정렬: 다시 묻지 않음
   const n0 = odsayN();
-  const order = async () => page.$$eval('.rcard--tr .rcard__time', xs => xs.map(x => x.textContent));
   await page.click('#plan .prefs button:has-text("빠른 순")');
   const o1 = await order();
   await page.click('#plan .prefs button:has-text("환승 적은 순")');
   const o2 = await order();
   await page.click('#plan .prefs button:has-text("덜 걷는 순")');
   const o3 = await order();
-  t('빠른 순·환승 적은 순·덜 걷는 순', () => assert.deepStrictEqual([o1, o2, o3], [['18분', '20분', '25분'], ['18분', '25분', '20분'], ['25분', '20분', '18분']]));
+  t('빠른 순·환승 적은 순·덜 걷는 순', () => assert.deepStrictEqual([o1, o2, o3], [['tr0', 'tr2', 'tr1'], ['tr2', 'tr1', 'tr0'], ['tr1', 'tr0', 'tr2']]));
   t('정렬은 다시 묻지 않음', () => assert.strictEqual(odsayN(), n0));
   await page.click('#plan .prefs button:has-text("추천")');
-  await page.click('.rcard--tr >> nth=2');
+  await page.click('.rcard--tr[data-id="tr2"]');
   const sel = await page.$$eval('.rcard--tr', cs => cs.map(c => c.getAttribute('aria-pressed')));
   const f2 = await feats();
-  t('카드 고르기: 지도도 그 길로', () => { assert.deepStrictEqual(sel, ['false', 'false', 'true']); assert(!f2.includes('ride:#3D5BAB') && f2.includes('ride:#00A5DE')); });
-  await page.click('.rcard--tr >> nth=0');
+  t('카드 고르기: 지도도 그 길로', () => { assert.deepStrictEqual(sel, ['true', 'false', 'false']); assert(!f2.includes('ride:#3D5BAB') && f2.includes('ride:#00A5DE')); });
+  await page.click('.rcard--tr[data-id="tr0"]');
+  await ways();
 
   // 4. 모의 이동
   const trips0 = await page.evaluate(() => window.__navi.store.trips.length);
@@ -145,10 +156,10 @@ async function newPage(browser, { ua, width = 390 } = {}) {
   await page.waitForTimeout(300);
   const g0 = await page.evaluate(() => ({ title: document.querySelector('#mpTitle').textContent, sub: document.querySelector('#mpSub').textContent, next: document.querySelector('#gNext').textContent, mode: document.querySelector('#app').dataset.mode,
     spd: getComputedStyle(document.querySelector('#speed')).display, hint: document.querySelector('#nexthint').innerText.replace(/\n+/g, ' ') }));
-  t('걷기: 정류장까지, 탈 버스', () => assert.deepStrictEqual([g0.title, g0.sub], ['가온시청앞 정류장까지 걷기', '472·7212번 버스 · 배차 약 8분']));
+  t('걷기: 정류장까지, 탈 버스', () => assert.deepStrictEqual([g0.title, g0.sub], ['가온시청앞 정류장까지 걷기', '472·7212번 버스 · 가온광장 방면 · 배차 약 8분']));
   t('손으로 넘기는 단추: 도착했어요', () => assert.strictEqual(g0.next, '도착했어요'));
   t('속도 표시 숨김', () => assert.deepStrictEqual([g0.mode, g0.spd], ['transit', 'none']));
-  t('그 다음: 처음 타는 버스는 ‘타기’', () => assert.strictEqual(g0.hint, '그 다음 472·7212번 버스 타기'));
+  t('그 다음: 처음 타는 버스는 ‘타기’', () => assert.strictEqual(g0.hint, '그 다음 472·7212번 버스 타기 ›'));
   await page.screenshot({ path: path.join(OUT, 'transit-4-walk.png') });
   const titles = new Set();
   const shots = { ride: false, sub: false };
@@ -164,12 +175,12 @@ async function newPage(browser, { ua, width = 390 } = {}) {
   const said = await page.evaluate(() => window.__said.slice());
   const scr = await page.evaluate(() => window.__navi.S.screen);
   t('끝까지 가면 도착 → 첫 화면', () => assert.strictEqual(scr, 'home'));
-  t('화면: 버스 타기 → 내리기 → 출구까지 걷기 → 지하철 타기 → 내리기 → 목적지까지 걷기', () => {
-    for (const x of ['472·7212번 버스 타기', '가온종로2가에서 내리기', '가온종로3가역 2번 출구까지 걷기', '4호선 타기', '가온동문역에서 내리기', '대학로 테스트 목적지까지 걷기']) assert(titles.has(x), x + ' / ' + [...titles].join(' | '));
+  t('화면: 버스 타기 → 내리기 → 출구까지 걷기 → 지하철 타기 → 내리기 → 출구로 나가기 → 목적지까지 걷기', () => {
+    for (const x of ['472·7212번 버스 타기', '가온종로2가에서 내리기', '가온종로3가역 2번 출구까지 걷기', '4호선 타기', '가온동문역에서 내리기', '가온동문역 밖으로 나가기', '대학로 테스트 목적지까지 걷기']) assert(titles.has(x), x + ' / ' + [...titles].join(' | '));
   });
   t('말: 타세요·다음 정류장에서 내리세요·내리세요·도착', () => {
     const all = said.join(' / ');
-    for (const x of ['대중교통 안내를 시작합니다', '472번이나 7212번 버스를 타세요', '다음 정류장, 가온종로2가에서 내리세요', '가온종로2가입니다. 내리세요', '4호선 가온동문 방면 열차를 타세요', '다음 역, 가온동문역에서 내리세요', '1번 출구로 나가세요', '목적지에 도착했습니다']) assert(all.includes(x), x + ' / ' + all);
+    for (const x of ['대중교통 안내를 시작합니다', '472번이나 7212번 버스를 타세요', '다음 정류장, 가온종로2가에서 내리세요', '가온종로2가입니다. 내리세요', '4호선 가온종로5가 방면 열차를 타세요', '가온동문역에서 내려 1번 출구로 나갑니다', '다음 역, 가온동문역에서 내리세요. 1번 출구로 나갑니다', '1번 출구로 나가세요', '우회전입니다', '목적지에 도착했습니다']) assert(all.includes(x), x + ' / ' + all);
   });
   const trips1 = await page.evaluate(() => window.__navi.store.trips.length);
   t('주행 기록에 넣지 않음', () => assert.strictEqual(trips1, trips0));
@@ -184,12 +195,13 @@ async function newPage(browser, { ua, width = 390 } = {}) {
   await page.waitForFunction(() => { const t = window.__navi.S.trip; return t && (t.routes.length || (t.tr && t.tr.done)); }, null, { timeout: 15000 });
   if (!(await page.evaluate(() => window.__navi.S.trip.mode === 'transit'))) { await page.click('#mode-transit'); await trDone(); }
   await page.waitForSelector('.rcard--tr');
+  await page.click('.rcard--tr[data-id="tr0"]');
   await page.evaluate(() => { window.__said.length = 0; });
   await page.click('#btnStart');
   await page.waitForFunction(() => window.__navi.S.screen === 'guide');
   await page.waitForTimeout(300);
   const steps = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     const st = await page.evaluate(() => [document.querySelector('#gNext').textContent, document.querySelector('#mpTitle').textContent]);
     steps.push(st.join(' → '));
     if (await page.evaluate(() => document.querySelector('#gNext').hidden)) break;
@@ -198,7 +210,7 @@ async function newPage(browser, { ua, width = 390 } = {}) {
   }
   t('손으로 넘기기: 도착했어요 → 탔어요 → 내렸어요 …', () => assert.deepStrictEqual(steps, [
     '도착했어요 → 가온시청앞 정류장까지 걷기', '탔어요 → 472·7212번 버스 타기', '내렸어요 → 가온종로2가에서 내리기',
-    '도착했어요 → 가온종로3가역 2번 출구까지 걷기', '탔어요 → 4호선 타기', '내렸어요 → 가온동문역에서 내리기', '도착했어요 → 대학로 테스트 목적지까지 걷기']));
+    '도착했어요 → 가온종로3가역 2번 출구까지 걷기', '탔어요 → 4호선 타기', '내렸어요 → 가온동문역에서 내리기', '나왔어요 → 가온동문역 밖으로 나가기', '도착했어요 → 대학로 테스트 목적지까지 걷기']));
   const arrived = await page.evaluate(() => [document.querySelector('#gNext').hidden, document.querySelector('#mpTitle').textContent, document.querySelector('#mpSub').textContent]);
   t('마지막 ‘도착했어요’: 도착 화면(단추 숨김)', () => assert.deepStrictEqual(arrived, [true, '대학로 테스트 목적지', '도착했습니다']));
   await page.waitForFunction(() => window.__navi.S.screen === 'home', null, { timeout: 6000 });

@@ -60,7 +60,7 @@ function fmtWon(n) {
 
 // 한국어 조사: 받침 여부에 따라 을/를, 이/가, 은/는, 으로/로 등
 function lastHangulJong(word) {
-  const s = String(word).trim();
+  const s = String(word).trim().replace(/[)\]]+$/, '');      // ‘9호선(급행)으로’: 닫는 괄호 앞 글자로(v7.4)
   const c = s.charCodeAt(s.length - 1);
   if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28;
   const ch = s.slice(-1);

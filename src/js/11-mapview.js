@@ -215,13 +215,20 @@ const MV = {
     const lineF = (k, coords, c) => ({ type: 'Feature', properties: { k, c: c || '' }, geometry: { type: 'LineString', coordinates: coords } });
     if (it) {
       const legs = it.legs.slice(from);
-      const ends = l => (l.kind === 'walk' ? [l.from, l.to] : [l.stops[0], l.stops[l.stops.length - 1]]);
+      const ends = l => (l.kind === 'walk' ? [l.at || l.from, l.to] : [l.stops[0], l.stops[l.stops.length - 1]]);
       legs.forEach((l, i) => {
         if (i > 0) { const a = ends(legs[i - 1])[1], b = ends(l)[0]; if (hav(ll(a), ll(b)) > 3) feats.push(lineF('walk', [ll(a), ll(b)])); }
-        if (l.kind === 'walk') { if (hav(ll(l.from), ll(l.to)) > 3) feats.push(lineF(l.far ? 'far' : 'walk', [ll(l.from), ll(l.to)])); return; }
+        if (l.kind === 'walk') {
+          // 걷는 길을 받았으면 그 길대로, 아니면 곧은 점선. 지하철에서 나갈 출구는 노란 번호표(v7.4)
+          if (hav(ll(l.from), ll(l.to)) > 3) feats.push(lineF(l.far ? 'far' : 'walk', legLine(l)));
+          if (l.exit) feats.push({ type: 'Feature', properties: { k: 'exit', c: '', name: l.exit.no }, geometry: { type: 'Point', coordinates: ll(l.exit) } });
+          return;
+        }
+        if (l.exitIn) feats.push({ type: 'Feature', properties: { k: 'exit', c: '', name: l.exitIn.no }, geometry: { type: 'Point', coordinates: ll(l.exitIn) } });
         const c = l.lines[0].color;
         feats.push(lineF(l.inter ? 'inter' : 'ride', l.stops.map(ll), c));      // 도시간 구간(v4.7)은 끊은 선
         l.stops.forEach((q, j) => {
+          if (q.skip) return;            // 서지 않고 지나는 정류장(v7.4)
           const end = j === 0 || j === l.stops.length - 1;
           feats.push({ type: 'Feature', properties: { k: 'stop', c, end, name: end ? stName(l, q) : '' }, geometry: { type: 'Point', coordinates: ll(q) } });
         });

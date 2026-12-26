@@ -591,6 +591,7 @@ function finishNav(arrived) {
   powerEnd(n, arrived);
   if (n.simObj) n.simObj.stop();
   if (n.rerouteCtl) n.rerouteCtl.abort();
+  if (n.wayCtl) n.wayCtl.abort();         // 대중교통: 걷는 길 받기(v7.4)
   clearInterval(n.watch);
   clearTimeout(n.arriveT);
   if (n.legs) endLegs(n);
@@ -621,6 +622,7 @@ function finishNav(arrived) {
   MV.setTripMarks(null, [], null);
   banner(null);
   $('#nexthint').hidden = true;
+  if (n.tg) hintButton(false);
   go('home');
   if (S.me) { MV.moveVeh([S.me.lon, S.me.lat], null, { arrow: false }); MV.follow = true; MV.map.easeTo({ center: [S.me.lon, S.me.lat], zoom: 16, duration: 700 }); }
   if (arrived) toast(`도착했습니다 · ${fmtDur(act)} 걸렸습니다`, 4000);
@@ -746,7 +748,7 @@ function openSettings() {
       h('p', null, '경로: ', h('a', { href: 'https://valhalla.github.io/valhalla/', target: '_blank', rel: 'noopener', text: 'Valhalla' }), ' · ', h('a', { href: 'https://routing.openstreetmap.de/about.html', target: '_blank', rel: 'noopener', text: 'OSRM' }), ' (FOSSGIS 공개 서버, 초당 1회 이하·가벼운 개인 사용)'),
       h('p', null, '검색: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' · Nominatim — ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim 이용 정책' }), '(자동완성 금지, 초당 1회 이하, 결과 저장 후 재사용)을 지키도록 검색 버튼을 눌렀을 때만 요청하고 결과를 이 기기에 7일간 보관합니다.'),
       h('p', null, '주소·건물 검색(인증키를 넣은 경우): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '브이월드(국토교통부 공간정보 오픈플랫폼)' }), ' 검색·지오코더 API'),
-      h('p', null, '대중교통: 키를 넣은 경우 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' 대중교통 길찾기 API, 없으면 카카오맵·네이버 지도로 출발·도착만 넘깁니다(실시간 도착 정보는 그 앱에서).'),
+      h('p', null, '대중교통: 키를 넣은 경우 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' 대중교통 길찾기 API, 없으면 카카오맵·네이버 지도로 출발·도착만 넘깁니다(실시간 도착 정보는 그 앱에서). 지하철을 갈아타러 걷는 시간은 서울교통공사 「환승역거리 소요시간 정보」(', h('a', { href: 'https://www.data.go.kr/data/15044419/fileData.do', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), ')로 어림합니다.'),
       h('p', null, '휴대폰을 충전하는 역: 지방자치단체 「전국전동휠체어급속충전기표준데이터」와 국가철도공단 「휴대폰충전설비」에서 골라 앱에 넣은 목록, 키를 넣은 경우에는 새로 받은 「전국전동휠체어급속충전기표준데이터」와 국토교통부 「철도역 충전설비」(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), '). 편의점: 브이월드·OpenStreetMap(Photon·Nominatim). 보조배터리 대여 기계의 위치는 각 회사의 앱에서 봅니다.'),
       h('p', null, '자전거 대여소: 키를 넣은 경우 행정안전부 한국지역정보개발원 「전국 공영자전거 실시간 정보」(', h('a', { href: 'https://www.data.go.kr/data/15126639/openapi.do', target: '_blank', rel: 'noopener', text: '공공데이터포털' }), '), 없으면 ', h('a', { href: 'https://citybik.es', target: '_blank', rel: 'noopener', text: 'CityBikes' }), ' 공개 자료. 스윙·지쿠 같은 전기자전거의 위치는 공개된 자료가 없습니다.'),
       h('p', null, '실시간 교통: ', h('a', { href: 'https://www.its.go.kr/opendata/', target: '_blank', rel: 'noopener', text: '국가교통정보센터(ITS)' }), ' 교통소통정보 지도 타일·WFS(도로 구간 색, 고속국도·일반국도 통과 속도 — 5분 단위, 인증키 없이 공개)'),

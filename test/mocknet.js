@@ -146,6 +146,8 @@ let TRIPS = null;
 function valhallaAnswer(req, log, opt = {}) {
   // 자전거(v6.3)는 두 곳을 ㄱ자로 잇는 길. opt.bike 면 도보도 그렇게(대여소까지·대여소에서 걷는 길이 요청한 두 곳을 잇게)
   if (req.costing === 'bicycle') return F.cornerResponse(req, ((req.costing_options || {}).bicycle || {}).cycling_speed || 16);
+  // opt.longWalk(v7.4): 500m 넘게 떨어진 두 곳은 북쪽으로 크게 돌아가는 걷는 길(곧은 거리의 2.4배쯤)
+  if (req.costing === 'pedestrian' && opt.longWalk) { const [a, b] = req.locations; if (G.hav([a.lon, a.lat], [b.lon, b.lat]) > 500) return F.cornerResponse({ ...req, locations: [a, { lat: (a.lat + b.lat) / 2 + 0.006, lon: (a.lon + b.lon) / 2 }, b] }, 4.5); }
   if (req.costing === 'pedestrian') return opt.bike ? F.cornerResponse(req, 4.5) : F.walkResponse();
   const auto = (req.costing_options && req.costing_options.auto) || {};
   if (auto.maneuver_penalty) return F.easyResponse();
@@ -367,6 +369,7 @@ async function install(context, opt = {}) {
       : dd < 700 ? { error: { code: '-98', msg: '출, 도착지가 700m이내입니다.' } }
       : link && link.fail ? { error: { code: '-99', msg: '검색결과가 없습니다.' } }
       : link ? F.odsayCityPaths(sx, sy, ex, ey)
+      : opt.odsay ? opt.odsay()          // 다른 가상 길(v7.4)
       : dd > 40000 && opt.odsayInter !== false ? F.odsayInterPaths(sx, sy, ex, ey)
       : F.odsayPaths();
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });

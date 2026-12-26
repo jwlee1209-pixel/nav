@@ -3,7 +3,7 @@
 // is only saved for the next time (v7.0). Icons and manifest are cache-first. Map tiles, search and routing requests are not touched.
 // Only files directly in this folder belong to the app. Sub-folders hold other apps on the
 // same site (e.g. ppt/ = PPT editor) and are never touched or cached here (v2.2).
-const CACHE = 'gilnavi-v7.3';
+const CACHE = 'gilnavi-v7.4';
 const WAIT = 3000;
 const SHELL = ['./', './manifest.json', './icon-192.png', './icon-512.png', './cameras.json', './fuel.json'];
 self.addEventListener('install', e => {

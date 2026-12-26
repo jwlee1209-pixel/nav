@@ -164,24 +164,24 @@ const INTENT = pkg => `intent://#Intent;action=android.intent.action.MAIN;catego
   // 먼 길 대중교통 길(v4.7): 역·터미널까지 도시내 길을 이어 붙인 길
   const TR1 = await k.page.$$eval('.rcard--tr', cs => cs.map(c => ({ time: c.querySelector('.rcard__time').textContent, info: c.querySelector('.rcard__info').textContent,
     segs: [...c.querySelectorAll('.tbar__seg')].map(x => x.textContent), via: [...c.querySelectorAll('.rcard__via')].map(x => x.textContent) })));
-  t('먼 길: 도시간 길 넷(KTX·고속버스·SRT·시외버스)', () => assert.deepStrictEqual(TR1.map(x => x.segs.find(v => /KTX|SRT|버스$/.test(v))), ['KTX', '고속버스', 'SRT', '시외버스']));
-  t('KTX 길: 1호선으로 가온역 → KTX → 300번 버스(역까지 걸어가라고 하지 않음), 1시간 26분, 26,600원', () => {
-    assert.deepStrictEqual(TR1[0].segs, ['3', '1호선', '3', 'KTX', '3', '300', '3']);
+  t('먼 길: 도시간 길 넷(KTX·고속버스·SRT·시외버스)', () => assert.deepStrictEqual(TR1.map(x => x.segs.find(v => /KTX|SRT|버스$/.test(v))), ['KTX', 'SRT', '고속버스', '시외버스']));      // 추천(v7.4): 걸리는 시간 + 갈아타기 한 번에 5분
+  t('KTX 길: 1호선으로 가온역 → KTX → 300번 버스(역까지 걸어가라고 하지 않음), 1시간 39분(1호선·버스 기다리기 7분까지), 26,600원', () => {
+    assert.deepStrictEqual(TR1[0].segs, ['3', '1호선', '3', 'KTX', '6', '300', '6']);
     assert.deepStrictEqual(TR1[0].via, ['가온역에서 KTX → 나래남역 · 배차 약 30분']);
-    assert.strictEqual(TR1[0].time, '1시간 26분');
+    assert.strictEqual(TR1[0].time, '1시간 39분');
     assert(/^26,600원· 환승 2번· 걷기 \d+m$/.test(TR1[0].info), TR1[0].info);
   });
   t('고속버스 길: 출발 쪽 길을 못 찾은 구간은 ‘이동’과 알림 줄', () => {
-    assert.deepStrictEqual(TR1[1].segs, ['이동', '고속버스', '3', '300', '3']);
-    assert.deepStrictEqual(TR1[1].via, ['가온고속버스터미널에서 고속버스 → 나래고속버스터미널 · 배차 약 40분', '역·터미널까지 가는 대중교통 길은 찾지 못했습니다(‘이동’ — 지하철·버스나 택시로)']);
+    assert.deepStrictEqual(TR1[2].segs, ['이동', '고속버스', '4', '300', '4']);
+    assert.deepStrictEqual(TR1[2].via, ['가온고속버스터미널에서 고속버스 → 나래고속버스터미널 · 배차 약 40분', '역·터미널까지 가는 대중교통 길은 찾지 못했습니다(‘이동’ — 지하철·버스나 택시로)']);
   });
   t('ODsay: 먼 길 한 번 + 역·터미널까지·에서 도시내 길 7번(도착지 700m 안 터미널은 안 물음)', () => assert.strictEqual(k.log.filter(x => x.startsWith('odsay ')).length, 8));
-  const trNote = await k.page.$$eval('.note', ns => ns.map(x => x.textContent).find(x => x.startsWith('대중교통 길: ODsay')) || '');
+  const trNote = await k.page.$$eval('.note', ns => ns.map(x => x.textContent).find(x => x.includes('대중교통 길: ODsay')) || '');
   t('알림 글: 먼 길은 따로 찾아 이었고 출발 시각에 따라 더 걸릴 수 있음', () => assert(/먼 길은 역·터미널까지 가는 길과 내려서 가는 길을 따로 찾아 이었습니다/.test(trNote), trNote));
   const mf = () => k.page.evaluate(() => window.__navi.MV.map.getSource('transit').serialize().data.features.map(f => f.properties.k + (f.properties.c ? ':' + f.properties.c : '')));
   const M1 = await mf();
   t('지도: KTX 는 끊은 선(노선 색), 1호선·버스는 노선 색 선', () => assert(M1.includes('inter:#1B5BB0') && M1.includes('ride:#0052A4') && M1.includes('ride:#3D5BAB') && !M1.includes('far'), M1.join(' ')));
-  await k.page.click('.rcard--tr >> nth=1');
+  await k.page.click('.rcard--tr >> nth=2');
   const M2 = await mf();
   t('지도: 고르면 그 길 — ‘이동’ 구간 끊은 선, 고속버스', () => assert(M2.includes('far') && M2.includes('inter:#7B4A26'), M2.join(' ')));
   await k.page.evaluate(() => window.__navi.setSheetSize('full'));

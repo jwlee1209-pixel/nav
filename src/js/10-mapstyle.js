@@ -147,6 +147,10 @@ function mapLayers(P) {
     { id: 'tr-name', type: 'symbol', source: 'transit', minzoom: 12, filter: ['all', ['==', ['get', 'k'], 'stop'], ['get', 'end']],
       layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11.5, 17, 14], 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true, 'text-padding': 2 },
       paint: text(13, P.trText) },
+    // 지하철 출구 번호(v7.4): 역의 표지처럼 노란 바탕에 검은 번호
+    { id: 'tr-exit', type: 'circle', source: 'transit', minzoom: 13, filter: ['==', ['get', 'k'], 'exit'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 6.5, 17, 11], 'circle-color': '#FFD400', 'circle-stroke-color': '#1A1A1A', 'circle-stroke-width': 1.5 } },
+    { id: 'tr-exit-no', type: 'symbol', source: 'transit', minzoom: 13, filter: ['==', ['get', 'k'], 'exit'],
+      layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 9, 17, 13.5], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#1A1A1A' } },
     { id: 'turn-case', type: 'line', source: 'turn', filter: ['==', ['geometry-type'], 'LineString'], minzoom: 13, layout: { 'line-join': 'round', 'line-cap': 'butt' }, paint: { 'line-color': P.routeCase, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 9, 18, 22] } },
     { id: 'turn-line', type: 'line', source: 'turn', filter: ['==', ['geometry-type'], 'LineString'], minzoom: 13, layout: { 'line-join': 'round', 'line-cap': 'butt' }, paint: { 'line-color': P.arrow, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 5, 18, 14] } },
     { id: 'turn-head', type: 'symbol', source: 'turn', filter: ['==', ['geometry-type'], 'Point'], minzoom: 13,

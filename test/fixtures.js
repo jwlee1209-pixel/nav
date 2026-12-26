@@ -209,6 +209,32 @@ function odsayPaths() {
   ] } };
 }
 
+// 출구·갈아타기 시험용(v7.4, 지어낸 역·정류장). 출발 P.A → 도착 EXD
+//  0: 2호선 → (라온역 안에서) 5호선 → 2번 출구 → 77번 버스 (환승 2번, 어림 33분)
+//  1: 2호선 → 6번 출구 → 146·8146(평일운행)번 버스 (환승 1번, 어림 34분) — 6번 출구는 마루역 한가운데에서 선로를 따라 230m 뒤쪽
+//  2: 9번 버스만 (환승 없음, 어림 40분)
+const EXD = { name: '은하수 시험 목적지', lat: 37.5680, lon: 127.0112 };
+const EXS = {
+  d0: ['다온', 126.98000, 37.56600], d1: ['라온', 126.99000, 37.56600], d2: ['마루', 127.00000, 37.56600],
+  e0: ['라온', 126.99030, 37.56640], e1: ['바다', 126.99600, 37.57100], e2: ['하늘', 127.00400, 37.57400],
+  m0: ['마루역6.7번출구', 126.99800, 37.56680], m1: ['별빛마을.구름아파트', 127.00400, 37.56680], m2: ['은하수공원', 127.01000, 37.56680],
+  h0: ['하늘역', 127.00480, 37.57380], a0: ['가온시청앞', 126.97800, 37.56800], a1: ['라온시장', 126.98900, 37.56800],
+};
+function odsayExitPaths() {
+  const st = (k, i) => ({ index: i, stationID: 2000 + i, stationName: EXS[k][0], x: String(EXS[k][1]), y: String(EXS[k][2]) });
+  const walk = (m, min) => ({ trafficType: 3, distance: m, sectionTime: min });
+  const ends = ks => { const a = EXS[ks[0]], b = EXS[ks[ks.length - 1]]; return { startName: a[0], startX: a[1], startY: a[2], endName: b[0], endX: b[1], endY: b[2], stationCount: ks.length - 1, passStopList: { stations: ks.map(st) } }; };
+  const sub = (ks, line, code, min, gap, extra = {}) => ({ trafficType: 1, distance: 900 * (ks.length - 1), sectionTime: min, lane: [{ name: line, subwayCode: code, subwayCityCode: 1000 }], intervalTime: gap, ...ends(ks), way: EXS[ks[ks.length - 1]][0], wayCode: 1, door: 'null', ...extra });
+  const bus = (ks, nos, min, gap, ars) => ({ trafficType: 2, distance: 530 * (ks.length - 1), sectionTime: min, lane: nos.map(n => ({ busNo: n, type: 11, busID: 3 })), intervalTime: gap, ...ends(ks), startArsID: ars });
+  const inn = { startExitNo: '3', startExitX: 126.97960, startExitY: 37.56580 };
+  const path = (pt, subPath, pay) => ({ pathType: pt, info: { totalTime: subPath.reduce((v, s) => v + s.sectionTime, 0), payment: pay, totalWalk: 0 }, subPath });
+  return { result: { searchType: 0, path: [
+    path(3, [walk(190, 4), sub(['d0', 'd1'], '수도권 2호선', 2, 3, 6, { ...inn, door: '3-2' }), walk(0, 0), sub(['e0', 'e1', 'e2'], '수도권 5호선', 5, 4, 8, { endExitNo: '2', endExitX: 127.00450, endExitY: 37.57420 }), walk(90, 2), bus(['h0', 'm2'], ['77'], 3, 10, '22-111'), walk(170, 3)], 1600),
+    path(3, [walk(190, 4), sub(['d0', 'd1', 'd2'], '수도권 2호선', 2, 6, 6, { ...inn, endExitNo: '6', endExitX: 126.99740, endExitY: 37.56620 }), walk(290, 4), bus(['m0', 'm1', 'm2'], ['146', '8146(평일운행)'], 10, 10, '22-009'), walk(170, 4)], 1500),
+    path(2, [walk(170, 3), bus(['a0', 'a1', 'm0', 'm1', 'm2'], ['9'], 29, 8, '02-101'), walk(170, 4)], 1500),
+  ] } };
+}
+
 // ── 먼 길(v4.7): ODsay 도시간 길(searchType 1 — 열차·고속·시외버스 구간만). 역·터미널은 출발지·도착지 곁의 가상의 곳 ──
 // ① KTX 가온역 → 나래남역(시간표 짝과 같은 번호) ② 고속버스 가온고속버스터미널 → 나래고속버스터미널(출발 쪽 도시내 길은 ‘찾지 못함’)
 // ③ SRT 가온남역 → 나래역 ④ 시외버스 가온시외버스터미널 → 나래시외버스터미널(도착지 450m 곁 — 걸어서)
@@ -456,4 +482,4 @@ const CHAIN = (() => {
 // 브이월드에는 아직 없고 지도 자료에만 있는 새 지점
 const CHAIN_NEW = { lon: 126.98620, lat: 37.56050 };
 
-module.exports = { FUEL_DB, FUEL_OSM, FUEL_VW, CHAIN, CHAIN_NEW, DOCKS, cornerTrip, cornerResponse, P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths, CHARGE_PUB, CHARGE_RAIL, STORES };
+module.exports = { FUEL_DB, FUEL_OSM, FUEL_VW, CHAIN, CHAIN_NEW, DOCKS, cornerTrip, cornerResponse, P, LEGS, build, valhallaResponse, osrmResponse, densify, easyResponse, walkResponse, vtrip, MANY, manyTrips, xtrip, GATE, gateTrips, gateAnswer, odsayPaths, odsayExitPaths, EXD, EXS, TS, odsayPoint, odsayTimetable, odsayHubs, odsayTrainTimes, odsayBusTimes, odsayInterPaths, interStation, odsayCityPaths, CHARGE_PUB, CHARGE_RAIL, STORES };

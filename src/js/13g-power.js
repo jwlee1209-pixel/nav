@@ -153,9 +153,10 @@ function aheadList(n, max = 8) {
   const dest = n.dest.label || n.dest.name;
   if (n.tg) {
     const v = n.tg.view();
-    return n.it.legs.slice(v.k, v.k + max).map(l => (l.kind === 'walk'
-      ? { d: 0, t: l.toRide ? `${walkTarget(l)}까지 ${l.far ? '이동' : '걷기'}` : `${dest}까지 ${l.far ? '이동' : '걷기'}`, sub: `약 ${fmtDur(l.time)}` }
-      : { d: 0, t: `${rideName(l)}${l.kind === 'bus' ? ' 버스' : ''} 타고 ${stName(l, l.to)}에서 내리기`, sub: [stName(l, l.from), l.way ? `${l.way} 방면` : ''].filter(Boolean).join(' · ') }));
+    // 지하철에서 나갈 출구와 역 안에서 갈아타기도(v7.4)
+    return n.it.legs.slice(v.k, v.k + max).map((l, i) => (l.kind === 'walk'
+      ? { d: 0, t: `${l.exit && (i || v.phase === 'exit') ? `${l.exit.no}번 출구로 나가 ` : ''}${l.toRide ? walkTarget(l) : dest}까지 ${l.far ? '이동' : '걷기'}`, sub: `약 ${fmtDur(l.time)}` }
+      : { d: 0, t: `${l.xfer && (i || v.phase === 'wait') ? `${josa(rideName(l), '으로/로')} 갈아타고` : `${rideName(l)}${l.kind === 'bus' ? ' 버스' : ''} 타고`} ${stName(l, l.to)}에서 내리기`, sub: [stName(l, l.from), wayText(l)].filter(Boolean).join(' · ') }));
   }
   let at = n.lastSt ? n.lastSt.d : 0;
   return n.route.steps.filter(s => s.voice && s.at > at + 5).slice(0, max).map(s => {
