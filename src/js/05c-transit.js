@@ -145,7 +145,7 @@ function odsayErr(j) {
 // 한 길(path) → { id, legs, time(초 — 기다리기·갈아타기 어림까지), fare(원), xfer(갈아타기), walkM, walkT, rides, coords, cum }
 // legs: 걷기 { kind:'walk', time, dist(ODsay — 역은 한가운데에서 잰 거리), len(밖에서 걸을 거리), from, to, toRide(걸어가서 탈 구간, 마지막이면 null), exit(지하철에서 나올 출구), way(걷는 길 — 12h 가 받아 넣는다) }
 //       타기 { kind:'bus'|'subway'|'train'|'coach'|'other', time, wait(기다리기, 지하철 환승이면 걷기까지), dist, from, to, stops[], n(정거장 수), lines[{name,color,sub}],
-//              way(방면 — 다음 역), interval(배차 분), exitIn, exitOut, ars(정류장 번호), xfer({m,t} 같은 역 안에서 지하철로 갈아탐), door(빠른 환승 ‘3-2’) }
+//              way(방면 — 다음 역), interval(배차 분), exitIn, exitOut, ars(정류장 번호), xfer({m,t} 같은 역 안에서 지하철로 갈아탐), door(빠른 환승 ‘3-2’), quick({door, esc} 빠른 하차 — 05j) }
 //       도시간 구간(열차·고속·시외버스·항공)은 inter(정류장 목록 없이 출발·도착 두 곳), 이어 붙이지 못한 먼 걷기는 far(‘이동’)
 const ll = q => [q.lon, q.lat];
 // 구간 l 에서 p 번째 정류장을 지난 뒤 남은 정거장 수·다음에 설 곳(서지 않고 지나는 정류장은 빼고)
@@ -186,6 +186,7 @@ function transitItin(p, o, d, idx) {
       if (exitNo(s.startExitNo)) leg.exitIn = { ...ein, no: exitNo(s.startExitNo) };
       if (exitNo(s.endExitNo)) leg.exitOut = { ...eout, no: exitNo(s.endExitNo) };
       if (/^\d+-\d+$/.test(String(s.door || '').trim())) leg.door = String(s.door).trim();
+      else if (leg.exitOut && odPt('', s.endExitX, s.endExitY)) { const q = quickExit(leg, leg.exitOut); if (q) leg.quick = q; }      // 나갈 출구에 가까운 문(v7.5)
     }
     if (!leg.time) leg.time = Math.max(60, dist / rideKo(leg).v);
     legs.push(leg);
@@ -417,8 +418,9 @@ function boardSay(l, nx = null) {
   if (l.inter) return `${stName(l, l.from)}에서 ${josa(rideName(l), '을/를')} 타세요. ${stName(l, l.to)}까지 약 ${fmtDur(l.time)} 갑니다`;
   // 내려서 할 일까지 미리(v7.4 — 지하에서는 내릴 때 말하지 못할 수 있다): ‘2개 역 가서 강남역에서 내려 6번 출구로 나가 146번 버스로 갈아탑니다’
   const then = thenSay(nx), go = `${l.n}${k.unit} 가서 ${stName(l, l.to)}에서 ${then ? '내려 ' + then : '내립니다'}`;
-  if (l.xfer) return `${rideSay(l)}로 갈아타세요. ${go}`;      // 역 안에서 갈아타기(v7.4)
-  if (isRail(l)) return `${stName(l, l.from)}에서 ${rideName(l)} ${wayText(l)} ${k.what}를 타세요. ${go}`.replace(/\s+/g, ' ');
+  const at = doorSay(l), tail = at ? `. ${at}` : '';                  // 어느 문에서 타면 좋은지(v7.5)
+  if (l.xfer) return `${rideSay(l)}로 갈아타세요. ${go}${tail}`;      // 역 안에서 갈아타기(v7.4)
+  if (isRail(l)) return `${stName(l, l.from)}에서 ${rideName(l)} ${wayText(l)} ${k.what}를 타세요. ${go}${tail}`.replace(/\s+/g, ' ');
   return `${stopText(l, l.from)}에서 ${rideName(l, true)}를 타세요. ${go}`;
 }
 // 내린 뒤 할 일(v7.4 — 내리기 전에 미리 알 수 있게): ‘6번 출구로 나가 472번 버스로 갈아탑니다’·‘5호선으로 갈아탑니다’·‘6번 출구로 나갑니다’. nx 는 바로 뒤 구간
@@ -453,7 +455,7 @@ function transitSteps(it, from = 0) {
     }
     if (l.xfer) out.push({ k: 'xfer', no: '', t: `${josa(rideName(l), '으로/로')} 갈아타기`, sub: `${stName(l, l.from)} 안에서 걷기 약 ${min(l.xfer.t)}`, l });
     out.push({ k: 'ride', no: '', t: `${stName(l, l.from)} → ${stName(l, l.to)}`, l,
-      sub: [l.kind === 'bus' && l.ars ? `정류장 ${l.ars}` : '', wayText(l), l.inter ? `약 ${fmtDur(l.time)}` : `${l.n}${rideKo(l).unit} ${min(l.time)}`, l.interval ? `배차 약 ${l.interval}분` : '', l.door ? `빠른 환승 ${l.door}` : ''].filter(Boolean).join(' · ') });
+      sub: [l.kind === 'bus' && l.ars ? `정류장 ${l.ars}` : '', wayText(l), l.inter ? `약 ${fmtDur(l.time)}` : `${l.n}${rideKo(l).unit} ${min(l.time)}`, l.interval ? `배차 약 ${l.interval}분` : '', doorText(l)].filter(Boolean).join(' · ') });
   });
   return out;
 }

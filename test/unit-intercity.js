@@ -12,7 +12,7 @@ const calls = [];
 let route = () => ({});
 const fetch = async url => { calls.push(url); const b = route(url); return { ok: true, status: 200, text: async () => JSON.stringify(b) }; };
 const store = { settings: { odsayKey: 'TEST/key+=' } };
-const X = load(['00-util', '01-geo', '05c-transit', '05e-intercity', '07g-subwaydata', '07h-subway', '07i-subtime'], { store, localStorage, fetch, AbortController });
+const X = load(['00-util', '01-geo', '05c-transit', '05j-quickexit', '07l-exitdoors', '05e-intercity', '07g-subwaydata', '07h-subway', '07i-subtime'], { store, localStorage, fetch, AbortController });
 let fails = 0;
 const t = (name, fn) => { try { fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', e.message); } };
 const ta = async (name, fn) => { try { await fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', e.message); } };

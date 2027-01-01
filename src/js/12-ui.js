@@ -1443,6 +1443,7 @@ function transitSheet(t) {
       h('button', { class: 'btn btn--primary', type: 'button', id: 'btnStart', onclick: () => startNav(false) }, h('span', { svg: ic('nav', 20, true) }), '안내 시작')));
   }
   if (tr.done && !t.err && key) out.push(h('p', { class: 'note', text: `걸리는 시간에는 기다리는 시간(배차 간격의 절반쯤)과 지하철을 갈아타러 걷는 시간을 어림해 넣었습니다. ‘추천’은 갈아타기가 적은 길이 먼저이고, 한 번 더 갈아타는 길은 ${XFER_MIN}분 이상 빠를 때만 앞에 놓습니다. 안내 중에는 탈 곳·내릴 역·나갈 출구를 알려 주고 걷는 구간은 회전까지 안내합니다. 위치가 잡히지 않는 지하철 안에서는 걸린 시간으로 짐작합니다. 요금은 교통카드 기준 어른 요금입니다. 대중교통 길: ODsay · 지하철 환승 거리: 서울교통공사(공공데이터포털) · 걷는 길: OpenStreetMap.`
+    + (tr.list.some(it => it.legs.some(l => l.quick)) ? ' ‘빠른 하차 3-2’는 앞에서 3번째 칸 2번째 문에서 타면 나갈 출구에 가까운 계단 앞에 내린다는 뜻입니다. 계단 자리는 서울교통공사·국가철도공단 자료이고, 어느 계단이 그 출구에 가까운지는 출구 위치로 어림합니다.' : '')
     + (tr.list.some(it => it.inter) ? ' 먼 길은 역·터미널까지 가는 길과 내려서 가는 길을 따로 찾아 이었습니다. 열차·버스 출발 시각에 따라 더 걸릴 수 있습니다.' : '') }));
   if (tr.done && !t.err && !key) out.push(h('div', { class: 'keyline' },
     h('p', { class: 'note', style: 'margin:0', text: '설정 → 대중교통에 ODsay 키(무료 체험)를 넣으면 이 화면에서 바로 버스·지하철 길을 찾고, 안내 중에 탈 곳·내릴 곳·나갈 출구를 알려 줍니다.' }),

@@ -5,16 +5,18 @@
 //    손으로 넘기기, 위치가 끊긴 지하철 안에서 시간으로 짐작, 놓친 단계 건너뛰기, 걷다가 버스 길 곁을 지날 때는 건너뛰지 않음
 //  · 출구·갈아타기(v7.4): 역 안에서 갈아타기, 기다리는 시간·환승 거리 어림, ‘추천’은 갈아타기 한 번에 5분, 나갈 출구를 내리기 전에·가는 방법 목록,
 //    출구로 나가는 단계, 걷는 길 넣기, 큰 역의 먼 출구, 지하에서 두 번 갈아타며 짐작하기, 흐리거나 엉뚱한 위치, 탈 역보다 앞쪽에서 걷기 시작할 때
+//  · 빠른 하차(v7.5): 출구 쪽 계단 고르기(가는 방향·먼 출구·모르는 역), 글·말, 앱에 든 자료 검사
 //  · 먼 길(v4.7): 도시간 구간(KTX·SRT·고속·시외버스) 읽기, 역·터미널까지 도시내 길 이어 붙이기(가장 빠른 것·700m 안은 걷기·
 //    못 찾으면 ‘이동’), 묻는 횟수·받아 두기, 요금·시간, 말, 안내(곧은 선에서 떨어져도 탄 것으로·곧 내릴 역·내림·건너뛰지 않음·시간 짐작)
 const assert = require('assert');
 const load = require('./load');
 const F = require('./fixtures');
 const store = { settings: { odsayKey: '' } };
-const X = load(['00-util', '01-geo', '06-phrase', '05c-transit', '09-sim'], { store });
+const X = load(['00-util', '01-geo', '06-phrase', '05c-transit', '05j-quickexit', '07l-exitdoors', '09-sim'], { store });
 let fails = 0;
 const t = (name, fn) => { try { fn(); console.log('  ok  ', name); } catch (e) { fails++; console.log('  FAIL', name, '-', e.message); } };
 const J = x => JSON.parse(JSON.stringify(x));    // vm 안에서 만든 배열·객체를 이쪽 것으로
+const sp = s => s.replace(/\u00a0/g, ' ');        // 붙여 둔 빈칸(‘빠른 하차 3-2’)을 보통 빈칸으로
 const O = { lat: F.P.A[1], lon: F.P.A[0], name: '현재 위치' }, D = { lat: F.P.G[1], lon: F.P.G[0], name: '대학로 테스트 목적지' };
 const list = X.parseTransit(F.odsayPaths(), O, D);
 const it0 = list[0];
@@ -285,7 +287,7 @@ t('모의 이동 빠르기: 걷기 1.3, 버스 7.5, 지하철 12 m/s', () => {
   t('갈아타기는 따로 한 줄, 빠른 환승 자리', () => {
     const s = X.transitSteps(A);
     assert.deepStrictEqual(J(s.map(x => x.k)), ['walk', 'ride', 'xfer', 'ride', 'walk', 'ride', 'walk']);
-    assert.deepStrictEqual([s[1].sub, s[2].t, s[2].sub], ['라온 방면 · 1개 역 3분 · 배차 약 6분 · 빠른 환승 3-2', '5호선으로 갈아타기', '라온역 안에서 걷기 약 2분']);
+    assert.deepStrictEqual([sp(s[1].sub), s[2].t, s[2].sub], ['라온 방면 · 1개 역 3분 · 배차 약 6분 · 빠른 환승 3-2', '5호선으로 갈아타기', '라온역 안에서 걷기 약 2분']);
   });
   t('정류장이 출구 5m 곁이어도 출구로 나가는 구간은 남긴다', () => {
     const j = F.odsayExitPaths(), p = j.result.path[1], x = p.subPath[1];
@@ -311,7 +313,7 @@ t('모의 이동 빠르기: 걷기 1.3, 버스 7.5, 지하철 12 m/s', () => {
     assert.strictEqual(it.legs[2].exit.no, '6'); assert(X.nextStopSay(it.legs[1], it.legs[2]).includes('6번 출구로 나가'));
   });
   t('막차·첫차를 따지지 않는다는 알림: 밤 11시 반 ~ 새벽 5시 반', () => {
-    const L = load(['00-util', '01-geo', '06-phrase', '05c-transit', '12h-transit'], { store }).lateTransit, at = (h, m) => L(new Date(2026, 11, 26, h, m));
+    const L = load(['00-util', '01-geo', '06-phrase', '05c-transit', '05j-quickexit', '07l-exitdoors', '12h-transit'], { store }).lateTransit, at = (h, m) => L(new Date(2026, 11, 26, h, m));
     assert.deepStrictEqual([at(23, 29), at(23, 30), at(2, 0), at(5, 29), at(5, 30), at(13, 0)], [false, true, true, true, false, false]);
   });
 
@@ -494,7 +496,7 @@ t('모의 이동 빠르기: 걷기 1.3, 버스 7.5, 지하철 12 m/s', () => {
       : link ? F.odsayCityPaths(sx, sy, ex, ey) : F.odsayInterPaths(sx, sy, ex, ey);
   };
   const fetch = async url => { calls.push(url); return { ok: true, status: 200, text: async () => JSON.stringify(answer(url)) }; };
-  const Y = load(['00-util', '01-geo', '06-phrase', '05c-transit'], { store: { settings: { odsayKey: 'TEST/key+=' } }, fetch, AbortController });
+  const Y = load(['00-util', '01-geo', '06-phrase', '05c-transit', '05j-quickexit', '07l-exitdoors'], { store: { settings: { odsayKey: 'TEST/key+=' } }, fetch, AbortController });
   const L = await Y.findTransit(O, FD);
   const legsOf = it => J(it.legs.map(l => (l.kind === 'walk' ? (l.far ? '이동' : '걷기') : `${l.kind}:${l.lines[0].name}`)));
   t('KTX 길: 걷기 → 1호선(가장 빠른 도시내 길) → 걷기 → KTX → 걷기 → 300번 버스 → 걷기', () => assert.deepStrictEqual(legsOf(L[0]), ['걷기', 'subway:1호선', '걷기', 'train:KTX', '걷기', 'bus:300', '걷기']));
@@ -582,6 +584,75 @@ t('모의 이동 빠르기: 걷기 1.3, 버스 7.5, 지하철 12 m/s', () => {
     const g = new Y.TransitGuide(it, { speak: s => said.push(s), now: () => 0 });
     g.intro();
     t('‘이동’으로 시작하는 길: 걸어가라고 하지 않음', () => assert(said.includes('가온고속버스터미널까지 2.5킬로미터 떨어져 있습니다. 지하철·버스나 택시로 가세요. 고속버스를 탑니다'), said.join(' | ')));
+  }
+
+  // ── 빠른 하차(v7.5): 나갈 출구에 가까운 문 ──
+  {
+    console.log('빠른 하차(v7.5)');
+    const Z = load(['00-util', '01-geo', '06-phrase', '05c-transit', '05j-quickexit', '07g-subwaydata', '07h-subway', '07l-exitdoors'], { store });
+    // 지어낸 역: 마루(동서로 놓인 10칸 승강장, 계단 넷), 하늘(북동쪽, 에스컬레이터 자리만), 바다(한쪽 끝 계단만), 구름(4칸)
+    Z.EXIT_DOORS['2호선'] += ' 마루:90:hozG/hozG 바다:90:a/ 구름*4:90:b/o';
+    Z.EXIT_DOORS['5호선'] += ' ~하늘:45:kv/kv';
+    const M = 1 / 88300, N = 1 / 111195;      // 1m 에 해당하는 경도·위도(북위 37.5도)
+    const at = (x, y = 0, name = '') => ({ name, lon: 127 + x * M, lat: 37.5 + y * N });
+    const leg = (name, from = -900, line = '수도권 2호선', o = {}) => ({ kind: 'subway', lines: [{ name: line }], n: 1, to: at(0, 0, name), from: at(from), stops: [at(from), at(0, 0, name)], ...o });
+    const door = (...a) => { const q = Z.quickExit(...a); return q && q.door; };
+    // 10칸 승강장(200m): 2-4 는 가운데에서 앞으로 62m, 4-3 은 27m, 7-2 는 뒤로 28m, 9-1 은 뒤로 63m
+    t('동쪽으로 가는 열차: 동쪽 출구는 앞 칸, 서쪽 출구는 뒤 칸, 가운데는 가까운 계단', () =>
+      assert.deepStrictEqual([60, 30, -20, -50].map(x => door(leg('마루'), at(x, 15))), ['2-4', '4-3', '7-2', '9-1']));
+    t('서쪽으로 가는 열차(반대 방향)는 앞뒤가 바뀐다', () => assert.deepStrictEqual([60, 30, -20, -50].map(x => door(leg('마루', 900), at(x, 15))), ['9-1', '7-2', '4-3', '2-4']));
+    t('승강장 끝보다 먼 출구도 끝 쪽 계단으로', () => assert.deepStrictEqual([door(leg('마루'), at(330, 40)), door(leg('마루'), at(-280, -30))], ['2-4', '9-1']));
+    t('이름: 괄호·역이 붙어도 같은 역', () => assert.deepStrictEqual(['마루역', '마루(가온대입구)', '마 루'].map(n => door(leg(n), at(60))), ['2-4', '2-4', '2-4']));
+    t('칸 수가 다른 지선 역(4칸 80m)', () => assert.deepStrictEqual([Z.doorRow('2호선', '구름').cars, door(leg('구름'), at(30)), door(leg('구름', 900), at(30))], [4, '1-2', '4-3']));
+    t('그쪽 계단이 자료에 없으면(가장 가까운 것이 60m 넘게) 알려 주지 않는다', () => assert.deepStrictEqual([door(leg('바다'), at(50)), door(leg('바다'), at(10)), door(leg('바다', 900), at(50))], ['1-1', null, null]));
+    t('모르는 역·다른 도시의 노선·출구가 터무니없이 먼 때·중간 역을 모를 때는 알려 주지 않는다', () => assert.deepStrictEqual(
+      [door(leg('없는역'), at(50)), door(leg('마루', -900, '부산 2호선'), at(50)), door(leg('마루', -900, '수도권 9호선'), at(50)), door(leg('마루'), at(800)), door(leg('마루', -900, '수도권 2호선', { n: 5 }), at(50)), door(leg('마루'), null)], Array(6).fill(null)));
+    t('급행이 따로 적힌 노선 이름도 같은 노선', () => assert.strictEqual(door(leg('마루', -900, '수도권 2호선(급행)'), at(60)), '2-4'));
+
+    // 지어낸 길에서: 2호선 다온 → 마루(6번 출구는 서쪽으로 230m), 5호선 라온 → 하늘(2번 출구)
+    const O2 = { lat: F.P.A[1], lon: F.P.A[0], name: '현재 위치' }, XD2 = { lat: F.EXD.lat, lon: F.EXD.lon, name: F.EXD.name };
+    const L = Z.parseTransit(F.odsayExitPaths(), O2, XD2), A = L[0], C = L[1];
+    t('길 읽기: 나갈 출구가 있는 지하철 구간에만, 빠른 환승은 그대로', () => assert.deepStrictEqual(
+      [J(C.legs[1].quick), C.legs[1].door, A.legs[1].door, A.legs[1].quick, J(A.legs[2].quick)], [{ door: '9-1', esc: false }, undefined, '3-2', undefined, { door: '3-3', esc: true }]));
+    t('글: 빠른 하차·에스컬레이터 앞·빠른 환승, 없으면 빈 글', () => assert.deepStrictEqual([C.legs[1], A.legs[2], A.legs[1], { lines: [] }].map(l => sp(Z.doorText(l))), ['빠른 하차 9-1', '에스컬레이터 앞 3-3', '빠른 환승 3-2', '']));
+    t('가는 방법: 지하철 줄의 끝에', () => assert.strictEqual(sp(Z.transitSteps(C)[1].sub), '라온 방면 · 2개 역 6분 · 배차 약 6분 · 빠른 하차 9-1'));
+    t('말: 탈 때 어느 문에서 타면 몇 번 출구가 가까운지(‘9-1’은 ‘9 다시 1’)', () => assert.strictEqual(Z.boardSay(C.legs[1], C.legs[2]),
+      '다온역에서 2호선 라온 방면 열차를 타세요. 2개 역 가서 마루역에서 내려 6번 출구로 나가 146번이나 8146번 버스로 갈아탑니다. 9 다시 1 문에서 타면 6번 출구가 가깝습니다'));
+    t('말: 갈아탈 때 빠른 환승, 에스컬레이터 자리만 아는 역', () => {
+      assert(/5호선으로 갈아탑니다\. 3 다시 2 문에서 타면 갈아타는 곳이 가깝습니다$/.test(Z.boardSay(A.legs[1], A.legs[2])), Z.boardSay(A.legs[1], A.legs[2]));
+      assert(/버스로 갈아탑니다\. 3 다시 3 문에서 타면 내려서 에스컬레이터가 바로 앞입니다$/.test(Z.boardSay(A.legs[2], A.legs[3])), Z.boardSay(A.legs[2], A.legs[3]));
+    });
+    t('출구 번호만 있고 자리가 없으면 알려 주지 않는다', () => {
+      const j = F.odsayExitPaths(); delete j.result.path[1].subPath[1].endExitX; delete j.result.path[1].subPath[1].endExitY;
+      const l = Z.parseTransit(j, O2, XD2)[1].legs[1];
+      assert.deepStrictEqual([l.exitOut.no, l.quick, Z.doorText(l)], ['6', undefined, '']);
+    });
+    t('버스·도시간 구간에는 없다', () => assert(!C.legs.concat(A.legs).some(l => l.kind !== 'subway' && Z.doorText(l))));
+
+    // 앱에 든 자료
+    const Y = load(['00-util', '01-geo', '05c-transit', '05j-quickexit', '07g-subwaydata', '07h-subway', '07l-exitdoors'], { store }), E = J(Y.EXIT_DOORS), SD = Y.SUBWAY_DATA;
+    const all = Object.keys(E).filter(k => k !== 'date' && k !== 'cars').flatMap(line => E[line].split(' ').map(w => ({ line, w, name: w.replace(/^~/, '').replace(/[*:].*/, '') })));
+    const RX = /^~?[^:*~]+(\*\d)?:\d{1,3}:[a-zA-N]*\/[a-zA-N]*$/;
+    t('자료: 모두 읽히고(260곳 넘게) 문 번호가 칸 수 안, 겹치는 역 없음', () => {
+      assert(all.length >= 260, all.length); assert(/^\d{4}-\d\d-\d\d$/.test(E.date));
+      for (const x of all) { assert(RX.test(x.w), x.w); const r = Y.doorRow(x.line, x.name); assert(r && r.h < 360 && r.d[0].length + r.d[1].length > 0 && r.d.flat().every(v => v >= 0 && v < r.cars * 4), x.w); }
+      assert.strictEqual(new Set(all.map(x => x.line + x.name)).size, all.length);
+    });
+    t('자료: 공식 자료와 같은 문(을지로입구 상·하행, 종각, 명동)', () => {
+      const d = (line, n) => J(Y.doorRow(line, n).d.map(v => v.map(i => `${(i >> 2) + 1}-${(i & 3) + 1}`).join(' ')));
+      assert.deepStrictEqual([d('2호선', '을지로입구'), d('1호선', '종각'), d('4호선', '명동')], [['1-3 5-2 7-2 10-2', '1-3 4-3 6-3 10-2'], ['1-4 6-1 7-4 10-1', '1-4 4-1 5-4 10-1'], ['1-1 10-4', '1-1 10-4']]);
+    });
+    // 어느 방향 열차인지 앞 역에서 온 쪽으로 가린다 → 모든 역에서 앞뒤 역이 승강장 방향의 양쪽에 또렷하게(60m 넘게) 갈려 있어야
+    t('자료: 모든 역에서 앞 역만 보고 방향을 가릴 수 있다', () => {
+      const bad = [], K = Math.PI / 180;
+      for (const x of all) {
+        const li = SD.lines.findIndex(l => l[0] === x.line), i = SD.st.findIndex(s => s[3].includes(li) && Y.xferKey(s[0]) === Y.xferKey(x.name));
+        if (i < 0) { bad.push('노선도에 없음 ' + x.line + x.name); continue; }
+        const r = Y.doorRow(x.line, x.name), p = SD.st[i], c = SD.lines[li][4].filter(e => e.includes(i)).map(e => SD.st[e[0] === i ? e[1] : e[0]]).map(q => (p[1] - q[1]) * 88300 * Math.sin(r.h * K) + (p[2] - q[2]) * 111195 * Math.cos(r.h * K));
+        if (c.some(v => Math.abs(v) < 60) || (c.length === 2 && Math.sign(c[0]) === Math.sign(c[1]))) bad.push(x.line + x.name + ' ' + c.map(Math.round));
+      }
+      assert.deepStrictEqual(bad, []);
+    });
   }
 
   console.log(fails ? `${fails} FAILED` : 'ALL OK');

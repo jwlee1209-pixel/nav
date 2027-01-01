@@ -177,14 +177,14 @@ function renderTransit(n, v) {
     big = l.inter ? fmtDist(v.dist) : { n: String(v.left), u: k.unit };
     if (v.phase === 'wait') {
       title = l.xfer ? `${josa(rideName(l), '으로/로')} 갈아타기` : l.kind === 'bus' ? `${rideName(l)} 버스 타기` : `${rideName(l)} 타기`;
-      sub = [stopText(l, l.from) + (l.ars ? `(${l.ars})` : ''), wayText(l), l.xfer ? `걷기 약 ${Math.max(1, Math.round(l.xfer.t / 60))}분` : l.interval ? `배차 약 ${l.interval}분` : '', l.door ? `빠른 환승 ${l.door}` : ''].filter(Boolean).join(' · ') + (v.est ? ' (예상)' : '');
+      sub = [stopText(l, l.from) + (l.ars ? `(${l.ars})` : ''), wayText(l), doorText(l), l.xfer ? `걷기 약 ${Math.max(1, Math.round(l.xfer.t / 60))}분` : l.interval ? `배차 약 ${l.interval}분` : ''].filter(Boolean).join(' · ') + (v.est ? ' (예상)' : '');
     } else if (l.inter) {
       // 도시간(열차·고속버스): 중간 역을 모르므로 내릴 역까지 거리와 도착 예정 시각
       title = `${stName(l, l.to)}에서 내리기`;
       sub = `${rideName(l)} · ${fmtClock(Date.now() + v.legRem * 1000)} 도착 예정${v.est ? ' (예상)' : ''}`;
     } else {
       title = `${stName(l, l.to)}에서 내리기`;
-      sub = [`${v.left <= 1 ? '이번' : '다음'} ${k.stop === '정류장' ? '정류장' : '역'}: ${stName(l, nextStop(l, n.tg.p))}${v.est ? ' (예상)' : ''}`, thenText(v.next)].filter(Boolean).join(' · ');
+      sub = [`${v.left <= 1 ? '이번' : '다음'} ${k.stop === '정류장' ? '정류장' : '역'}: ${stName(l, nextStop(l, n.tg.p))}${v.est ? ' (예상)' : ''}`, thenText(v.next), doorText(l)].filter(Boolean).join(' · ');
     }
   }
   $('#mpDist').textContent = big.n; $('#mpUnit').textContent = big.u;
@@ -192,6 +192,7 @@ function renderTransit(n, v) {
   $('#mpSub').textContent = sub;
   $('#mpGl').hidden = true;
   $('#mpanel').dataset.hw = '0';
+  $('#mpanel').dataset.door = ride && !v.arrived && doorText(l) ? '1' : '0';      // 타는 문이 있으면 아랫줄을 세 줄까지(잘리지 않게)
   // 그 다음 할 일
   const nh = $('#nexthint'), nx = v.next;
   if (nx && !v.arrived) {

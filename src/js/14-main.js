@@ -174,7 +174,7 @@ function boot() {
     legSkip, nextLeg, pickDock, bikeLegsOf, _docks,
     BAT, DIM, CHG, batWatch, setDim, dimPeek, openPower, resumeLoad, loadCharge, aheadSay,
     CT, openCanteens, cantAll, cantOpen,
-    FU, FuelDB, openFuel, fuelNear, fuelWay, fuelRoute,
+    FU, FuelDB, openFuel, fuelNear, fuelWay, fuelRoute, EXIT_DOORS,
     TF, findTrips, monthSums, openTripLines, pickLines, exportFile, backupDue,
     ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }

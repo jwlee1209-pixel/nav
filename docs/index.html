@@ -21,7 +21,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <title>&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44;</title>
-<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v7.4">
+<meta name="generator" content="&#xae38;&#xc7a1;&#xc774; &#xb0b4;&#xbe44; v7.5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5CAD'/%3E%3Cpath d='M11 25V15.5a3.5 3.5 0 0 1 3.5-3.5H20' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M19 7.2 25.5 12 19 16.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -261,6 +261,7 @@ svg { display: block; flex: none; }
 .mpanel__title, .mpanel__sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
 .mpanel__title { font-size: calc(21px * var(--gs)); font-weight: 800; margin-top: 4px; letter-spacing: -.01em; line-height: 1.25; }
 .mpanel__sub { font-size: calc(15px * var(--gs)); opacity: .92; line-height: 1.3; margin-top: 1px; }
+.mpanel[data-door="1"] .mpanel__sub { -webkit-line-clamp: 3; }
 /* \b178 \ba74  \c0c9 \ae54  \c720 \b3c4 \c120 : \adf8  \c0c9  \b760  */
 .mpanel__gl { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 3px 10px 3px 6px; border-radius: 8px; background: rgba(255, 255, 255, .95); color: #1B2430; font-size: calc(14px * var(--gs)); font-weight: 800; }
 .mpanel__gl::before { content: ''; width: calc(26px * var(--gs)); height: calc(10px * var(--gs)); border-radius: 5px; background: var(--gl, #888); }
@@ -1187,7 +1188,7 @@ return maplibregl$1;
 </script>
 <script>(function () {
 'use strict';
-const APP_VERSION = '7.4';
+const APP_VERSION = '7.5';
 // ===== 00-util.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uacf5\ud1b5 \ub3c4\uad6c \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
 const $ = (s, r = document) => r.querySelector(s);
@@ -4201,7 +4202,7 @@ function odsayErr(j) {
 // \ud55c \uae38(path) \u2192 { id, legs, time(\ucd08 \u2014 \uae30\ub2e4\ub9ac\uae30\u00b7\uac08\uc544\ud0c0\uae30 \uc5b4\ub9bc\uae4c\uc9c0), fare(\uc6d0), xfer(\uac08\uc544\ud0c0\uae30), walkM, walkT, rides, coords, cum }
 // legs: \uac77\uae30 { kind:'walk', time, dist(ODsay \u2014 \uc5ed\uc740 \ud55c\uac00\uc6b4\ub370\uc5d0\uc11c \uc7b0 \uac70\ub9ac), len(\ubc16\uc5d0\uc11c \uac78\uc744 \uac70\ub9ac), from, to, toRide(\uac78\uc5b4\uac00\uc11c \ud0c8 \uad6c\uac04, \ub9c8\uc9c0\ub9c9\uc774\uba74 null), exit(\uc9c0\ud558\ucca0\uc5d0\uc11c \ub098\uc62c \ucd9c\uad6c), way(\uac77\ub294 \uae38 \u2014 12h \uac00 \ubc1b\uc544 \ub123\ub294\ub2e4) }
 //       \ud0c0\uae30 { kind:'bus'|'subway'|'train'|'coach'|'other', time, wait(\uae30\ub2e4\ub9ac\uae30, \uc9c0\ud558\ucca0 \ud658\uc2b9\uc774\uba74 \uac77\uae30\uae4c\uc9c0), dist, from, to, stops[], n(\uc815\uac70\uc7a5 \uc218), lines[{name,color,sub}],
-//              way(\ubc29\uba74 \u2014 \ub2e4\uc74c \uc5ed), interval(\ubc30\ucc28 \ubd84), exitIn, exitOut, ars(\uc815\ub958\uc7a5 \ubc88\ud638), xfer({m,t} \uac19\uc740 \uc5ed \uc548\uc5d0\uc11c \uc9c0\ud558\ucca0\ub85c \uac08\uc544\ud0d0), door(\ube60\ub978 \ud658\uc2b9 \u20183-2\u2019) }
+//              way(\ubc29\uba74 \u2014 \ub2e4\uc74c \uc5ed), interval(\ubc30\ucc28 \ubd84), exitIn, exitOut, ars(\uc815\ub958\uc7a5 \ubc88\ud638), xfer({m,t} \uac19\uc740 \uc5ed \uc548\uc5d0\uc11c \uc9c0\ud558\ucca0\ub85c \uac08\uc544\ud0d0), door(\ube60\ub978 \ud658\uc2b9 \u20183-2\u2019), quick({door, esc} \ube60\ub978 \ud558\ucc28 \u2014 05j) }
 //       \ub3c4\uc2dc\uac04 \uad6c\uac04(\uc5f4\ucc28\u00b7\uace0\uc18d\u00b7\uc2dc\uc678\ubc84\uc2a4\u00b7\ud56d\uacf5)\uc740 inter(\uc815\ub958\uc7a5 \ubaa9\ub85d \uc5c6\uc774 \ucd9c\ubc1c\u00b7\ub3c4\ucc29 \ub450 \uacf3), \uc774\uc5b4 \ubd99\uc774\uc9c0 \ubabb\ud55c \uba3c \uac77\uae30\ub294 far(\u2018\uc774\ub3d9\u2019)
 const ll = q => [q.lon, q.lat];
 // \uad6c\uac04 l \uc5d0\uc11c p \ubc88\uc9f8 \uc815\ub958\uc7a5\uc744 \uc9c0\ub09c \ub4a4 \ub0a8\uc740 \uc815\uac70\uc7a5 \uc218\u00b7\ub2e4\uc74c\uc5d0 \uc124 \uacf3(\uc11c\uc9c0 \uc54a\uace0 \uc9c0\ub098\ub294 \uc815\ub958\uc7a5\uc740 \ube7c\uace0)
@@ -4242,6 +4243,7 @@ function transitItin(p, o, d, idx) {
       if (exitNo(s.startExitNo)) leg.exitIn = { ...ein, no: exitNo(s.startExitNo) };
       if (exitNo(s.endExitNo)) leg.exitOut = { ...eout, no: exitNo(s.endExitNo) };
       if (/^\d+-\d+$/.test(String(s.door || '').trim())) leg.door = String(s.door).trim();
+      else if (leg.exitOut && odPt('', s.endExitX, s.endExitY)) { const q = quickExit(leg, leg.exitOut); if (q) leg.quick = q; }      // \ub098\uac08 \ucd9c\uad6c\uc5d0 \uac00\uae4c\uc6b4 \ubb38(v7.5)
     }
     if (!leg.time) leg.time = Math.max(60, dist / rideKo(leg).v);
     legs.push(leg);
@@ -4473,8 +4475,9 @@ function boardSay(l, nx = null) {
   if (l.inter) return `${stName(l, l.from)}\uc5d0\uc11c ${josa(rideName(l), '\uc744/\ub97c')} \ud0c0\uc138\uc694. ${stName(l, l.to)}\uae4c\uc9c0 \uc57d ${fmtDur(l.time)} \uac11\ub2c8\ub2e4`;
   // \ub0b4\ub824\uc11c \ud560 \uc77c\uae4c\uc9c0 \ubbf8\ub9ac(v7.4 \u2014 \uc9c0\ud558\uc5d0\uc11c\ub294 \ub0b4\ub9b4 \ub54c \ub9d0\ud558\uc9c0 \ubabb\ud560 \uc218 \uc788\ub2e4): \u20182\uac1c \uc5ed \uac00\uc11c \uac15\ub0a8\uc5ed\uc5d0\uc11c \ub0b4\ub824 6\ubc88 \ucd9c\uad6c\ub85c \ub098\uac00 146\ubc88 \ubc84\uc2a4\ub85c \uac08\uc544\ud0d1\ub2c8\ub2e4\u2019
   const then = thenSay(nx), go = `${l.n}${k.unit} \uac00\uc11c ${stName(l, l.to)}\uc5d0\uc11c ${then ? '\ub0b4\ub824 ' + then : '\ub0b4\ub9bd\ub2c8\ub2e4'}`;
-  if (l.xfer) return `${rideSay(l)}\ub85c \uac08\uc544\ud0c0\uc138\uc694. ${go}`;      // \uc5ed \uc548\uc5d0\uc11c \uac08\uc544\ud0c0\uae30(v7.4)
-  if (isRail(l)) return `${stName(l, l.from)}\uc5d0\uc11c ${rideName(l)} ${wayText(l)} ${k.what}\ub97c \ud0c0\uc138\uc694. ${go}`.replace(/\s+/g, ' ');
+  const at = doorSay(l), tail = at ? `. ${at}` : '';                  // \uc5b4\ub290 \ubb38\uc5d0\uc11c \ud0c0\uba74 \uc88b\uc740\uc9c0(v7.5)
+  if (l.xfer) return `${rideSay(l)}\ub85c \uac08\uc544\ud0c0\uc138\uc694. ${go}${tail}`;      // \uc5ed \uc548\uc5d0\uc11c \uac08\uc544\ud0c0\uae30(v7.4)
+  if (isRail(l)) return `${stName(l, l.from)}\uc5d0\uc11c ${rideName(l)} ${wayText(l)} ${k.what}\ub97c \ud0c0\uc138\uc694. ${go}${tail}`.replace(/\s+/g, ' ');
   return `${stopText(l, l.from)}\uc5d0\uc11c ${rideName(l, true)}\ub97c \ud0c0\uc138\uc694. ${go}`;
 }
 // \ub0b4\ub9b0 \ub4a4 \ud560 \uc77c(v7.4 \u2014 \ub0b4\ub9ac\uae30 \uc804\uc5d0 \ubbf8\ub9ac \uc54c \uc218 \uc788\uac8c): \u20186\ubc88 \ucd9c\uad6c\ub85c \ub098\uac00 472\ubc88 \ubc84\uc2a4\ub85c \uac08\uc544\ud0d1\ub2c8\ub2e4\u2019\u00b7\u20185\ud638\uc120\uc73c\ub85c \uac08\uc544\ud0d1\ub2c8\ub2e4\u2019\u00b7\u20186\ubc88 \ucd9c\uad6c\ub85c \ub098\uac11\ub2c8\ub2e4\u2019. nx \ub294 \ubc14\ub85c \ub4a4 \uad6c\uac04
@@ -4509,7 +4512,7 @@ function transitSteps(it, from = 0) {
     }
     if (l.xfer) out.push({ k: 'xfer', no: '', t: `${josa(rideName(l), '\uc73c\ub85c/\ub85c')} \uac08\uc544\ud0c0\uae30`, sub: `${stName(l, l.from)} \uc548\uc5d0\uc11c \uac77\uae30 \uc57d ${min(l.xfer.t)}`, l });
     out.push({ k: 'ride', no: '', t: `${stName(l, l.from)} \u2192 ${stName(l, l.to)}`, l,
-      sub: [l.kind === 'bus' && l.ars ? `\uc815\ub958\uc7a5 ${l.ars}` : '', wayText(l), l.inter ? `\uc57d ${fmtDur(l.time)}` : `${l.n}${rideKo(l).unit} ${min(l.time)}`, l.interval ? `\ubc30\ucc28 \uc57d ${l.interval}\ubd84` : '', l.door ? `\ube60\ub978 \ud658\uc2b9 ${l.door}` : ''].filter(Boolean).join(' \u00b7 ') });
+      sub: [l.kind === 'bus' && l.ars ? `\uc815\ub958\uc7a5 ${l.ars}` : '', wayText(l), l.inter ? `\uc57d ${fmtDur(l.time)}` : `${l.n}${rideKo(l).unit} ${min(l.time)}`, l.interval ? `\ubc30\ucc28 \uc57d ${l.interval}\ubd84` : '', doorText(l)].filter(Boolean).join(' \u00b7 ') });
   });
   return out;
 }
@@ -6040,6 +6043,56 @@ async function fuelLiveWay(route, kind, from, { signal, onPart = () => {} } = {}
 
 // \u2500\u2500 \uac12 \ubcf4\uae30: \uc624\ud53c\ub137 \uc571(\ud55c\uad6d\uc11d\uc720\uacf5\uc0ac) \u2500\u2500 (\ud328\ud0a4\uc9c0 \uc774\ub984\u00b7\uc571 \ubc88\ud638\ub294 2026-12-24 \uad6c\uae00 \ud50c\ub808\uc774\u00b7\uc571\uc2a4\ud1a0\uc5b4\uc5d0\uc11c \ud655\uc778)
 const OPINET_APP = { name: '\uc624\ud53c\ub137 \uc571', aos: 'com.lge.opinet', ios: '373670219', c: '#00A08A' };
+
+// ===== 05j-quickexit.js =====
+// \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc9c0\ud558\ucca0 \ube60\ub978 \ud558\ucc28(v7.5) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+// \ub0b4\ub824\uc11c \ub098\uac08 \ucd9c\uad6c\uc5d0 \uac00\uae4c\uc6b4 \uacc4\ub2e8 \uc55e\uc5d0 \uc11c\ub294 \ubb38\uc744 \ud0c0\uae30 \uc804\uc5d0 \uc54c\ub824 \uc900\ub2e4: \u2018\ube60\ub978 \ud558\ucc28 3-2\u2019(\uc55e\uc5d0\uc11c \uc138 \ubc88\uc9f8 \uce78\uc758 \ub450 \ubc88\uc9f8 \ubb38). ODsay \uac00 \uc54c\ub824 \uc8fc\ub294 \u2018\ube60\ub978 \ud658\uc2b9\u2019\uacfc \uac19\uc740 \ubaa8\uc591.
+// \uc790\ub8cc(07l-exitdoors.js, tools/doors.js): \uc11c\uc6b8 1~7\ud638\uc120\uc740 \uc2b9\uac15\uc7a5\uc758 \uacc4\ub2e8\u00b7\uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc790\ub9ac\ub97c \ubaa8\ub450, 4\ud638\uc120 \uacfc\ucc9c\u00b7\uc548\uc0b0\uc120 \uad6c\uac04\u00b7\uc9c4\uc811\uc120\u00b7\uc2e0\ubd84\ub2f9\uc120 \ub4f1\uc740 \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc790\ub9ac\ub9cc \uc548\ub2e4.
+// \uc5b4\ub290 \uacc4\ub2e8\uc774 \uc5b4\ub290 \ucd9c\uad6c\ub85c \uc774\uc5b4\uc9c0\ub294\uc9c0\ub294 \uacf5\uac1c\ub41c \uc790\ub8cc\uac00 \uc5c6\ub2e4 \u2192 \ucd9c\uad6c \uc790\ub9ac\ub97c \uc2b9\uac15\uc7a5\uc774 \ub193\uc778 \ubc29\ud5a5\uc5d0 \ube44\ucd94\uc5b4 \uac00\uc7a5 \uac00\uae4c\uc6b4 \uacc4\ub2e8\uc73c\ub85c \uc5b4\ub9bc\ud55c\ub2e4.
+//   \uacac\uc8fc\uc5b4 \ubcf8 \uac83(1~7\ud638\uc120 222\uac1c \uc5ed, \ucd9c\uad6c\u00b7\ubc29\ud5a5 2,861\uacf3): \ubb38\uae4c\uc9c0 \uac19\uc740 \uacf3 61%, \ub450 \uce78 \uc548 84%, \ud3c9\uade0 19m \ucc28\uc774. \ud658\uc2b9\uc5ed\uc740 \ub35c \ub9de\uace0(52%) \ub098\uba38\uc9c0 \uc5ed\uc740 \ub354 \ub9de\ub294\ub2e4(70%)
+const QE_END = 55;      // \uc2b9\uac15\uc7a5 \ub05d\ubcf4\ub2e4 \uba3c \ucd9c\uad6c\ub3c4 \uc5ec\uae30(\uac00\uc6b4\ub370\uc5d0\uc11c 55m)\uae4c\uc9c0\ub85c \ubcf8\ub2e4: \ub9e8 \ub05d \uacc4\ub2e8\uc740 \uac08\uc544\ud0c0\ub294 \ud1b5\ub85c\uc77c \ub54c\uac00 \ub9ce\ub2e4
+const QE_FAR = 60;      // \uac00\uc7a5 \uac00\uae4c\uc6b4 \uacc4\ub2e8\uc774 \uc774\ubcf4\ub2e4 \uba40\uba74 \uc54c\ub824 \uc8fc\uc9c0 \uc54a\ub294\ub2e4(\uadf8\ucabd \uacc4\ub2e8\uc774 \uc790\ub8cc\uc5d0 \ube60\uc9c4 \uc5ed)
+const QE_CH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN';      // 1-1 \uc774 a \u2026 10-4 \uac00 N
+const QE_ALIAS = { \ub2f9\uace0\uac1c: '\ubd88\uc554\uc0b0', \ub69d\uc12c\uc720\uc6d0\uc9c0: '\uc790\uc591' };       // \uc774\ub984\uc774 \ubc14\ub010 \uc5ed
+const _qeRows = new Map();
+// \ub178\uc120\uc758 \uc5ed \u2192 { h \ubc29\uc704, d: [\uac00\ub294 \ucabd \ubb38\ub4e4, \ubc18\ub300\ucabd \ubb38\ub4e4], cars, esc \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc790\ub9ac\ub9cc \uc54e }
+function doorRow(line, name) {
+  if (!_qeRows.has(line)) {
+    const m = new Map();
+    for (const w of String(EXIT_DOORS[line] || '').split(' ')) {
+      const x = w.match(/^(~?)([^:*]+)(?:\*(\d+))?:(\d+):(\w*)\/(\w*)$/);
+      if (x) m.set(xferKey(x[2]), { h: +x[4], d: [x[5], x[6]].map(s => [...s].map(c => QE_CH.indexOf(c))), cars: +x[3] || EXIT_DOORS.cars[line], esc: !!x[1] });
+    }
+    _qeRows.set(line, m);
+  }
+  const k = xferKey(name);
+  return _qeRows.get(line).get(QE_ALIAS[k] || k) || null;
+}
+const doorName = v => `${(v >> 2) + 1}-${(v & 3) + 1}`;
+// \uc9c0\ud558\ucca0 \uad6c\uac04 l \uc5d0\uc11c \ucd9c\uad6c ex \ub85c \ub098\uac08 \ub54c { door: '3-2', esc }. \ubaa8\ub974\uba74 null
+function quickExit(l, ex) {
+  const to = l.to, prev = l.stops[l.stops.length - 2];
+  if (!ex || !prev || (l.stops.length === 2 && l.n > 1)) return null;      // \uc911\uac04 \uc5ed\uc744 \ubaa8\ub974\uba74 \uc5b4\ub290 \ucabd\uc5d0\uc11c \uc624\ub294\uc9c0 \ud2c0\ub9b4 \uc218 \uc788\ub2e4
+  const row = l.lines.map(x => doorRow(lineShort(x.name).replace(/\(.*?\)/g, '').trim(), to.name)).find(Boolean);
+  if (!row || hav(ll(to), ll(ex)) > 700) return null;
+  // \uc2b9\uac15\uc7a5\uc774 \ub193\uc778 \ubc29\ud5a5\uc73c\ub85c \uc7b0 \uac70\ub9ac(m). \uc55e \uc5ed\uc5d0\uc11c \uc628 \ucabd\uc73c\ub85c \uc5b4\ub290 \ubc29\ud5a5 \uc5f4\ucc28\uc778\uc9c0 \uac00\ub9b0\ub2e4
+  const kx = EARTH_R * RAD * Math.cos(to.lat * RAD), ky = EARTH_R * RAD, ux = Math.sin(row.h * RAD), uy = Math.cos(row.h * RAD);
+  const along = (a, b) => (b.lon - a.lon) * kx * ux + (b.lat - a.lat) * ky * uy;
+  const go = along(prev, to);
+  if (Math.abs(go) < 60) return null;
+  const s = go > 0 ? 1 : -1, at = clamp(along(to, ex) * s, -QE_END, QE_END);      // \uc2b9\uac15\uc7a5 \uac00\uc6b4\ub370\uc5d0\uc11c \uac00\ub294 \ucabd(\ub9e8 \uc55e \uce78 \ucabd)\uc73c\ub85c
+  let best = -1, gap = QE_FAR;
+  for (const v of row.d[s > 0 ? 0 : 1]) { const g = Math.abs(row.cars * 10 - (v * 5 + 2.5) - at); if (g < gap) { gap = g; best = v; } }      // \ud55c \uce78 20m, \ubb38 \uc0ac\uc774 5m
+  return best < 0 ? null : { door: doorName(best), esc: row.esc };
+}
+// \uc5b4\ub514\uc11c \ud0c0\uba74 \uc88b\uc740\uc9c0(\uae00): \u2018\ube60\ub978 \ud658\uc2b9 3-2\u2019\u00b7\u2018\ube60\ub978 \ud558\ucc28 3-2\u2019\u00b7\u2018\uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc55e 3-2\u2019. \uc904\uc774 \ubc14\ub014 \ub54c \ubb38 \ubc88\ud638\ub9cc \ub5a8\uc5b4\uc9c0\uc9c0 \uc54a\uac8c \ubd99\uc5ec \ub454\ub2e4(\ube48\uce78\uc740 \u00a0)
+const doorText = l => (l.door ? `\ube60\ub978 \ud658\uc2b9 ${l.door}` : l.quick ? `${l.quick.esc ? '\uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc55e' : '\ube60\ub978 \ud558\ucc28'} ${l.quick.door}` : '').replace(/ /g, '\u00a0');
+// \ub9d0: \u20183-2\u2019\ub294 \u20183 \ub2e4\uc2dc 2\u2019\ub85c \uc77d\ub294\ub2e4
+function doorSay(l) {
+  const d = l.door || (l.quick && l.quick.door);
+  if (!d) return '';
+  return `${d.replace('-', ' \ub2e4\uc2dc ')} \ubb38\uc5d0\uc11c \ud0c0\uba74 ${l.door ? '\uac08\uc544\ud0c0\ub294 \uacf3\uc774 \uac00\uae5d\uc2b5\ub2c8\ub2e4' : l.quick.esc ? '\ub0b4\ub824\uc11c \uc5d0\uc2a4\uceec\ub808\uc774\ud130\uac00 \ubc14\ub85c \uc55e\uc785\ub2c8\ub2e4' : `${l.exitOut.no}\ubc88 \ucd9c\uad6c\uac00 \uac00\uae5d\uc2b5\ub2c8\ub2e4`}`;
+}
 
 // ===== 06-phrase.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \ud55c\uad6d\uc5b4 \uc548\ub0b4 \ubb38\uad6c \u00b7 \ud68c\uc804 \uc544\uc774\ucf58 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -8546,6 +8599,22 @@ const CHG_DATA = { at: '2026-12-24', free: `
 \uc815\ud3c9|35.8341,128.7287|\uc9c0\ud558 1\uce35 \ud654\uc7a5\uc2e4 \uc55e|1|1000
 \uc8fd\uc804|35.8503,128.5371|\uc9c0\ud558 3\uce35 \uace0\uac1d\uc548\ub0b4\uc13c\ud130 \uc55e|1|1000
 ` };
+
+// ===== 07l-exitdoors.js =====
+// \uc9c0\ud558\ucca0 \uc2b9\uac15\uc7a5\uc758 \uacc4\ub2e8\u00b7\uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc790\ub9ac(\ube60\ub978 \ud558\ucc28) \u2014 tools/doors.js \ub85c \ub9cc\ub4e0\ub2e4(\uc190\uc73c\ub85c \uace0\uce58\uc9c0 \ub9d0 \uac83)
+// \uc11c\uc6b8\uad50\ud1b5\uacf5\uc0ac \u300c\ube60\ub978\ud558\ucc28\uc815\ubcf4\u300d(\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138 15143840) \u00b7 \uad6d\uac00\ucca0\ub3c4\uacf5\ub2e8 \u300c\uc5ed\uc0ac\ubcc4 \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \ud604\ud669\u300d(\ucca0\ub3c4\uc0b0\uc5c5\uc815\ubcf4\uc13c\ud130) \u00b7 \uc2b9\uac15\uc7a5\uc774 \ub193\uc778 \ubc29\ud5a5: OpenStreetMap \uc758 \uc120\ub85c
+// '\uc5ed\uc774\ub984:\ubc29\uc704:\ubb38\ub4e4/\ubc18\ub300\ucabd \ubb38\ub4e4' \u2014 \ubc29\uc704\ub294 \uccab \ubb36\uc74c\uc758 \uc5f4\ucc28\uac00 \uac00\ub294 \ucabd(\ubd81 0, \ub3d9 90), \ubb38\uc740 1-1 \uc774 a, 1-2 \uac00 b \u2026 10-4 \uac00 N(1-1 \uc740 \ub298 \ub9e8 \uc55e), ~ \ub294 \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc790\ub9ac\ub9cc \uc544\ub294 \uc5ed, *4 \ub294 \uce78 \uc218
+const EXIT_DOORS = { date: '2026-12-01', cars: {'1\ud638\uc120': 10, '2\ud638\uc120': 10, '3\ud638\uc120': 10, '4\ud638\uc120': 10, '5\ud638\uc120': 8, '6\ud638\uc120': 8, '7\ud638\uc120': 8, '8\ud638\uc120': 6, '\uc2e0\ubd84\ub2f9\uc120': 6},
+  '1\ud638\uc120': '\uccad\ub7c9\ub9ac:62:amuN/atBN \uc81c\uae30\ub3d9:95:pF/ix \uc2e0\uc124\ub3d9:68:J/e \ub3d9\ubb18\uc55e:71:vG/hst \ub3d9\ub300\ubb38:75:I/c \uc885\ub85c5\uac00:87:goAJ/fnzH \uc885\ub85c3\uac00:86:fnAI/fnAI \uc885\uac01:90:duBK/dmtK \uc2dc\uccad:15:fmuB/tBI \uc11c\uc6b8:3:alAHIN/afgnCN',
+  '2\ud638\uc120': '\uc2dc\uccad:45:fimxI/fqBFI \uc744\uc9c0\ub85c\uc785\uad6c:89:crzL/cowL \uc744\uc9c0\ub85c4\uac00:87:BH/ghmG \ub3d9\ub300\ubb38\uc5ed\uc0ac\ubb38\ud654\uacf5\uc6d0:113:jmwC/lrBH \uc2e0\ub2f9:84:hnzF/hoAG \uc0c1\uc655\uc2ed\ub9ac:114:hpyG/hpyG \uc655\uc2ed\ub9ac:88:hpyBH/gimF \ub69d\uc12c:113:hpyG/hpyG \uc131\uc218:110:aN/ \uac74\ub300\uc785\uad6c:113:kov/rAE \uad6c\uc758:73:lB/lC \uac15\ubcc0:153:jwF/irEG \uc7a0\uc2e4\ub098\ub8e8:156:nAK/dnA \uc7a0\uc2e4:250:fA/mstzG \uc7a0\uc2e4\uc0c8\ub0b4:272:krwD/kswD \uc885\ud569\uc6b4\ub3d9\uc7a5:259:ltAI/emtB \uc0bc\uc131:249:ekBH/gmDJ \uc120\ub989:249:iozF/iozF \uc5ed\uc0bc:249:jrBJ/emwE \uac15\ub0a8:249:hoAH/gnzG \uad50\ub300:249:dlDJ/ekCK \uc11c\ucd08:249:fmCG/dkAH \ubc29\ubc30:254:emzG/I \uc0ac\ub2f9:275:kC/kC \ub099\uc131\ub300:296:gnBH/gmAH \uc11c\uc6b8\ub300\uc785\uad6c:287:hlsBF/hmvCF \ubd09\ucc9c:286:hpsvyF/ipsvyG \uc2e0\ub9bc:261:gnvC/lsAH \uc2e0\ub300\ubc29:52:boEG/giyM \uad6c\ub85c\ub514\uc9c0\ud138\ub2e8\uc9c0:292:irxG/gpvE \ub300\ub9bc:343:emB/emI \uc2e0\ub3c4\ub9bc:333:fnAH/fnAH \ubb38\ub798:9:ioBH/gmzF \uc601\ub4f1\ud3ec\uad6c\uccad:10:gnBI/iBI \ub2f9\uc0b0:32:ipF/iyF \ud569\uc815:45:hmpAG/myAF \ud64d\ub300\uc785\uad6c:47:mn/AB \uc2e0\ucd0c:91:lsuB/mtvC \uc774\ub300:86:fI/fI \uc544\ud604:90:jqBI/fmxE \ucda9\uc815\ub85c:53:elpG/hyCJ ~\uc6a9\ub450*4:100:h/i',
+  '3\ud638\uc120': '\uc9c0\ucd95:280:nC/lA \uad6c\ud30c\ubc1c:357:ewI/frJ \uc5f0\uc2e0\ub0b4:327:cqxI/fqxL \ubd88\uad11:325:hnyF/ioAG \ub179\ubc88:337:elzG/hoCJ \ud64d\uc81c:316:ipxF/iqyF \ubb34\uc545\uc7ac:338:hpyG/hpyG \ub3c5\ub9bd\ubb38:318:hpB/myG \uacbd\ubcf5\uad81:277:hqyE/jpxG \uc548\uad6d:241:foyH/gpzI \uc885\ub85c3\uac00:346:GN/ah \uc744\uc9c0\ub85c3\uac00:355:gmnyzH/gopBH \ucda9\ubb34\ub85c:317:w/r \ub3d9\ub300\uc785\uad6c:271:hpzH/goyG \uc57d\uc218:328:hoy/pzG \uae08\ud638:337:gnxD/kqAH \uc625\uc218:332:dmBJ/dmBJ \uc555\uad6c\uc815:2:fmAG/gnAH \uc2e0\uc0ac:64:fmzG/gnAH \uc7a0\uc6d0:59:hoyF/gnyF \uace0\uc18d\ud130\ubbf8\ub110:339:gozH/gozH \uad50\ub300:351:jkBJ/emDE \ub0a8\ubd80\ud130\ubbf8\ub110:333:gnBI/emzG \uc591\uc7ac:260:elCJ/dkBI \ub9e4\ubd09:239:qx/qx \ub3c4\uace1:240:mnAB/mB \ub300\uce58:246:aN/aN \ud559\uc5ec\uc6b8:254:py/py \ub300\uccad:340:lu/tC \uc77c\uc6d0:310:rB/mw \uc218\uc11c:250:iqzI/foxF \uac00\ub77d\uc2dc\uc7a5:250:pwEK/dejry \uacbd\ucc30\ubcd1\uc6d0:218:evB/msJ \uc624\uae08:217:fny/pAI',
+  '4\ud638\uc120': '\uc0c1\uacc4:38:mBJ/emB \ub178\uc6d0:74:emAI/hnAI \ucc3d\ub3d9:74:lA/fnC \uc30d\ubb38:25:hozG/hlozG \uc218\uc720:41:hozG/hozG \ubbf8\uc544\uc0ac\uac70\ub9ac:356:fmxE/ipAH \ubbf8\uc544:343:hoyF/hoyF \uae38\uc74c:23:eqwI/frxJ \uc131\uc2e0\uc5ec\ub300\uc785\uad6c:62:iozF/iozF \ud55c\uc131\ub300\uc785\uad6c:62:hrxG/hqwG \ud61c\ud654:354:ioyF/ioyF \ub3d9\ub300\ubb38:330:mtwCD/klruB \ub3d9\ub300\ubb38\uc5ed\uc0ac\ubb38\ud654\uacf5\uc6d0:80:aijwGH/ghrEFN \ucda9\ubb34\ub85c:73:dnqrwzG/grwyzJ \uba85\ub3d9:83:aN/aN \ud68c\ud604:43:axyJK/depqtN \uc11c\uc6b8:10:adkCJ/elDKN \uc219\ub300\uc785\uad6c:350:/hoyF \uc0bc\uac01\uc9c0:33:enzG/goBI \uc2e0\uc6a9\uc0b0:39:hozG/gnyF \ucd1d\uc2e0\ub300\uc785\uad6c:3:H/gnA \uc0ac\ub2f9:1:wN/ar \ub0a8\ud0dc\ub839:341:E/j ~\uc9c4\uc811:355:gG/hH ~\uc624\ub0a8:61:p/y ~\ubcc4\ub0b4\ubcc4\uac00\ub78c:241:jtC/iuE ~\ubd88\uc554\uc0b0:36:i/ ~\uacbd\ub9c8\uacf5\uc6d0:344:v/s ~\ub300\uacf5\uc6d0:27:A/n ~\uacfc\ucc9c:67:x/q ~\ud3c9\ucd0c:67:y/p ~\ubc94\uacc4:67:p/y ~\uc0b0\ubcf8:56:r/w ~\uc218\ub9ac\uc0b0:14:t/u ~\ub300\uc57c\ubbf8:34:m/B ~\ubc18\uc6d4:214:s/ ~\uc0c1\ub85d\uc218:96:p/n ~\ud55c\ub300\uc55e:142:m/B ~\uc548\uc0b0:120:p/y',
+  '5\ud638\uc120': '\ubc29\ud654:16:nt/ \uac1c\ud654\uc0b0:63:pw/jp \uae40\ud3ec\uacf5\ud56d:20:lt/lt \uc1a1\uc815:277:lt/lt \ub9c8\uace1:277:mu/mu \ubc1c\uc0b0:338:mu/lt \uc6b0\uc7a5\uc0b0:0:kr/ov \ud654\uace1:326:anw/jsF \uae4c\uce58\uc0b0:335:agA/fzF \uc2e0\uc815:260:aF/aF \ubaa9\ub3d9:270:mt/mt \uc624\ubaa9\uad50:280:mw/jt \uc591\ud3c9:281:go/rz \uc601\ub4f1\ud3ec\uad6c\uccad:281:hpz/gqy \uc601\ub4f1\ud3ec\uc2dc\uc7a5:281:pq/oq \uc2e0\uae38:269:owzA/fjr \uc5ec\uc758\ub3c4:232:emtB/emtB \uc5ec\uc758\ub098\ub8e8:229:rA/fo \ub9c8\ud3ec:228:lt/mu \uacf5\ub355:212:ajr/owF \uc560\uc624\uac1c:202:lt/lt \ucda9\uc815\ub85c:211:mu/lt \uc11c\ub300\ubb38:214:jv/kw \uad11\ud654\ubb38:270:aF/aF \uc885\ub85c3\uac00:272:aF/aF \uc744\uc9c0\ub85c4\uac00:356:sCF/adn \ub3d9\ub300\ubb38\uc5ed\uc0ac\ubb38\ud654\uacf5\uc6d0:279:a/F \uccad\uad6c:297:hq/py \uc2e0\uae08\ud638:282:s/ln \ud589\ub2f9:239:lt/mu \uc655\uc2ed\ub9ac:228:go/rz \ub9c8\uc7a5:233:lt/mu \ub2f5\uc2ed\ub9ac:312:mt/mt \uc7a5\ud55c\ud3c9:280:k/v \uad70\uc790:296:aF/aF \uc544\ucc28\uc0b0:337:kt/mv \uad11\ub098\ub8e8:292:mv/kt \ucc9c\ud638:292:qy/hp \uac15\ub3d9:292:aF/aF \ub454\ucd0c\ub3d9:17:lt/lt \uc62c\ub9bc\ud53d\uacf5\uc6d0:28:mtu/lm \ubc29\uc774:27:mt/mt \uc624\uae08:310:mtD/cmt \uac1c\ub871:304:mt/mt \uac70\uc5ec:296:mt/mt \ub9c8\ucc9c:192:it/mx ~\uac15\uc77c:254:gz/gz ~\ubbf8\uc0ac:253:lu/lu ~\ud558\ub0a8\ud48d\uc0b0:33:ku/lv ~\ud558\ub0a8\uc2dc\uccad:301:kv/kv ~\ud558\ub0a8\uac80\ub2e8\uc0b0:257:hv/ky',
+  '7\ud638\uc120': '\uc7a5\uc554:308:/o \ub3c4\ubd09\uc0b0:344:az/fF \uc218\ub77d\uc0b0:2:aF/ \ub9c8\ub4e4:348:ls/nu \ub178\uc6d0:348:amv/ktF \uc911\uacc4:339:lmu/ltu \ud558\uacc4:340:ls/nu \uacf5\ub989:342:pA/fp \ud0dc\ub989\uc785\uad6c:345:jrF/anv \uba39\uace8:351:mt/mt \uc911\ud654:351:kmt/mtu \uc0c1\ubd09:348:lt/lt \uba74\ubaa9:348:ls/nu \uc0ac\uac00\uc815:10:go/qy \uc6a9\ub9c8\uc0b0:15:ho/ry \uc911\uace1:24:lu/lu \uad70\uc790:24:gz/gz \uc5b4\ub9b0\uc774\ub300\uacf5\uc6d0:27:mt/mt \uac74\ub300\uc785\uad6c:21:kox/aeq \uc790\uc591:20:jy/hv \uccad\ub2f4:78:aF/ \uac15\ub0a8\uad6c\uccad:73:eB/eB \ud559\ub3d9:69:lt/lt \ub17c\ud604:69:hv/jx \ubc18\ud3ec:69:lt/lt \uace0\uc18d\ud130\ubbf8\ub110:64:ghpy/ghqy \ub0b4\ubc29:69:nv/jr \ucd1d\uc2e0\ub300\uc785\uad6c:77:flrA/fntuz \ub0a8\uc131:116:lt/lt \uc22d\uc2e4\ub300\uc785\uad6c:146:mt/ls \uc0c1\ub3c4:145:lt/l ~\ub300\ub9bc:51:F/a ~\uc2e0\ub300\ubc29\uc0bc\uac70\ub9ac:90:l/l ~\uc7a5\uc2b9\ubc30\uae30:62:k/p ~\uc628\uc218:109:aF/aF',
+  '6\ud638\uc120': '\uc751\uc554:12:nv/ks \uc5ed\ucd0c:203:/m \ubd88\uad11:233:/fgz \ub3c5\ubc14\uc704:163:/jk \uc5f0\uc2e0\ub0b4:57:/u \uad6c\uc0b0:12:/t \uc0c8\uc808:10:kt/lt \uc99d\uc0b0:40:lv/ks \ub514\uc9c0\ud138\ubbf8\ub514\uc5b4\uc2dc\ud2f0:40:aeF/azF \uc6d4\ub4dc\ucef5\uacbd\uae30\uc7a5:358:altF/altF \ub9c8\ud3ec\uad6c\uccad:324:eB/eB \ub9dd\uc6d0:325:r/o \ud569\uc815:324:kr/nuv \uc0c1\uc218:272:ku/lu \uad11\ud765\ucc3d:272:aF/aF \ub300\ud765:299:lt/mu \uacf5\ub355:299:aku/kuF \ud6a8\ucc3d\uacf5\uc6d0\uc55e:290:owx/ijr \uc0bc\uac01\uc9c0:300:dh/yC \ub179\uc0ac\ud3c9:292:gktx/imvz \uc774\ud0dc\uc6d0:266:kw/jv \ud55c\uac15\uc9c4:183:nv/jr \ubc84\ud2f0\uace0\uac1c:227:ju/lv \uc57d\uc218:202:mt/ms \uccad\uad6c:205:u/u \uc2e0\ub2f9:179:afu/lAF \ub3d9\ubb18\uc55e:179:goA/frz \ucc3d\uc2e0:175:ox/ir \ubcf4\ubb38:245:lt/mu \uc548\uc554:267:qw/is \uace0\ub824\ub300:188:klu/ku \uc6d4\uace1:209:lt/klt \uc0c1\uc6d4\uace1:237:aF/ \ub3cc\uacf6\uc774:236:lt/lt \uc11d\uacc4:255:aow/jrF \ud0dc\ub989\uc785\uad6c:247:jrF/anv \ud654\ub791\ub300:261:pw/jq \ubd09\ud654\uc0b0:299:aF/a \uc2e0\ub0b4:291:B/',
+  '8\ud638\uc120': '~\uc554\uc0ac\uc5ed\uc0ac\uacf5\uc6d0:71:h/q ~\uac00\ub77d\uc2dc\uc7a5:327:x/a ~\ubcf5\uc815:3:r/f ~\ub0a8\uc704\ub840:121:q/ ~\uc0b0\uc131:281:cv/cv',
+  '\uc2e0\ubd84\ub2f9\uc120': '~\uc2e0\uc0ac:346:jo/ ~\ub17c\ud604:339:e/d ~\uc2e0\ub17c\ud604:339:afv/csx ~\uac15\ub0a8:339:kx/an ~\uc591\uc7ac\uc2dc\ubbfc\uc758\uc232:355:anx/akx ~\uccad\uacc4\uc0b0\uc785\uad6c:325:aiw/bpx ~\ud310\uad50:0:kx/an ~\uc815\uc790:359:ht/ ~\ubbf8\uae08:359:m/l ~\ub3d9\ucc9c:2:et/et ~\uc218\uc9c0\uad6c\uccad:53:et/et ~\uc131\ubcf5:27:et/et ~\uc0c1\ud604:14:et/et ~\uad11\uad50\uc911\uc559:132:g/r ~\uad11\uad50:303:u/',
+};
 
 // ===== 08-voice.js =====
 // \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \uc74c\uc131 \uc548\ub0b4(\ube0c\ub77c\uc6b0\uc800 \ub0b4\uc7a5 \uc74c\uc131) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -11383,6 +11452,7 @@ function transitSheet(t) {
       h('button', { class: 'btn btn--primary', type: 'button', id: 'btnStart', onclick: () => startNav(false) }, h('span', { svg: ic('nav', 20, true) }), '\uc548\ub0b4 \uc2dc\uc791')));
   }
   if (tr.done && !t.err && key) out.push(h('p', { class: 'note', text: `\uac78\ub9ac\ub294 \uc2dc\uac04\uc5d0\ub294 \uae30\ub2e4\ub9ac\ub294 \uc2dc\uac04(\ubc30\ucc28 \uac04\uaca9\uc758 \uc808\ubc18\ucbe4)\uacfc \uc9c0\ud558\ucca0\uc744 \uac08\uc544\ud0c0\ub7ec \uac77\ub294 \uc2dc\uac04\uc744 \uc5b4\ub9bc\ud574 \ub123\uc5c8\uc2b5\ub2c8\ub2e4. \u2018\ucd94\ucc9c\u2019\uc740 \uac08\uc544\ud0c0\uae30\uac00 \uc801\uc740 \uae38\uc774 \uba3c\uc800\uc774\uace0, \ud55c \ubc88 \ub354 \uac08\uc544\ud0c0\ub294 \uae38\uc740 ${XFER_MIN}\ubd84 \uc774\uc0c1 \ube60\ub97c \ub54c\ub9cc \uc55e\uc5d0 \ub193\uc2b5\ub2c8\ub2e4. \uc548\ub0b4 \uc911\uc5d0\ub294 \ud0c8 \uacf3\u00b7\ub0b4\ub9b4 \uc5ed\u00b7\ub098\uac08 \ucd9c\uad6c\ub97c \uc54c\ub824 \uc8fc\uace0 \uac77\ub294 \uad6c\uac04\uc740 \ud68c\uc804\uae4c\uc9c0 \uc548\ub0b4\ud569\ub2c8\ub2e4. \uc704\uce58\uac00 \uc7a1\ud788\uc9c0 \uc54a\ub294 \uc9c0\ud558\ucca0 \uc548\uc5d0\uc11c\ub294 \uac78\ub9b0 \uc2dc\uac04\uc73c\ub85c \uc9d0\uc791\ud569\ub2c8\ub2e4. \uc694\uae08\uc740 \uad50\ud1b5\uce74\ub4dc \uae30\uc900 \uc5b4\ub978 \uc694\uae08\uc785\ub2c8\ub2e4. \ub300\uc911\uad50\ud1b5 \uae38: ODsay \u00b7 \uc9c0\ud558\ucca0 \ud658\uc2b9 \uac70\ub9ac: \uc11c\uc6b8\uad50\ud1b5\uacf5\uc0ac(\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138) \u00b7 \uac77\ub294 \uae38: OpenStreetMap.`
+    + (tr.list.some(it => it.legs.some(l => l.quick)) ? ' \u2018\ube60\ub978 \ud558\ucc28 3-2\u2019\ub294 \uc55e\uc5d0\uc11c 3\ubc88\uc9f8 \uce78 2\ubc88\uc9f8 \ubb38\uc5d0\uc11c \ud0c0\uba74 \ub098\uac08 \ucd9c\uad6c\uc5d0 \uac00\uae4c\uc6b4 \uacc4\ub2e8 \uc55e\uc5d0 \ub0b4\ub9b0\ub2e4\ub294 \ub73b\uc785\ub2c8\ub2e4. \uacc4\ub2e8 \uc790\ub9ac\ub294 \uc11c\uc6b8\uad50\ud1b5\uacf5\uc0ac\u00b7\uad6d\uac00\ucca0\ub3c4\uacf5\ub2e8 \uc790\ub8cc\uc774\uace0, \uc5b4\ub290 \uacc4\ub2e8\uc774 \uadf8 \ucd9c\uad6c\uc5d0 \uac00\uae4c\uc6b4\uc9c0\ub294 \ucd9c\uad6c \uc704\uce58\ub85c \uc5b4\ub9bc\ud569\ub2c8\ub2e4.' : '')
     + (tr.list.some(it => it.inter) ? ' \uba3c \uae38\uc740 \uc5ed\u00b7\ud130\ubbf8\ub110\uae4c\uc9c0 \uac00\ub294 \uae38\uacfc \ub0b4\ub824\uc11c \uac00\ub294 \uae38\uc744 \ub530\ub85c \ucc3e\uc544 \uc774\uc5c8\uc2b5\ub2c8\ub2e4. \uc5f4\ucc28\u00b7\ubc84\uc2a4 \ucd9c\ubc1c \uc2dc\uac01\uc5d0 \ub530\ub77c \ub354 \uac78\ub9b4 \uc218 \uc788\uc2b5\ub2c8\ub2e4.' : '') }));
   if (tr.done && !t.err && !key) out.push(h('div', { class: 'keyline' },
     h('p', { class: 'note', style: 'margin:0', text: '\uc124\uc815 \u2192 \ub300\uc911\uad50\ud1b5\uc5d0 ODsay \ud0a4(\ubb34\ub8cc \uccb4\ud5d8)\ub97c \ub123\uc73c\uba74 \uc774 \ud654\uba74\uc5d0\uc11c \ubc14\ub85c \ubc84\uc2a4\u00b7\uc9c0\ud558\ucca0 \uae38\uc744 \ucc3e\uace0, \uc548\ub0b4 \uc911\uc5d0 \ud0c8 \uacf3\u00b7\ub0b4\ub9b4 \uacf3\u00b7\ub098\uac08 \ucd9c\uad6c\ub97c \uc54c\ub824 \uc90d\ub2c8\ub2e4.' }),
@@ -13294,7 +13364,7 @@ function finishNav(arrived) {
   MV.setTripMarks(null, [], null);
   banner(null);
   $('#nexthint').hidden = true;
-  if (n.tg) hintButton(false);
+  if (n.tg) { hintButton(false); $('#mpanel').dataset.door = '0'; }
   go('home');
   if (S.me) { MV.moveVeh([S.me.lon, S.me.lat], null, { arrow: false }); MV.follow = true; MV.map.easeTo({ center: [S.me.lon, S.me.lat], zoom: 16, duration: 700 }); }
   if (arrived) toast(`\ub3c4\ucc29\ud588\uc2b5\ub2c8\ub2e4 \u00b7 ${fmtDur(act)} \uac78\ub838\uc2b5\ub2c8\ub2e4`, 4000);
@@ -13420,7 +13490,7 @@ function openSettings() {
       h('p', null, '\uacbd\ub85c: ', h('a', { href: 'https://valhalla.github.io/valhalla/', target: '_blank', rel: 'noopener', text: 'Valhalla' }), ' \u00b7 ', h('a', { href: 'https://routing.openstreetmap.de/about.html', target: '_blank', rel: 'noopener', text: 'OSRM' }), ' (FOSSGIS \uacf5\uac1c \uc11c\ubc84, \ucd08\ub2f9 1\ud68c \uc774\ud558\u00b7\uac00\ubcbc\uc6b4 \uac1c\uc778 \uc0ac\uc6a9)'),
       h('p', null, '\uac80\uc0c9: ', h('a', { href: 'https://photon.komoot.io', target: '_blank', rel: 'noopener', text: 'Photon(komoot)' }), ' \u00b7 Nominatim \u2014 ', h('a', { href: 'https://operations.osmfoundation.org/policies/nominatim/', target: '_blank', rel: 'noopener', text: 'Nominatim \uc774\uc6a9 \uc815\ucc45' }), '(\uc790\ub3d9\uc644\uc131 \uae08\uc9c0, \ucd08\ub2f9 1\ud68c \uc774\ud558, \uacb0\uacfc \uc800\uc7a5 \ud6c4 \uc7ac\uc0ac\uc6a9)\uc744 \uc9c0\ud0a4\ub3c4\ub85d \uac80\uc0c9 \ubc84\ud2bc\uc744 \ub20c\ub800\uc744 \ub54c\ub9cc \uc694\uccad\ud558\uace0 \uacb0\uacfc\ub97c \uc774 \uae30\uae30\uc5d0 7\uc77c\uac04 \ubcf4\uad00\ud569\ub2c8\ub2e4.'),
       h('p', null, '\uc8fc\uc18c\u00b7\uac74\ubb3c \uac80\uc0c9(\uc778\uc99d\ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0): ', h('a', { href: 'https://www.vworld.kr', target: '_blank', rel: 'noopener', text: '\ube0c\uc774\uc6d4\ub4dc(\uad6d\ud1a0\uad50\ud1b5\ubd80 \uacf5\uac04\uc815\ubcf4 \uc624\ud508\ud50c\ub7ab\ud3fc)' }), ' \uac80\uc0c9\u00b7\uc9c0\uc624\ucf54\ub354 API'),
-      h('p', null, '\ub300\uc911\uad50\ud1b5: \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' \ub300\uc911\uad50\ud1b5 \uae38\ucc3e\uae30 API, \uc5c6\uc73c\uba74 \uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\ub85c \ucd9c\ubc1c\u00b7\ub3c4\ucc29\ub9cc \ub118\uae41\ub2c8\ub2e4(\uc2e4\uc2dc\uac04 \ub3c4\ucc29 \uc815\ubcf4\ub294 \uadf8 \uc571\uc5d0\uc11c). \uc9c0\ud558\ucca0\uc744 \uac08\uc544\ud0c0\ub7ec \uac77\ub294 \uc2dc\uac04\uc740 \uc11c\uc6b8\uad50\ud1b5\uacf5\uc0ac \u300c\ud658\uc2b9\uc5ed\uac70\ub9ac \uc18c\uc694\uc2dc\uac04 \uc815\ubcf4\u300d(', h('a', { href: 'https://www.data.go.kr/data/15044419/fileData.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), ')\ub85c \uc5b4\ub9bc\ud569\ub2c8\ub2e4.'),
+      h('p', null, '\ub300\uc911\uad50\ud1b5: \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0 ', h('a', { href: 'https://lab.odsay.com', target: '_blank', rel: 'noopener', text: 'ODsay LAB' }), ' \ub300\uc911\uad50\ud1b5 \uae38\ucc3e\uae30 API, \uc5c6\uc73c\uba74 \uce74\uce74\uc624\ub9f5\u00b7\ub124\uc774\ubc84 \uc9c0\ub3c4\ub85c \ucd9c\ubc1c\u00b7\ub3c4\ucc29\ub9cc \ub118\uae41\ub2c8\ub2e4(\uc2e4\uc2dc\uac04 \ub3c4\ucc29 \uc815\ubcf4\ub294 \uadf8 \uc571\uc5d0\uc11c). \uc9c0\ud558\ucca0\uc744 \uac08\uc544\ud0c0\ub7ec \uac77\ub294 \uc2dc\uac04\uc740 \uc11c\uc6b8\uad50\ud1b5\uacf5\uc0ac \u300c\ud658\uc2b9\uc5ed\uac70\ub9ac \uc18c\uc694\uc2dc\uac04 \uc815\ubcf4\u300d(', h('a', { href: 'https://www.data.go.kr/data/15044419/fileData.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), ')\ub85c \uc5b4\ub9bc\ud569\ub2c8\ub2e4. \u2018\ube60\ub978 \ud558\ucc28\u2019\ub294 \uc11c\uc6b8\uad50\ud1b5\uacf5\uc0ac \u300c\ube60\ub978\ud558\ucc28\uc815\ubcf4\u300d(', h('a', { href: 'https://www.data.go.kr/data/15143840/openapi.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), ')\uc640 \uad6d\uac00\ucca0\ub3c4\uacf5\ub2e8 \u300c\uc5ed\uc0ac\ubcc4 \uc5d0\uc2a4\uceec\ub808\uc774\ud130 \ud604\ud669\u300d\uc758 \uacc4\ub2e8\u00b7\uc5d0\uc2a4\uceec\ub808\uc774\ud130 \uc790\ub9ac, OpenStreetMap \uc758 \uc120\ub85c \ubc29\ud5a5\uc73c\ub85c \ub098\uac08 \ucd9c\uad6c\uc5d0 \uac00\uae4c\uc6b4 \ubb38\uc744 \uc5b4\ub9bc\ud55c \uac83\uc785\ub2c8\ub2e4.'),
       h('p', null, '\ud734\ub300\ud3f0\uc744 \ucda9\uc804\ud558\ub294 \uc5ed: \uc9c0\ubc29\uc790\uce58\ub2e8\uccb4 \u300c\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u300d\uc640 \uad6d\uac00\ucca0\ub3c4\uacf5\ub2e8 \u300c\ud734\ub300\ud3f0\ucda9\uc804\uc124\ube44\u300d\uc5d0\uc11c \uace8\ub77c \uc571\uc5d0 \ub123\uc740 \ubaa9\ub85d, \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0\uc5d0\ub294 \uc0c8\ub85c \ubc1b\uc740 \u300c\uc804\uad6d\uc804\ub3d9\ud720\uccb4\uc5b4\uae09\uc18d\ucda9\uc804\uae30\ud45c\uc900\ub370\uc774\ud130\u300d\uc640 \uad6d\ud1a0\uad50\ud1b5\ubd80 \u300c\ucca0\ub3c4\uc5ed \ucda9\uc804\uc124\ube44\u300d(', h('a', { href: 'https://www.data.go.kr', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '). \ud3b8\uc758\uc810: \ube0c\uc774\uc6d4\ub4dc\u00b7OpenStreetMap(Photon\u00b7Nominatim). \ubcf4\uc870\ubc30\ud130\ub9ac \ub300\uc5ec \uae30\uacc4\uc758 \uc704\uce58\ub294 \uac01 \ud68c\uc0ac\uc758 \uc571\uc5d0\uc11c \ubd05\ub2c8\ub2e4.'),
       h('p', null, '\uc790\uc804\uac70 \ub300\uc5ec\uc18c: \ud0a4\ub97c \ub123\uc740 \uacbd\uc6b0 \ud589\uc815\uc548\uc804\ubd80 \ud55c\uad6d\uc9c0\uc5ed\uc815\ubcf4\uac1c\ubc1c\uc6d0 \u300c\uc804\uad6d \uacf5\uc601\uc790\uc804\uac70 \uc2e4\uc2dc\uac04 \uc815\ubcf4\u300d(', h('a', { href: 'https://www.data.go.kr/data/15126639/openapi.do', target: '_blank', rel: 'noopener', text: '\uacf5\uacf5\ub370\uc774\ud130\ud3ec\ud138' }), '), \uc5c6\uc73c\uba74 ', h('a', { href: 'https://citybik.es', target: '_blank', rel: 'noopener', text: 'CityBikes' }), ' \uacf5\uac1c \uc790\ub8cc. \uc2a4\uc719\u00b7\uc9c0\ucfe0 \uac19\uc740 \uc804\uae30\uc790\uc804\uac70\uc758 \uc704\uce58\ub294 \uacf5\uac1c\ub41c \uc790\ub8cc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.'),
       h('p', null, '\uc2e4\uc2dc\uac04 \uad50\ud1b5: ', h('a', { href: 'https://www.its.go.kr/opendata/', target: '_blank', rel: 'noopener', text: '\uad6d\uac00\uad50\ud1b5\uc815\ubcf4\uc13c\ud130(ITS)' }), ' \uad50\ud1b5\uc18c\ud1b5\uc815\ubcf4 \uc9c0\ub3c4 \ud0c0\uc77c\u00b7WFS(\ub3c4\ub85c \uad6c\uac04 \uc0c9, \uace0\uc18d\uad6d\ub3c4\u00b7\uc77c\ubc18\uad6d\ub3c4 \ud1b5\uacfc \uc18d\ub3c4 \u2014 5\ubd84 \ub2e8\uc704, \uc778\uc99d\ud0a4 \uc5c6\uc774 \uacf5\uac1c)'),
@@ -14664,14 +14734,14 @@ function renderTransit(n, v) {
     big = l.inter ? fmtDist(v.dist) : { n: String(v.left), u: k.unit };
     if (v.phase === 'wait') {
       title = l.xfer ? `${josa(rideName(l), '\uc73c\ub85c/\ub85c')} \uac08\uc544\ud0c0\uae30` : l.kind === 'bus' ? `${rideName(l)} \ubc84\uc2a4 \ud0c0\uae30` : `${rideName(l)} \ud0c0\uae30`;
-      sub = [stopText(l, l.from) + (l.ars ? `(${l.ars})` : ''), wayText(l), l.xfer ? `\uac77\uae30 \uc57d ${Math.max(1, Math.round(l.xfer.t / 60))}\ubd84` : l.interval ? `\ubc30\ucc28 \uc57d ${l.interval}\ubd84` : '', l.door ? `\ube60\ub978 \ud658\uc2b9 ${l.door}` : ''].filter(Boolean).join(' \u00b7 ') + (v.est ? ' (\uc608\uc0c1)' : '');
+      sub = [stopText(l, l.from) + (l.ars ? `(${l.ars})` : ''), wayText(l), doorText(l), l.xfer ? `\uac77\uae30 \uc57d ${Math.max(1, Math.round(l.xfer.t / 60))}\ubd84` : l.interval ? `\ubc30\ucc28 \uc57d ${l.interval}\ubd84` : ''].filter(Boolean).join(' \u00b7 ') + (v.est ? ' (\uc608\uc0c1)' : '');
     } else if (l.inter) {
       // \ub3c4\uc2dc\uac04(\uc5f4\ucc28\u00b7\uace0\uc18d\ubc84\uc2a4): \uc911\uac04 \uc5ed\uc744 \ubaa8\ub974\ubbc0\ub85c \ub0b4\ub9b4 \uc5ed\uae4c\uc9c0 \uac70\ub9ac\uc640 \ub3c4\ucc29 \uc608\uc815 \uc2dc\uac01
       title = `${stName(l, l.to)}\uc5d0\uc11c \ub0b4\ub9ac\uae30`;
       sub = `${rideName(l)} \u00b7 ${fmtClock(Date.now() + v.legRem * 1000)} \ub3c4\ucc29 \uc608\uc815${v.est ? ' (\uc608\uc0c1)' : ''}`;
     } else {
       title = `${stName(l, l.to)}\uc5d0\uc11c \ub0b4\ub9ac\uae30`;
-      sub = [`${v.left <= 1 ? '\uc774\ubc88' : '\ub2e4\uc74c'} ${k.stop === '\uc815\ub958\uc7a5' ? '\uc815\ub958\uc7a5' : '\uc5ed'}: ${stName(l, nextStop(l, n.tg.p))}${v.est ? ' (\uc608\uc0c1)' : ''}`, thenText(v.next)].filter(Boolean).join(' \u00b7 ');
+      sub = [`${v.left <= 1 ? '\uc774\ubc88' : '\ub2e4\uc74c'} ${k.stop === '\uc815\ub958\uc7a5' ? '\uc815\ub958\uc7a5' : '\uc5ed'}: ${stName(l, nextStop(l, n.tg.p))}${v.est ? ' (\uc608\uc0c1)' : ''}`, thenText(v.next), doorText(l)].filter(Boolean).join(' \u00b7 ');
     }
   }
   $('#mpDist').textContent = big.n; $('#mpUnit').textContent = big.u;
@@ -14679,6 +14749,7 @@ function renderTransit(n, v) {
   $('#mpSub').textContent = sub;
   $('#mpGl').hidden = true;
   $('#mpanel').dataset.hw = '0';
+  $('#mpanel').dataset.door = ride && !v.arrived && doorText(l) ? '1' : '0';      // \ud0c0\ub294 \ubb38\uc774 \uc788\uc73c\uba74 \uc544\ub7ab\uc904\uc744 \uc138 \uc904\uae4c\uc9c0(\uc798\ub9ac\uc9c0 \uc54a\uac8c)
   // \uadf8 \ub2e4\uc74c \ud560 \uc77c
   const nh = $('#nexthint'), nx = v.next;
   if (nx && !v.arrived) {
@@ -15670,7 +15741,7 @@ function boot() {
     legSkip, nextLeg, pickDock, bikeLegsOf, _docks,
     BAT, DIM, CHG, batWatch, setDim, dimPeek, openPower, resumeLoad, loadCharge, aheadSay,
     CT, openCanteens, cantAll, cantOpen,
-    FU, FuelDB, openFuel, fuelNear, fuelWay, fuelRoute,
+    FU, FuelDB, openFuel, fuelNear, fuelWay, fuelRoute, EXIT_DOORS,
     TF, findTrips, monthSums, openTripLines, pickLines, exportFile, backupDue,
     ARCH, archLoad, addTrip, tripsAll, tripTrack, hasTrack, recoverLive, liveLoad, startFree, stopFree, freeTick, exportData };
 }

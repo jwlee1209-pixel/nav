@@ -5,6 +5,7 @@
 //  · 모의 이동: 타기 전·타고 가는 중·내릴 때의 출구 번호, ‘출구로 나가기’, 정류장까지 회전 안내, ‘그 다음’을 누르면 가는 방법 모두
 //  · 실제 안내: 입구까지 → (위치가 끊긴 지하) 시간으로 짐작 → 나온 출구에서 잡힘 → 회전 안내 → 길을 벗어나면 지금 자리에서 다시 → 정류장
 //  · 경로 서버가 응답하지 않을 때(곧은 점선 그대로), 320px 화면, 밤 화면
+//  · 빠른 하차(v7.5): 나갈 출구에 가까운 문을 가는 방법·기다릴 때·타고 가는 중에, 말로도
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const assert = require('assert');
@@ -44,10 +45,10 @@ async function newPage(browser, { width = 390, theme = 'day', opt = {} } = {}) {
   const go = async d => { await page.evaluate(x => window.__navi.startTrip(x), d); await page.waitForSelector('.rcard--tr', { timeout: 10000 }); };
   const ways = () => page.waitForFunction(() => { const x = window.__navi.S.trip.tr, l = x.list[x.sel].legs; return l.filter(q => q.kind === 'walk').every(q => q.way || q.noWay); }, null, { timeout: 15000 });
   const order = () => page.$$eval('.rcard--tr', xs => xs.map(x => x.dataset.id));
-  const steps = () => page.$$eval('#trSteps .trstep', xs => xs.map(x => [x.querySelector('.exitno') ? x.querySelector('.exitno').textContent : '', x.querySelector('b').textContent.replace(/\s+/g, ' ').trim(), x.querySelector('small').textContent]));
+  const steps = () => page.$$eval('#trSteps .trstep', xs => xs.map(x => [x.querySelector('.exitno') ? x.querySelector('.exitno').textContent : '', x.querySelector('b').textContent.replace(/\s+/g, ' ').trim(), x.querySelector('small').textContent.replace(/\u00a0/g, ' ')]));
   const walks = () => log.filter(x => x === 'valhalla-costing pedestrian').length;
   const panel = () => page.evaluate(() => { const q = s => document.querySelector(s), n = window.__navi.S.nav, v = n && n.tg ? n.tg.view() : null; return { scr: window.__navi.S.screen, st: v ? `${v.k}:${v.phase}` : '', est: v && v.est, icon: q('#mpIcon .tric--exit') ? 'exit' : q('#mpIcon').dataset.k.replace(/^turn.*/, 'turn'),
-    big: q('#mpDist').textContent + q('#mpUnit').textContent, title: q('#mpTitle').textContent, sub: q('#mpSub').textContent, hint: q('#nexthint').hidden ? '' : q('#nexthint').innerText.replace(/\n+/g, ' '), btn: q('#gNext').textContent, banner: q('#banner').hidden ? '' : q('#banner').textContent }; });
+    big: q('#mpDist').textContent + q('#mpUnit').textContent, title: q('#mpTitle').textContent, sub: q('#mpSub').textContent.replace(/\u00a0/g, ' '), hint: q('#nexthint').hidden ? '' : q('#nexthint').innerText.replace(/\n+/g, ' '), btn: q('#gNext').textContent, banner: q('#banner').hidden ? '' : q('#banner').textContent }; });
   const said = () => page.evaluate(() => window.__said.slice());
   const at = async (lat, lon, ms = 1000, acc = 8) => { await context.setGeolocation({ latitude: lat, longitude: lon, accuracy: acc }); await page.waitForTimeout(ms); };
   return { context, page, log, errors, go, ways, order, steps, walks, panel, said, at };
@@ -206,6 +207,42 @@ async function newPage(browser, { width = 390, theme = 'day', opt = {} } = {}) {
   t('걷는 길이 없으면 예전처럼 정류장까지 걷기(곧은 점선)', () => assert.deepStrictEqual([n4.st, n4.title, n4.icon], ['2:walk', '마루역6·7번출구 정류장까지 걷기', 'walk']));
   t('오류 없음', () => assert.deepStrictEqual(x.errors, []));
   await x.context.close();
+
+  console.log('빠른 하차(v7.5)');
+  for (const width of [390, 320]) {
+    x = await newPage(browser, { width, theme: width === 390 ? 'day' : 'night' });
+    // 지어낸 역의 계단 자리: 마루(동서로 놓인 10칸 승강장), 하늘(에스컬레이터 자리만)
+    await x.page.evaluate(() => { const D = window.__navi.EXIT_DOORS; D['2호선'] += ' 마루:90:hozG/hozG'; D['5호선'] += ' ~하늘:45:kv/kv'; });
+    await x.go(F.EXD); await x.ways();
+    const e1 = await x.steps(), note = await x.page.$$eval('#sheetBody .note, .sheet .note', ps => ps.map(p => p.textContent).join(' '));
+    await x.page.evaluate(() => document.querySelector('#trSteps').scrollIntoView({ block: 'center' })); await x.page.waitForTimeout(200);
+    await x.page.screenshot({ path: path.join(OUT, `exit-9-quick-${width}.png`) });
+    await x.page.click('.rcard--tr[data-id="tr0"]'); await x.ways();
+    const e0 = await x.steps(), wide = await x.page.evaluate(() => { const b = document.querySelector('#sheetBody'), q = document.querySelector('#trSteps'); return [b.scrollWidth - b.clientWidth, q.scrollWidth - q.clientWidth]; });
+    t(`${width}px 가는 방법: 나갈 출구에 가까운 문, 에스컬레이터 자리만 아는 역, 뜻풀이`, () => {
+      assert.strictEqual(e1[1][2], '라온 방면 · 2개 역 6분 · 배차 약 6분 · 빠른 하차 9-1');
+      assert.deepStrictEqual([e0[1][2], e0[3][2]], ['라온 방면 · 1개 역 3분 · 배차 약 6분 · 빠른 환승 3-2', '바다 방면 · 2개 역 4분 · 배차 약 8분 · 에스컬레이터 앞 3-3']);
+      assert(/‘빠른 하차 3-2’는 앞에서 3번째 칸 2번째 문에서 타면/.test(note), note.slice(0, 200)); assert.deepStrictEqual(wide, [0, 0]);
+    });
+    await x.page.click('.rcard--tr[data-id="tr1"]'); await x.ways();
+    await x.page.evaluate(() => { window.__said.length = 0; });
+    await x.page.click('#btnStart');
+    await x.page.waitForFunction(() => window.__navi.S.screen === 'guide');
+    await x.page.click('#gNext'); await x.page.waitForTimeout(250);
+    const clip = () => x.page.evaluate(() => { const q = document.querySelector('#mpSub'); return q.scrollHeight - q.clientHeight; });
+    const q1 = await x.panel(), c1 = await clip(), v1 = await x.said();
+    await x.page.screenshot({ path: path.join(OUT, `exit-9-wait-${width}.png`) });
+    t(`${width}px 열차를 기다릴 때: 방면 바로 뒤에 타는 문(줄이 잘리지 않음), 말로도`, () => {
+      assert.deepStrictEqual([q1.st, q1.title, q1.sub], ['1:wait', '2호선 타기', '다온역 · 라온 방면 · 빠른 하차 9-1 · 배차 약 6분']); assert(c1 <= 1, c1);
+      assert(v1.some(v => /^다온역에서 2호선 라온 방면 열차를 타세요\. .*갈아탑니다\. 9 다시 1 문에서 타면 6번 출구가 가깝습니다$/.test(v)), v1.join(' / '));
+    });
+    await x.page.click('#gNext'); await x.page.waitForTimeout(250);
+    const q2 = await x.panel(), c2 = await clip();
+    await x.page.screenshot({ path: path.join(OUT, `exit-9-ride-${width}.png`) });
+    t(`${width}px 타고 가는 중에도 보임`, () => { assert.deepStrictEqual([q2.st, q2.sub], ['1:ride', '다음 역: 라온역 · 내려서 6번 출구 · 빠른 하차 9-1']); assert(c2 <= 1, c2); });
+    t('오류 없음', () => assert.deepStrictEqual(x.errors, []));
+    await x.context.close();
+  }
 
   await browser.close();
   console.log(fails ? `${fails} FAILED` : 'ALL OK');
