@@ -1,6 +1,6 @@
 // 지하철 노선도(v4.0) 단위 시험: node test/unit-subway.js
 //  · 자료(07g-subwaydata.js): 노선·역 수, 번호·좌표·색이 바른지, 노선마다 이어져 있는지(GTX-A 는 아직 두 토막),
-//    2호선 순환·지선, 이름이 같은 역은 300m 안에서 하나로 묶였는지, 역 사이가 너무 멀지 않은지
+//    2호선 순환·지선, 6호선 응암 고리, 갈래가 있는 노선의 끝 역·갈림 역(v7.6), 이름이 같은 역은 300m 안에서 하나로 묶였는지, 역 사이가 너무 멀지 않은지
 //  · 가까운 역 찾기·역 이름·걷는 시간·장소 카드용 자료·지도용 GeoJSON(같은 구간을 지나는 노선 나란히)·배지 글자색
 const assert = require('assert');
 const load = require('./load');
@@ -19,7 +19,7 @@ const hasEdge = (li, a, b) => D.lines[li][4].some(([x, y]) => (x === a && y === 
 
 console.log('자료');
 t('기준일: 노선 2026-11-30, 역 2026-07-01', () => assert.deepStrictEqual(D.date, { route: '2026-11-30', stations: '2026-07-01' }));
-t('노선 37개, 역 954곳(자료 950 + 새 역 4), 구간 1070개', () => assert.deepStrictEqual([D.lines.length, D.st.length, D.lines.reduce((s, l) => s + l[4].length, 0)], [37, 954, 1070]));
+t('노선 37개, 역 954곳(자료 950 + 새 역 4), 구간 1071개', () => assert.deepStrictEqual([D.lines.length, D.st.length, D.lines.reduce((s, l) => s + l[4].length, 0)], [37, 954, 1071]));
 t('새 역(v7.3): 인천1호선 계양~아라~신검단중앙~검단호수공원, 대경선 왜관~북삼~사곡(왜관~사곡은 끊음), 번호는 맨 뒤에', () => {
   const i1 = lineNo('인천1호선'), dg = lineNo('대경선'), s = n => find(n);
   assert.deepStrictEqual(D.st.slice(950).map(x => x[0]), ['아라', '신검단중앙', '검단호수공원', '북삼']);
@@ -122,6 +122,33 @@ t('2호선: 순환(시청~을지로입구 이어짐)과 두 지선(신도림~도
   const deg = i => e.filter(p => p.includes(i)).length;
   assert.deepStrictEqual([deg(find('신도림')), deg(find('성수')), deg(find('까치산')), deg(find('신설동'))], [3, 3, 1, 1]);
 });
+// 순번만 보고 잇다가 엉뚱한 역과 이어졌던 두 곳(v7.6)
+const chain = (line, names) => { const li = lineNo(line), n = names.map(x => find(x, line)); return names.slice(1).map((x, k) => (n[k] >= 0 && n[k + 1] >= 0 && hasEdge(li, n[k], n[k + 1]) ? '' : names[k] + '―' + x)).filter(Boolean); };
+t('2호선 본선은 43역이 차례로 한 바퀴(v7.6: 한양대 ― 뚝섬, 용답은 지선에만)', () => {
+  const ring = '시청 을지로입구 을지로3가 을지로4가 동대문역사문화공원 신당 상왕십리 왕십리 한양대 뚝섬 성수 건대입구 구의 강변 잠실나루 잠실 잠실새내 종합운동장 삼성 선릉 역삼 강남 교대 서초 방배 사당 낙성대 서울대입구 봉천 신림 신대방 구로디지털단지 대림 신도림 문래 영등포구청 당산 합정 홍대입구 신촌 이대 아현 충정로'.split(' ');
+  assert.strictEqual(new Set(ring).size, 43);
+  assert.deepStrictEqual(chain('2호선', [...ring, '시청']), []);
+  assert.deepStrictEqual([chain('2호선', ['성수', '용답', '신답', '용두', '신설동']), chain('2호선', ['신도림', '도림천', '양천구청', '신정네거리', '까치산'])], [[], []]);
+  assert(!hasEdge(lineNo('2호선'), find('한양대', '2호선'), find('용답', '2호선')));
+});
+t('6호선 응암 고리(v7.6): 응암 ― 역촌 ― 불광 ― 독바위 ― 연신내 ― 구산 ― 응암, 새절은 응암과', () => {
+  assert.deepStrictEqual(chain('6호선', ['응암', '역촌', '불광', '독바위', '연신내', '구산', '응암', '새절', '증산']), []);
+  assert(!hasEdge(lineNo('6호선'), find('구산', '6호선'), find('새절', '6호선')));
+});
+// 자료를 새로 만들 때 엉뚱한 역과 이어지면 여기서 걸린다(2027-01-01 에 다른 공개 자료의 역 이음과 견주어 확인)
+t('갈래·고리가 있는 노선은 일곱뿐이고 끝 역·갈림 역이 맞음, 나머지 30개 노선은 한 줄', () => {
+  const want = { '1호선': '광명 서동탄 신창 연천 인천|구로 금천구청 병점', '2호선': '까치산 신설동|성수 신도림', '5호선': '마천 방화 하남검단산|강동', '6호선': '신내|응암',
+    '경의중앙선': '도라산 서울역 지평|가좌', '경춘선': '광운대 청량리 춘천|상봉', 'GTX-A': '동탄 서울역 수서 운정중앙|' };
+  const got = {};
+  for (const l of D.lines) {
+    const n = {};
+    for (const i of l[4].flat()) n[i] = (n[i] || 0) + 1;
+    const pick = f => Object.keys(n).filter(i => f(n[i])).map(i => D.st[i][0]).sort();
+    const ends = pick(k => k === 1), forks = pick(k => k > 2);
+    if (ends.length !== 2 || forks.length || l[4].length !== Object.keys(n).length - 1) got[l[0]] = ends.join(' ') + '|' + forks.join(' ');
+  }
+  assert.deepStrictEqual(got, want);
+});
 t('같은 이름의 노선이 여러 도시에: ‘부산 1호선’·‘대구 1호선’처럼 도시 이름을 붙임', () => {
   for (const c of ['부산', '대구', '대전', '광주']) assert(lineNo(c + ' 1호선') >= 0, c);
   assert.strictEqual(lineNo('1호선'), 0);
@@ -173,8 +200,8 @@ t('장소 카드용: 이름·분류·노선·좌표·역 번호', () => {
 console.log('지도 그림(GeoJSON)');
 const geo = J(X.subwayGeo());
 const stF = geo.features.filter(f => f.properties.k === 'st'), lnF = geo.features.filter(f => f.properties.k === 'line');
-t('역 점 954개(환승역은 n 이 노선 수), 노선 선은 구간마다 노선 하나씩 1070개', () => {
-  assert.deepStrictEqual([stF.length, lnF.length], [954, 1070]);
+t('역 점 954개(환승역은 n 이 노선 수), 노선 선은 구간마다 노선 하나씩 1071개', () => {
+  assert.deepStrictEqual([stF.length, lnF.length], [954, 1071]);
   const k = find('김포공항', '5호선');
   assert.strictEqual(stF.find(f => f.properties.i === k).properties.n, 4);
   assert(lnF.every(f => f.geometry.coordinates.length === 2));
